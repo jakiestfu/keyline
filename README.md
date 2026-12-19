@@ -39,7 +39,21 @@ view.getTravel('rt') // 0.37
 view.press('rt', 0) // release
 ```
 
-Drag to orbit. Double-click to return to the preset. Use `rotation: { yaw: 32, pitch: 25 }` for a static pose with `renderSvg` or an initial offset with `rotatable`. Camera offsets are in degrees. The mounted view exposes `rotate(pose)`, `getRotation()` and a bubbling `controls-rotate` event on drag completion or reset. Rotation shows one whole device. Fitted crops, individual prompts, inset zoom and fade apply outside rotation mode. The optional mesh import enables detailed controllers for rotation. Without it the smaller procedural models are used. Load the same entry on both sides of server rendering. Keep MODEL-LICENSE.txt with redistributed models.
+Drag to orbit. Double-click to return to the preset. Use `rotation: { yaw: 32, pitch: 25 }` for a static pose with `renderSvg` or an initial offset with `rotatable`. Camera offsets are in degrees. The mounted view exposes `rotate(pose)`, `getRotation()` and a bubbling `controls-rotate` event on drag completion or reset. Fitted crops, controller prompts, inset zoom and fade apply outside rotation mode. The optional mesh import enables detailed controllers for rotation. Without it the smaller procedural models are used. Load the same entry on both sides of server rendering. Keep MODEL-LICENSE.txt with redistributed models.
+
+For a detached Joy-Con, choose **Joy-Con 2 pair → Rotate in 3D → Left** or **Right** in the editor. The `joyCon` option works with `joycon` and `joycon2`. Each half has its own pivot and shows only its own bindings. Omit the option for the pair.
+
+For a floating keycap, choose a keyboard, **Single**, an action and **Rotate in 3D**. The cap keeps the key's size and legend from the chosen layout. Mac layouts use shallow walls. Conventional layouts use a taller, tapered profile. These are illustrative profiles. An action with multiple keys preserves their spacing. Mount keys separately to move them independently.
+
+```js
+const pose = { rotation: { yaw: -22, pitch: -30 }, rotatable: true, interactive: true }
+mount(left, [{ label: 'Move', gamepad: { stick: 'left' } }], {
+  ...pose, device: 'gamepad', controller: 'joycon2', joyCon: 'left'
+})
+mount(key, [{ label: 'Forward', code: 'KeyW' }], {
+  ...pose, device: 'keyboard', layout: '60', mode: 'single'
+})
+```
 
 For standard gamepads the renderer reads [GamepadButton.value](https://developer.mozilla.org/en-US/docs/Web/API/GamepadButton/value) at positions 6 and 7. Each visible trigger exposes `data-travel`. A bubbling `controls-travel` event reports the side (`lt` or `rt`), normalized travel from 0 to 1 and whether live input is active. The value drives the illustrated hinge. The browser does not report physical distance or degrees. Digital triggers can report only released or pressed.
 

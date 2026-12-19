@@ -34,6 +34,8 @@ export type Options = {
   layout?: Board | 'auto'
   triggers?: TriggerOptions
   controller?: Pad | 'auto'
+  /** Render one Joy-Con or Joy-Con 2 about its own center. Omit for the pair. */
+  joyCon?: 'left' | 'right'
   language?: keyof typeof languages | 'auto'
   legends?: Legends
   labels?: boolean
@@ -114,6 +116,7 @@ export function resolve(input: Source, options: Options) {
   )
     throw Error('Unknown device profile.')
   const geo = pad ? gamepad(profile) : keyboard(board)
+  const joyCon = pad && (profile === 'joycon2' || profile === 'joycon') ? options.joyCon : undefined
   const legends: Legends = {
     ...languages[options.language === 'auto' ? 'us' : (options.language ?? 'us')],
     ...options.legends,
@@ -161,6 +164,11 @@ export function resolve(input: Source, options: Options) {
         else add(v.key ?? v.code, !!v.key)
       }
     } else return
+    if (
+      joyCon &&
+      !parts.some((k) => typeof k !== 'string' && k.x + k.w / 2 < geo.width / 2 === (joyCon === 'left'))
+    )
+      return
     groups.push({
       label: b.label,
       keys: parts.filter((p): p is KeyShape => typeof p !== 'string'),
@@ -171,5 +179,5 @@ export function resolve(input: Source, options: Options) {
   })
   if (options.action != null && !items.some((b, i) => (b.id ?? String(i)) === options.action))
     throw Error('Unknown action ' + options.action)
-  return { ...geo, keys, groups, pad, profile }
+  return { ...geo, keys, groups, pad, profile, joyCon }
 }

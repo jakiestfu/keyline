@@ -107,6 +107,7 @@ body {
   stroke-width: 3.2;
 }
 .keyboard [data-input] {
+  stroke-width: 1.15;
   transition: translate 0.12s;
 }
 .keyboard [data-pressed] {
@@ -122,29 +123,65 @@ body {
   --tilt: -11deg;
   --phase: -3s;
 }
-.classic {
+.pro {
   --x: 82%;
-  --y: 78%;
-  --size: min(27vw, 44vh);
+  --y: 76%;
+  --size: min(29vw, 47vh);
   --tilt: -12deg;
   --phase: -5s;
   --period: 8s;
 }
-.rails {
-  --x: 81%;
-  --y: 22%;
-  --size: min(19vw, 30vh);
-  --tilt: 20deg;
-  --phase: -2s;
+.joyLeft,
+.joyRight {
+  --size: min(9.2vw, 14vh);
   --period: 6s;
 }
-.wasd {
-  --x: 18%;
-  --y: 78%;
-  --size: min(22vw, 36vh);
-  --tilt: 16deg;
-  --phase: -4.5s;
+.joyLeft {
+  --x: 74%;
+  --y: 19%;
+  --tilt: 14deg;
+  --phase: -2s;
+}
+.joyRight {
+  --x: 86%;
+  --y: 24%;
+  --tilt: 25deg;
+  --phase: -5s;
+}
+.art {
+  --hub-x: 18%;
+  --hub-y: 83%;
+  --gap: min(7.9vw, 12.6vh);
+}
+.w,
+.a,
+.s,
+.d {
+  --x: var(--hub-x);
+  --y: var(--hub-y);
+  --size: var(--gap);
+  --tilt: 12deg;
   --period: 6s;
+}
+.w {
+  --x: calc(var(--hub-x) + 0.22 * var(--gap));
+  --y: calc(var(--hub-y) - 1.03 * var(--gap));
+  --phase: -4.5s;
+}
+.a {
+  --x: calc(var(--hub-x) - var(--gap));
+  --y: calc(var(--hub-y) - 0.22 * var(--gap));
+  --tilt: 9deg;
+  --phase: -3.5s;
+}
+.s {
+  --phase: -5s;
+}
+.d {
+  --x: calc(var(--hub-x) + var(--gap));
+  --y: calc(var(--hub-y) + 0.22 * var(--gap));
+  --tilt: 16deg;
+  --phase: -4s;
 }
 .escape {
   --x: 46%;
@@ -155,7 +192,7 @@ body {
   --period: 5s;
 }
 .command {
-  --x: 92%;
+  --x: 89%;
   --y: 51%;
   --size: min(7.3vw, 12vh);
   --tilt: 14deg;
@@ -163,7 +200,7 @@ body {
   --period: 5.5s;
 }
 .arrow {
-  --x: 8%;
+  --x: 11%;
   --y: 51%;
   --size: min(6.25vw, 10vh);
   --tilt: -16deg;
@@ -172,7 +209,7 @@ body {
 .enter {
   --x: 52%;
   --y: 87%;
-  --size: min(10vw, 16vh);
+  --size: min(13vw, 21vh);
   --tilt: -12deg;
   --phase: -2s;
   --period: 5s;
@@ -191,8 +228,9 @@ body {
   translate: calc(var(--px, 0px) * var(--depth, 0.65)) calc(var(--py, 0px) * var(--depth, 0.65));
   transition: translate 0.85s cubic-bezier(0.15, 0.68, 0.22, 1);
 }
-.classic,
-.rails,
+.pro,
+.joyLeft,
+.joyRight,
 .arrow {
   --depth: 0.4;
 }
@@ -212,20 +250,27 @@ body {
     --x: 21%;
     --y: 20%;
   }
-  .classic {
+  .pro {
     --size: 31vw;
     --x: 79%;
     --y: 81%;
   }
-  .rails {
-    --size: 23vw;
-    --x: 79%;
-    --y: 20%;
+  .joyLeft,
+  .joyRight {
+    --size: 11vw;
   }
-  .wasd {
-    --size: 28vw;
-    --x: 21%;
-    --y: 80%;
+  .joyLeft {
+    --x: 72%;
+    --y: 17%;
+  }
+  .joyRight {
+    --x: 86%;
+    --y: 22%;
+  }
+  .art {
+    --hub-x: 20%;
+    --hub-y: 84%;
+    --gap: 10vw;
   }
   .escape,
   .enter,
@@ -238,6 +283,7 @@ body {
     --y: 11%;
   }
   .enter {
+    --size: 15vw;
     --x: 49%;
     --y: 88%;
   }
@@ -261,20 +307,27 @@ body {
     --x: 25%;
     --y: 17%;
   }
-  .classic {
+  .pro {
     --size: 41vw;
     --x: 75%;
     --y: 83%;
   }
-  .rails {
-    --size: 34vw;
-    --x: 76%;
-    --y: 21%;
+  .joyLeft,
+  .joyRight {
+    --size: 14.5vw;
   }
-  .wasd {
-    --size: 37vw;
-    --x: 24%;
-    --y: 79%;
+  .joyLeft {
+    --x: 68%;
+    --y: 18%;
+  }
+  .joyRight {
+    --x: 85%;
+    --y: 22%;
+  }
+  .art {
+    --hub-x: 23%;
+    --hub-y: 82%;
+    --gap: 13vw;
   }
   .arrow,
   .escape,
@@ -318,9 +371,11 @@ body {
   .dual {
     --size: min(25vw, 40vh);
   }
-  .escape,
+  .escape {
+    --size: 12vh;
+  }
   .enter {
-    --size: 9vh;
+    --size: 18vh;
   }
 }
 @media (prefers-reduced-motion: reduce) {

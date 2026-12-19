@@ -194,7 +194,7 @@ function paint(s: string) {
 export function renderSvg(controls: Source, options: Options = {}): string {
   const device = resolve(controls, options)
   const { keys, width, height, body, groups, pad, profile } = device
-  const rotating = !!(options.rotatable || options.rotation)
+  const rotating = !!(options.rotatable || options.rotation || device.joyCon)
   const ink = paint(options.ink ?? '#17181a'),
     paper = paint(options.paper ?? '#ffffff')
   const selected = groups.flatMap((g) => g.keys),
@@ -237,15 +237,25 @@ export function renderSvg(controls: Source, options: Options = {}): string {
     .map((g) => g.label + ' · ' + g.missing.join(g.join))
   if (!groups.length && !isolated) notes.push(label)
   let pose = ''
-  if (rotating) {
-    const scene = orbit(device, options, key, paper)
+  if (rotating && (!single || pad || bound.size)) {
+    const caps = single && !pad
+    // Preserve the layout's key sizes and spacing around the selection's own pivot.
+    const selection = caps ? bounds(selected) : undefined
+    const scene = orbit(device, options, key, paper, selection)
     pose =
       ` data-yaw="${scene.yaw}" data-pitch="${scene.pitch}"` +
       (options.rotatable ? ' style="touch-action:none;user-select:none;cursor:grab"' : '')
     content = scene.art
     // Reserve the frontal footprint, expanding only for foreshortened corners.
-    const half = Math.max(width / 2 + 18, -scene.box.x + 9, scene.box.x + scene.box.w + 9)
-    const vertical = Math.max(height / 2 + 20, -scene.box.y + 9, scene.box.y + scene.box.h + 9)
+    const w = selection ? selection.right - selection.left : (scene.width ?? width)
+    const h = selection ? selection.bottom - selection.top : height
+    const margin = caps ? 0 : 9
+    const half = Math.max(w / 2 + margin * 2, -scene.box.x + margin, scene.box.x + scene.box.w + margin)
+    const vertical = Math.max(
+      h / 2 + (caps ? 0 : 20),
+      -scene.box.y + margin,
+      scene.box.y + scene.box.h + margin,
+    )
     left = -half
     right = half
     top = -vertical
@@ -254,21 +264,22 @@ export function renderSvg(controls: Source, options: Options = {}): string {
       ...g,
       keys: g.keys.flatMap((k) => scene.visible.get(k.id) ?? []),
     }))
-    const size = Math.max(15, Math.min(24, width / 39))
+    const size = Math.max(15, Math.min(24, w / 39))
     const lines = labels ? leaders(projectGroups, 0, size, [...scene.visible.values()]) : []
     for (const l of lines) {
       const sign = l.top ? -1 : 1
       const y = sign * (vertical + size * 1.5),
         end = y - sign * size * 0.9
-      const d =
-        'M' +
-        [l.x, l.y].map(fmt).join(' ') +
-        'L' +
-        [l.lane, l.y + sign * 12].map(fmt).join(' ') +
-        'V' +
-        fmt(end - sign * 10) +
-        'L' +
-        [l.end, end].map(fmt).join(' ')
+      const d = caps
+        ? 'M' + [l.x, l.y].map(fmt).join(' ') + 'V' + fmt(end)
+        : 'M' +
+          [l.x, l.y].map(fmt).join(' ') +
+          'L' +
+          [l.lane, l.y + sign * 12].map(fmt).join(' ') +
+          'V' +
+          fmt(end - sign * 10) +
+          'L' +
+          [l.end, end].map(fmt).join(' ')
       content +=
         `<g fill="none"><path d="${d}" stroke="${paper}" stroke-width="4"/><path d="${d}" stroke-width="1.2"/><circle cx="${fmt(l.x)}" cy="${fmt(l.y)}" r="2.5" fill="${ink}" stroke="none"/></g>` +
         text(l.end, y, l.label, size, 540)

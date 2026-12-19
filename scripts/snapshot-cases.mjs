@@ -40,10 +40,23 @@ export function* snapshotCases(device, id) {
   const profile = device === 'keyboard' ? { layout: id } : { controller: id }
   const samples = [...cases, ['rotated', playing, { rotation: { yaw: 32, pitch: 22 } }]]
   if (device === 'keyboard') {
+    samples.push([
+      'keycap',
+      playing,
+      { mode: 'single', action: '1', rotation: { yaw: -22, pitch: -30 } },
+    ])
     for (const language of ['fr', 'de']) samples.push([language, playing, { mode: 'fitted', language }])
     samples.push(['chord', [{ chord: ['ShiftLeft', 'KeyE'], label: 'Drop' }], { mode: 'single' }])
   }
   if (device === 'gamepad') {
+    if (id === 'joycon' || id === 'joycon2') {
+      for (const joyCon of ['left', 'right'])
+        samples.push([
+          joyCon,
+          playing,
+          { joyCon, rotation: { yaw: joyCon === 'left' ? -22 : 20, pitch: -10 } },
+        ])
+    }
     for (const rt of [0, 0.5, 1])
       samples.push([
         'mesh-' + rt * 100,

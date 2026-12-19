@@ -329,6 +329,47 @@ test('rotatable keyboards and procedural pads work without the mesh pack', () =>
   }
 })
 
+test('single keyboard actions rotate around the selected caps, without the board', () => {
+  const opts = { mode: 'single', action: 'equip', rotation: { yaw: -22, pitch: -30 } }
+  const cap = renderSvg(sample, opts)
+  assert.match(cap, /data-input="KeyE"/)
+  assert.equal((cap.match(/data-input=/g) ?? []).length, 1)
+  assert.match(cap, />E<\/text>/)
+  assert.match(cap, />Equip<\/text>/)
+  assert.equal(cap, renderSvg(sample, { ...opts, layout: '60' }))
+  assert.notEqual(cap, renderSvg(sample, { ...opts, layout: 'macbook' }))
+  const rear = renderSvg(sample, { ...opts, rotation: { yaw: 180, pitch: 0 } })
+  assert.doesNotMatch(rear, /<text|NaN|undefined|Infinity/)
+  const move = renderSvg(sample, { ...opts, action: 'move', pressed: ['KeyW'] })
+  assert.equal((move.match(/data-kind="cap"/g) ?? []).length, 4)
+  assert.equal((move.match(/data-pressed/g) ?? []).length, 1)
+  const single = (code) =>
+    renderSvg([{ code, label: 'Key' }], { mode: 'single', rotatable: true, labels: false })
+  const width = (code) => Number(single(code).match(/viewBox="[^ ]+ [^ ]+ ([^ ]+)/)[1])
+  assert(width('Enter') > width('KeyE') * 1.8)
+})
+
+test('detached Joy-Cons have independent meshes, pivots and labels', async () => {
+  function check(controller) {
+    const opts = { device: 'gamepad', controller, rotation: { yaw: 16, pitch: -8 } }
+    const pair = renderSvg(sample, opts)
+    const left = renderSvg(sample, { ...opts, joyCon: 'left' })
+    const right = renderSvg(sample, { ...opts, joyCon: 'right' })
+    assert.match(left, /data-input="ls"/)
+    assert.match(right, /data-input="rs"/)
+    assert.doesNotMatch(left, /Equip|data-input="(rs|south|rt|rb)"/)
+    assert.doesNotMatch(right, /Move|data-input="(ls|up|lt|lb)"/)
+    for (const half of [left, right]) {
+      assert.doesNotMatch(half, /NaN|Infinity|undefined/)
+      assert(Number(half.match(/viewBox="[^ ]+ [^ ]+ ([^ ]+)/)[1]) < 250)
+    }
+    assert.equal(pair, renderSvg(sample, opts))
+  }
+  for (const controller of ['joycon', 'joycon2']) check(controller)
+  await import('../packages/core/dist/meshes.js')
+  check('joycon')
+})
+
 test('controller meshes hide occluded triggers and project independent analog travel in Node', async () => {
   await import('../packages/core/dist/meshes.js')
   const binding = [{ label: 'Fire', key: 'f', gamepad: { button: 'rt' } }]

@@ -1,5 +1,5 @@
 import { joySticks, projectedGrip } from './thumbstick.js'
-import { model } from './models.js'
+import { model, oneJoyCon } from './models.js'
 import { drawModel } from './hidden.js'
 import type { Options, resolve } from './model.js'
 import type { KeyShape } from './boards.js'
@@ -39,6 +39,7 @@ function caseMesh(
   r: number,
   z: number,
   depth: number,
+  taper = 0,
 ) {
   const points: Point[] = []
   for (let corner = 0; corner < 4; corner++) {
@@ -46,7 +47,11 @@ function caseMesh(
       v = y + (corner < 2 ? h - r : r)
     for (let i = 0; i <= 4; i++) {
       const a = ((corner + i / 4) * Math.PI) / 2
-      for (const d of [z, z + depth]) points.push(p([u + r * Math.cos(a), v + r * Math.sin(a), d]))
+      const dx = r * Math.cos(a),
+        dy = r * Math.sin(a)
+      const du = corner === 0 || corner === 3 ? -taper : taper
+      const dv = corner < 2 ? -taper : taper
+      points.push(p([u + du + dx, v + dv + dy, z]), p([u + dx, v + dy, z + depth]))
     }
   }
   points.sort((a, b) => a[0] - b[0] || a[1] - b[1])
@@ -70,7 +75,13 @@ function caseMesh(
   return { art: path(smooth(outline, true)), bounds: range(outline) }
 }
 
-export function orbit(device: Device, options: Options, drawKey: DrawKey, paper: string) {
+export function orbit(
+  device: Device,
+  options: Options,
+  drawKey: DrawKey,
+  paper: string,
+  selection?: { left: number; right: number; top: number; bottom: number },
+) {
   const { keys, width, height, pad, profile, groups } = device
   const bound = new Set(groups.flatMap((g) => g.keys))
   const yaw = finite(options.rotation?.yaw),
@@ -83,11 +94,17 @@ export function orbit(device: Device, options: Options, drawKey: DrawKey, paper:
       : camera(180, 0)
   const turn = camera(-yaw, pitch)
   const direction: Project = (point) => turn(preset(point))
-  const p: Project = ([x, y, z]) => direction([x, y - height / 2, z])
+  const pair = pad ? model(profile, width, height, keys) : undefined
+  const hand = device.joyCon && oneJoyCon(pair, device.joyCon, keys)
+  const slim = options.layout?.startsWith('ma')
+  const rise = slim ? 5 : 19
+  const pivotX = selection ? (width - selection.left - selection.right) / 2 : (hand?.center ?? 0)
+  const pivotY = selection ? (selection.top + selection.bottom) / 2 : height / 2
+  const p: Project = ([x, y, z]) => direction([x - pivotX, y - pivotY, selection ? z + rise / 2 : z])
   const facing = direction([0, 0, -1])[2],
     top = direction([0, -1, 0])[2],
     side = direction([1, 0, 0])[2]
-  const mesh = pad && model(profile, width, height, keys)
+  const mesh = hand ?? pair
   if (mesh) {
     const result = drawModel(mesh, p, options, keys, bound, facing, top)
     const credits: Partial<Record<typeof profile, string>> = {
@@ -103,7 +120,14 @@ export function orbit(device: Device, options: Options, drawKey: DrawKey, paper:
         credit +
         ' under CC BY 4.0 https://creativecommons.org/licenses/by/4.0/</metadata>'
       : ''
-    return { art: metadata + result.art, visible: result.visible, box: range(result.extent), yaw, pitch }
+    return {
+      width: hand?.width,
+      art: metadata + result.art,
+      visible: result.visible,
+      box: range(result.extent),
+      yaw,
+      pitch,
+    }
   }
   const uid = ['orbit', profile, ...direction([1, 0, 0]), ...direction([0, 1, 0])]
     .map((v) => (typeof v === 'number' ? +v.toFixed(6) : v))
@@ -119,9 +143,16 @@ export function orbit(device: Device, options: Options, drawKey: DrawKey, paper:
     const selected = bound.has(k)
     return `<g data-input="${k.id}" data-kind="${kind}" data-opacity="1" opacity="1"${selected ? ' data-bound=""' : ''} stroke-width="${selected ? 2.1 : 1.35}">${art}</g>`
   }
-  const face = (k: KeyShape, z: number, art: string, box: ReturnType<typeof range>, depth: number) => {
-    const origin = p([width / 2 - k.x, k.y, z])
-    const cap = drawKey({ ...k, x: 0, y: 0 }, bound.has(k), 1)
+  const face = (
+    k: KeyShape,
+    z: number,
+    art: string,
+    box: ReturnType<typeof range>,
+    depth: number,
+    inset = 0,
+  ) => {
+    const origin = p([width / 2 - k.x - inset, k.y + inset, z])
+    const cap = drawKey({ ...k, x: 0, y: 0, w: k.w - 2 * inset, h: k.h - 2 * inset }, bound.has(k), 1)
     // The input group wraps both the top and the walls, so a press inverts
     // all exposed surfaces together.
     const detail = cap.slice(cap.indexOf('>') + 1, -4)
@@ -131,11 +162,10 @@ export function orbit(device: Device, options: Options, drawKey: DrawKey, paper:
   }
   let shell = ''
   if (!pad) {
-    const slim = options.layout?.startsWith('ma')
-    const rise = slim ? 5 : 14,
-      thickness = slim ? 8 : 20
+    const thickness = slim ? 8 : 20
     const split = options.layout === 'split'
-    for (const half of split ? [-1, 1] : [0]) {
+    const plates = split ? [-1, 1] : [0]
+    for (const half of selection ? [] : plates) {
       const row = keys.filter((k) => !half || Math.sign(k.x + k.w / 2 - width / 2) === half)
       const a = Math.min(...row.map((k) => k.x)),
         b = Math.max(...row.map((k) => k.x + k.w))
@@ -144,7 +174,8 @@ export function orbit(device: Device, options: Options, drawKey: DrawKey, paper:
       const { x, y, w, h } = plate.bounds
       extent.push([x, y, 0], [x + w, y + h, 0])
     }
-    for (const k of keys) {
+    for (const k of selection ? bound : keys) {
+      const taper = slim || k.shape === 'iso' ? 0 : 4.5
       const x = width / 2 - k.x - k.w
       const center = p([x + k.w / 2, k.y + k.h / 2, -rise])
       const mesh = caseMesh(
@@ -156,8 +187,29 @@ export function orbit(device: Device, options: Options, drawKey: DrawKey, paper:
         Math.min(8, k.h / 4),
         -rise,
         rise,
+        taper,
       )
-      face(k, -rise, mesh.art, mesh.bounds, center[2])
+      // At a quarter view both near walls are visible. Follow the rounded
+      // corner's diagonal from its narrow top ring down to the skirt.
+      if (taper && Math.abs(side) > 0.15 && Math.abs(top) > 0.15) {
+        const sx = Math.sign(side),
+          sy = -Math.sign(top)
+        const corner = (inset: number, z: number) =>
+          p([
+            x + k.w / 2 + sx * (k.w / 2 - 2.8 - 8 + Math.SQRT1_2 * 8 - inset),
+            k.y + k.h / 2 + sy * (k.h / 2 - 2.8 - 8 + Math.SQRT1_2 * 8 - inset),
+            z,
+          ])
+        mesh.art += path(smooth([corner(taper, -rise), corner(0, 0)]))
+      }
+      if (selection && facing < -0.005) {
+        const origin = p([x + k.w / 2, k.y + k.h / 2, 0])
+        const socket = taper ? '<circle r="7"/><path d="M-4 0H4M0 -4V4"/>' : ''
+        const w = k.w - 11,
+          h = k.h - 11
+        mesh.art += `<g transform="${plane(direction, origin)}" stroke-width="1.2"><rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="5"/>${socket}</g>`
+      }
+      face(k, -rise, mesh.art, mesh.bounds, center[2], taper)
     }
     layer(facing >= 0 ? -Infinity : Infinity, shell)
   } else {

@@ -210,6 +210,13 @@ function switchModel(pad: Pad, keys: KeyShape[]) {
     const key = keys.find((k) => k.id === id)!
     if (mesh && joySticks(pad) && key.kind === 'stick') {
       meshes.push(...stickParts(mesh, id))
+    } else if (mesh && key.kind === 'stick') {
+      // The Pro cap narrows to its stem at the fourth capMesh station.
+      // Only the crown moves with a press. Its inner rim has no Joy-Con cuts.
+      const [face] = mesh
+      const rim = face.map(([u, v, d]): Point => [x + (u - x) * 0.86, y + (v - y) * 0.86, d - 0.2])
+      add(mesh.slice(9))
+      add(mesh.slice(0, 10), id).grip = [[...rim, rim[0]]]
     } else if (mesh) {
       add(
         mesh.filter((_, i) => i % 3 === 0),
@@ -333,6 +340,28 @@ export function model(pad: Pad, width: number, height: number, keys: KeyShape[])
   }
   return finish(pad, parts)
 }
+// Each housing, rail, control and detail belongs entirely to one side of
+// the pair's midplane. Keep the cached pair immutable, even during a drag.
+export function oneJoyCon(pair: ReturnType<typeof model>, hand: 'left' | 'right', keys: KeyShape[]) {
+  // The first generation also works without the optional scanned model.
+  if (!pair) {
+    const parts = switchModel('joycon', keys)
+    for (const part of parts) topology(part)
+    pair = { parts, lines: details('joycon', parts) }
+  }
+  const belongs = ([x]: Point) => x > 0 === (hand === 'left')
+  const parts = pair.parts.filter((part) => belongs(part.points[0]))
+  const lines = pair.lines.filter((line) => belongs(line[0]))
+  let min = Infinity,
+    max = -Infinity
+  for (const part of parts)
+    for (const [x] of part.points) {
+      min = Math.min(x, min)
+      max = Math.max(x, max)
+    }
+  return { parts, lines, center: (min + max) / 2, width: max - min }
+}
+
 function finish(pad: Pad, parts: Component[]) {
   for (const part of parts) topology(part)
   const result = { parts, lines: details(pad, parts) }

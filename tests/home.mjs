@@ -16,6 +16,14 @@ assert.deepEqual(
 let home = readFileSync(site + '/index.html', 'utf8')
 for (const [name, { bindings, options }] of Object.entries(devices)) {
   const svg = renderSvg(bindings, options)
+  assert.match(svg, /data-yaw=/)
+  if (options.device === 'keyboard') {
+    assert.equal(svg.match(/data-kind="cap"/g)?.length, 1)
+  }
+  if (name === 'pro') {
+    assert.equal(options.controller, 'switch2')
+    assert.doesNotMatch(svg, /data-input="[lr]t"/)
+  }
   assert(home.includes(svg), name + ' must use the exact Keyline render')
   home = home.replace(svg, '')
 }

@@ -239,8 +239,8 @@ export function details(pad: Pad, parts: Component[]) {
       const radius = Math.max(...xs) - x
       // The dust boot seats inside the bezel. Its contact line closes the
       // visible stem at oblique angles and disappears under the cap head-on.
-      if (part.grip) ring(x, y, radius * 0.78)
-      ring(x, y, radius + (pad === 'deck' ? 18 : 4))
+      if (part.grip && pad !== 'switch2') ring(x, y, radius * 0.78)
+      ring(x, y, radius + (pad === 'deck' ? 18 : pad === 'switch2' ? 11 : 4))
     }
   }
   // The pocket stays fixed to the case as the trigger rotates into it.

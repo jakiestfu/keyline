@@ -114,7 +114,7 @@ export function mount(root: HTMLElement, source: Source, options: Options = {}) 
     const html = renderSvg(source, {
       ...options,
       rotation,
-      ...((rotation || options.rotatable) && current() === 'gamepad'
+      ...((rotation || options.rotatable || options.joyCon) && current() === 'gamepad'
         ? {
             triggers: {
               ...options.triggers,
@@ -174,7 +174,7 @@ export function mount(root: HTMLElement, source: Source, options: Options = {}) 
     else held.delete(id)
     paint(state)
     if (id === 'lt' || id === 'rt') {
-      if (options.rotatable || rotation) queueDraw()
+      if (options.rotatable || rotation || options.joyCon) queueDraw()
       root.dispatchEvent(
         new win.CustomEvent<TriggerTravel>('controls-travel', {
           bubbles: true,

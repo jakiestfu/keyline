@@ -39,6 +39,7 @@ const modes = [
 const profiles = { '': { auto: 'Auto · last input' }, Keyboards: boards, Controllers: pads }
 export default function App() {
   const [rotatable, allowRotation] = useState(false)
+  const [joyCon, pickHand] = useState<Options['joyCon']>()
   const [rotation, pose] = useState<Rotation>()
   useEffect(() => {
     const end = (e: Event) => pose((e as CustomEvent<Rotation>).detail)
@@ -59,6 +60,8 @@ export default function App() {
   const [input, update] = useState(() => new Controls(initial))
   const [error, fail] = useState('')
   const pad = Object.hasOwn(pads, device)
+  const detachable = rotatable && (device === 'joycon' || device === 'joycon2')
+  const single = mode === 'single' && (!rotatable || (!pad && device !== 'auto'))
   const shoulders =
     pad && !rotatable && mode !== 'single' && triggers.display === 'only' && triggers.view !== 'front'
   const boundSides = new Set(
@@ -86,8 +89,9 @@ export default function App() {
   const ids = Object.fromEntries(input.bindings.map((b, i) => [b.id ?? String(i), b.label]))
   const active = Object.hasOwn(ids, action) ? action : Object.keys(ids)[0]
   const opts: Options = {
-    mode: rotatable || shoulders ? 'full' : mode,
-    ...(!rotatable && mode === 'single' ? { action: active } : {}),
+    mode: single ? 'single' : rotatable || shoulders ? 'full' : mode,
+    ...(single ? { action: active } : {}),
+    ...(detachable && joyCon ? { joyCon } : {}),
     ...(device === 'auto'
       ? { device: 'auto', layout: 'auto', controller: 'auto', language: 'auto' }
       : pad
@@ -219,6 +223,7 @@ export default function App() {
               value={device}
               change={(id) => {
                 setDevice(id)
+                pickHand(undefined)
                 pose(undefined)
               }}
               items={profiles}
@@ -228,7 +233,7 @@ export default function App() {
               {modes.map(([id, title]) => (
                 <button
                   key={id}
-                  aria-pressed={!rotatable && !shoulders && mode === id}
+                  aria-pressed={id === 'single' ? single : !rotatable && !shoulders && mode === id}
                   onClick={() => {
                     if (triggers.display === 'only') setTriggers({ travel: triggers.travel })
                     setMode(id)
@@ -265,12 +270,28 @@ export default function App() {
             </div>
           </div>
           <div
-            className={'canvas ' + (rotatable ? 'orbit' : shoulders ? 'closeup' : mode)}
+            className={
+              'canvas ' +
+              (rotatable ? (single ? 'orbit single' : 'orbit') : shoulders ? 'closeup' : mode)
+            }
             onPointerDown={() => {
               if (document.activeElement instanceof HTMLTextAreaElement) document.activeElement.blur()
             }}
           >
-            {!rotatable && mode === 'single' && (
+            {detachable && (
+              <div className="shoulder-sides segmented" role="group" aria-label="Joy-Con side">
+                {(['left', undefined, 'right'] as const).map((hand) => (
+                  <button
+                    key={hand ?? 'pair'}
+                    aria-pressed={joyCon === hand}
+                    onClick={() => pickHand(hand)}
+                  >
+                    {hand === 'left' ? 'Left' : hand === 'right' ? 'Right' : 'Pair'}
+                  </button>
+                ))}
+              </div>
+            )}
+            {single && (
               <div className="pick-action">
                 <Select label="Action" value={active} change={selectAction} items={{ Action: ids }} />
               </div>
@@ -328,7 +349,14 @@ export default function App() {
                 className="turn"
                 title={rotatable ? 'Drag to rotate · Double-click to reset' : 'Rotate in 3D'}
                 onClick={async () => {
-                  if (!rotatable) await import('@keyline/core/meshes')
+                  if (!rotatable) {
+                    await import('@keyline/core/meshes')
+                    if (single && !pad && device !== 'auto') {
+                      pose({ yaw: -22, pitch: -30 })
+                      allowRotation(true)
+                      return
+                    }
+                  }
                   pose(undefined)
                   allowRotation(!rotatable)
                 }}
