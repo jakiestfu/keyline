@@ -1,6 +1,6 @@
 # Keyline
 
-[Playground](https://jakiestfu.github.io/keyline/) · [CLI checksums](https://jakiestfu.github.io/keyline/cli/SHA256SUMS)
+[Homepage](https://jakiestfu.github.io/keyline/) · [Editor](https://jakiestfu.github.io/keyline/editor/) · [CLI checksums](https://jakiestfu.github.io/keyline/cli/SHA256SUMS)
 
 ```bash
 curl -fsSL https://jakiestfu.github.io/keyline/install.sh | bash
@@ -11,7 +11,9 @@ The Bash installer supports macOS, Linux and Windows with Git Bash. It verifies 
 
 ## Development
 
-Run `pnpm install` and `pnpm dev` with Node 24 and the pinned pnpm version. The playground has an editable binding list, a generated source tab, device and view selectors, and a two-color preview. Choose **Add to game** for a standalone vanilla example or a React component with the exact options and bindings shown. The ZIP also includes instructions for an integration agent. All editing and exporting happens locally.
+Run `pnpm install` and `pnpm dev` with Node 24 and the pinned pnpm version. Astro builds two static routes, `/` and `/editor/`. The homepage uses `@keyline/core` to render every device. Its layout and animation live in `apps/site/src/home`. React hydrates the editor only.
+
+The editor has an editable binding list, a generated source tab, device and view selectors, and a two-color preview. Choose **Add to game** for a standalone vanilla example or a React component with the exact options and bindings shown. The ZIP also includes instructions for an integration agent. All editing and exporting happens locally.
 
 
 ## Drag rotation and trigger travel

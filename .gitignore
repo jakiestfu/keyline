@@ -5,3 +5,5 @@ apps/site/public/downloads
 .DS_Store
 /snapshots/
 /artifacts/
+
+apps/site/.astro/

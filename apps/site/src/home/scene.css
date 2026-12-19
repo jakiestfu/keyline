@@ -1,0 +1,340 @@
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2');
+}
+body {
+  margin: 0;
+  background: #faf9f5;
+  color: #121212;
+  font-family: 'Inter Variable', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.scene {
+  position: relative;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 350px;
+  overflow: hidden;
+}
+.intro {
+  text-align: center;
+  z-index: 1;
+}
+.intro h1 {
+  font-size: clamp(80px, min(11.6vw, 19vh), 220px);
+  font-weight: 675;
+  line-height: 1;
+  letter-spacing: -0.067em;
+  margin: 0;
+  padding-right: 0.067em;
+}
+.intro p {
+  margin: clamp(18px, 3.1vh, 38px) 0 clamp(26px, 4.5vh, 56px);
+  font-size: clamp(18px, min(1.7vw, 3.2vh), 34px);
+  font-weight: 440;
+  letter-spacing: -0.045em;
+}
+.launch {
+  display: inline-flex;
+  align-items: center;
+  gap: 18px;
+  padding: 0 23px 0 26px;
+  height: 54px;
+  background: #121212;
+  color: #faf9f5;
+  border-radius: 50px;
+  font-size: 16px;
+  font-weight: 550;
+  letter-spacing: -0.025em;
+  text-decoration: none;
+  transition: transform 0.22s;
+}
+.launch span {
+  font-size: 1.35em;
+  line-height: 1;
+  transition: transform 0.22s;
+}
+.launch:hover {
+  transform: translateY(-2px);
+}
+.launch:hover span {
+  transform: translateX(4px);
+}
+.launch:active {
+  transform: scale(0.97);
+}
+.launch:focus-visible {
+  outline: 2px solid;
+  outline-offset: 5px;
+  outline-color: #121212;
+}
+
+.art {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  color: #121212;
+  pointer-events: none;
+  user-select: none;
+}
+.float {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--size);
+  transform: translate(-50%, -50%) rotate(var(--tilt));
+}
+.sway {
+  animation: drift var(--period, 7s) ease-in-out var(--phase, 0s) infinite alternate;
+  filter: drop-shadow(1px 12px 9px #27241612);
+  pointer-events: auto;
+}
+.sway > svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.gamepad .sway > svg {
+  stroke-width: 3;
+}
+.gamepad [stroke-width] {
+  stroke-width: 3.2;
+}
+.keyboard [data-input] {
+  transition: translate 0.12s;
+}
+.keyboard [data-pressed] {
+  translate: 0 4%;
+}
+.sway:hover {
+  animation-play-state: paused;
+}
+.dual {
+  --x: 17%;
+  --y: 22%;
+  --size: min(28vw, 46vh);
+  --tilt: -11deg;
+  --phase: -3s;
+}
+.classic {
+  --x: 82%;
+  --y: 78%;
+  --size: min(27vw, 44vh);
+  --tilt: -12deg;
+  --phase: -5s;
+  --period: 8s;
+}
+.rails {
+  --x: 81%;
+  --y: 22%;
+  --size: min(19vw, 30vh);
+  --tilt: 20deg;
+  --phase: -2s;
+  --period: 6s;
+}
+.wasd {
+  --x: 18%;
+  --y: 78%;
+  --size: min(22vw, 36vh);
+  --tilt: 16deg;
+  --phase: -4.5s;
+  --period: 6s;
+}
+.escape {
+  --x: 46%;
+  --y: 14%;
+  --size: min(7.6vw, 12vh);
+  --tilt: 15deg;
+  --phase: -5s;
+  --period: 5s;
+}
+.command {
+  --x: 92%;
+  --y: 51%;
+  --size: min(7.3vw, 12vh);
+  --tilt: 14deg;
+  --phase: -1s;
+  --period: 5.5s;
+}
+.arrow {
+  --x: 8%;
+  --y: 51%;
+  --size: min(6.25vw, 10vh);
+  --tilt: -16deg;
+  --phase: -3.8s;
+}
+.enter {
+  --x: 52%;
+  --y: 87%;
+  --size: min(10vw, 16vh);
+  --tilt: -12deg;
+  --phase: -2s;
+  --period: 5s;
+}
+@keyframes drift {
+  from {
+    transform: translateY(-7px) rotate(-2deg);
+  }
+  to {
+    transform: translateY(8px) rotate(2deg);
+  }
+}
+
+/* Translate the whole assembly separately from each piece's spin and bob. */
+.float {
+  translate: calc(var(--px, 0px) * var(--depth, 0.65)) calc(var(--py, 0px) * var(--depth, 0.65));
+  transition: translate 0.85s cubic-bezier(0.15, 0.68, 0.22, 1);
+}
+.classic,
+.rails,
+.arrow {
+  --depth: 0.4;
+}
+.command,
+.escape {
+  --depth: 1;
+}
+@media (max-aspect-ratio: 6/5) {
+  .intro h1 {
+    font-size: min(17vw, 16vh);
+  }
+  .intro p {
+    font-size: clamp(17px, 2.6vw, 24px);
+  }
+  .dual {
+    --size: 31vw;
+    --x: 21%;
+    --y: 20%;
+  }
+  .classic {
+    --size: 31vw;
+    --x: 79%;
+    --y: 81%;
+  }
+  .rails {
+    --size: 23vw;
+    --x: 79%;
+    --y: 20%;
+  }
+  .wasd {
+    --size: 28vw;
+    --x: 21%;
+    --y: 80%;
+  }
+  .escape,
+  .enter,
+  .arrow,
+  .command {
+    --size: 8.8vw;
+  }
+  .escape {
+    --x: 48%;
+    --y: 11%;
+  }
+  .enter {
+    --x: 49%;
+    --y: 88%;
+  }
+}
+@media (max-aspect-ratio: 7/10) {
+  .intro h1 {
+    font-size: min(23vw, 14vh);
+  }
+  .intro p {
+    margin: 2.6vh 0 3.6vh;
+    font-size: clamp(16px, 4.6vw, 23px);
+  }
+  .launch {
+    height: 50px;
+    font-size: 15px;
+    padding: 0 20px 0 23px;
+    gap: 14px;
+  }
+  .dual {
+    --size: 41vw;
+    --x: 25%;
+    --y: 17%;
+  }
+  .classic {
+    --size: 41vw;
+    --x: 75%;
+    --y: 83%;
+  }
+  .rails {
+    --size: 34vw;
+    --x: 76%;
+    --y: 21%;
+  }
+  .wasd {
+    --size: 37vw;
+    --x: 24%;
+    --y: 79%;
+  }
+  .arrow,
+  .escape,
+  .enter,
+  .command {
+    --size: 12vw;
+  }
+  .escape {
+    --x: 54%;
+    --y: 7%;
+  }
+  .arrow {
+    --x: 22%;
+    --y: 32%;
+    --size: 10vw;
+  }
+  .enter {
+    --x: 43%;
+    --y: 92%;
+    --size: 19vw;
+  }
+  .command {
+    --x: 77%;
+    --y: 69%;
+  }
+}
+@media (max-height: 580px) and (min-aspect-ratio: 7/10) {
+  .intro h1 {
+    font-size: min(15vw, 18vh);
+  }
+  .intro p {
+    font-size: clamp(14px, 2.1vw, 18px);
+    margin: 3.5vh 0 5vh;
+  }
+  .launch {
+    height: 42px;
+    padding: 0 17px 0 20px;
+    font-size: 14px;
+    gap: 10px;
+  }
+  .dual {
+    --size: min(25vw, 40vh);
+  }
+  .escape,
+  .enter {
+    --size: 9vh;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sway {
+    animation: none;
+  }
+  .launch,
+  .launch span,
+  .float,
+  .keyboard [data-input] {
+    transition: none;
+  }
+  .launch:hover,
+  .launch:hover span {
+    transform: none;
+  }
+}

@@ -20,7 +20,36 @@ try {
     window.pads = []
     Object.defineProperty(navigator, 'getGamepads', { value: () => window.pads })
   })
-  await page.goto(process.env.URL || 'http://127.0.0.1:5173')
+  await page.goto(process.env.URL || 'http://127.0.0.1:5173/')
+  await page.locator('.wasd [data-live]').waitFor()
+  const home = page.url()
+  const openEditor = () => page.getByRole('link', { name: 'Open editor' }).click()
+  const w = page.locator('.wasd [data-input="KeyW"]')
+  await page.keyboard.down('w')
+  assert.equal(await w.getAttribute('data-pressed'), '')
+  await page.keyboard.up('w')
+  assert.equal(await w.getAttribute('data-pressed'), null)
+  const controller = page.locator('.dual svg').first()
+  const initialYaw = await controller.getAttribute('data-yaw')
+  const padBounds = await controller.boundingBox()
+  const x = padBounds.x + padBounds.width / 2,
+    y = padBounds.y + padBounds.height / 2
+  await page.mouse.move(x, y)
+  await page.locator('.dual [data-live]').waitFor()
+  await page.mouse.down()
+  await page.mouse.move(x + 40, y + 10, { steps: 3 })
+  await page.mouse.up()
+  await page.waitForFunction(
+    (yaw) => document.querySelector('.dual svg')?.dataset.yaw !== yaw,
+    initialYaw,
+  )
+  await openEditor()
+  await page.locator('.brand').click()
+  await page.waitForURL(home)
+  await page.locator('.wasd [data-live]').waitFor()
+  await openEditor()
+  await page.waitForURL('**/editor/')
+  await page.locator('astro-island:not([ssr])').waitFor({ state: 'attached' })
   const svg = page.locator('.drawing>svg')
   await svg.waitFor()
   await page.locator('img[src$="mark.svg"]').evaluate((img) => img.decode())
@@ -340,7 +369,7 @@ try {
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
   }
   const travel = await page.evaluate(async () => {
-    const { mount } = await import('./downloads/core-3d.js')
+    const { mount } = await import('../downloads/core-3d.js')
     const el = document.createElement('div')
     const opts = {
       device: 'gamepad',
@@ -378,7 +407,7 @@ try {
   // Inspect the complete controller catalog from the same portable ESM used in downloads.
   await page.setViewportSize({ width: 1100, height: 1150 })
   await page.evaluate(async () => {
-    const { pads, renderSvg, padSize } = await import('./downloads/core.js')
+    const { pads, renderSvg, padSize } = await import('../downloads/core.js')
     const probe = document.body.appendChild(document.createElement('div'))
     probe.style.cssText = 'position:absolute;top:0;width:800px;visibility:hidden'
     const issues = []

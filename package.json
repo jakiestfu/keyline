@@ -9,7 +9,7 @@
     "bundle": "node scripts/bundle.mjs",
     "dev": "pnpm libs && pnpm bundle && pnpm --dir apps/site dev",
     "test": "pnpm libs && node --test tests/*.test.mjs",
-    "check": "pnpm build && pnpm test && pnpm snapshots:check",
+    "check": "pnpm build && node tests/home.mjs && pnpm test && pnpm snapshots:check",
     "browser": "node tests/browser.mjs && node tests/legends.mjs",
     "snapshots": "pnpm libs && node scripts/snapshots.mjs",
     "snapshots:check": "pnpm snapshots --check",

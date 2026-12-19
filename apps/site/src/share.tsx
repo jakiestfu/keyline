@@ -51,7 +51,7 @@ export function Language({ lang, set }: { lang: string; set: (v: string) => void
     />
   )
 }
-const filesBase = import.meta.env.DEV ? project.homepage : './'
+const filesBase = import.meta.env.DEV ? project.homepage : '../'
 const install = 'curl -fsSL ' + project.homepage + 'install.sh | bash'
 
 function CliDownloads() {
@@ -129,7 +129,7 @@ export function Share({
         ...(js ? [] : ['react.js']),
         ...(meshes ? ['MODEL-LICENSE.txt'] : []),
       ]) {
-        const res = await fetch('./downloads/' + (meshes && file === 'core.js' ? 'core-3d.js' : file))
+        const res = await fetch('../downloads/' + (meshes && file === 'core.js' ? 'core-3d.js' : file))
         if (!res.ok) throw Error('Module unavailable')
         files[file] = new Uint8Array(await res.arrayBuffer())
       }

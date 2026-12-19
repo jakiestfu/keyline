@@ -1,0 +1,26 @@
+---
+import Page from '../Page.astro'
+import Orbit from '../home/Orbit.astro'
+import project from '../../../../project.json'
+import '../home/scene.css'
+---
+<Page title="Pixel perfect key and gamepad UI">
+  <main class="scene">
+    <Orbit />
+    <div class="intro">
+      <h1>{project.name}</h1>
+      <p>Pixel perfect key and gamepad UI</p>
+      <a class="launch" href="./editor/">
+        Open editor
+        <span aria-hidden="true">→</span>
+      </a>
+    </div>
+  </main>
+  <script>
+    // Keep links shared before the playground moved to /editor/.
+    if (new URLSearchParams(location.search).has('controller')) {
+      location.replace('./editor/' + location.search + location.hash)
+    }
+    import '../home/motion'
+  </script>
+</Page>

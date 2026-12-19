@@ -40,6 +40,9 @@ if (changed) {
   for (const file of [
     'packages/react/src/index.ts',
     'apps/site/src/main.tsx',
+    'apps/site/src/home/Orbit.astro',
+    'apps/site/src/home/devices.ts',
+    'apps/site/src/home/motion.ts',
     'apps/site/src/share.tsx',
     'apps/site/src/triggers.tsx',
     'README.md',

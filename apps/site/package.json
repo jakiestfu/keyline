@@ -3,8 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc --noEmit && vite build"
+    "dev": "astro dev --port 5173",
+    "build": "tsc --noEmit && astro build",
+    "preview": "astro preview"
   },
   "dependencies": {
     "fflate": "catalog:",
@@ -28,6 +29,8 @@
     "@types/node": "catalog:",
     "vite": "catalog:",
     "tailwindcss": "catalog:",
-    "@tailwindcss/vite": "catalog:"
+    "@tailwindcss/vite": "catalog:",
+    "astro": "catalog:",
+    "@astrojs/react": "catalog:"
   }
 }

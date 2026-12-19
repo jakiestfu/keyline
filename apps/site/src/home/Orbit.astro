@@ -1,0 +1,13 @@
+---
+import '@keyline/core/meshes'
+import { renderSvg } from '@keyline/core'
+import { devices } from './devices'
+---
+
+<div class="art" aria-hidden="true">
+  {Object.entries(devices).map(([id, { bindings, options }]) => (
+    <div class:list={['float', id, options.device]}>
+      <div class="sway" data-view={id} set:html={renderSvg(bindings, options)} />
+    </div>
+  ))}
+</div>

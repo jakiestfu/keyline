@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react'
-import { createRoot } from 'react-dom/client'
 import { boards, pads, Controls, platformLayout, type Options, type Binding } from '@keyline/core'
 import { TriggerMenu, closeup } from './triggers'
 import type { TriggerOptions, Rotation, Pad } from '@keyline/core'
@@ -38,12 +37,7 @@ const modes = [
   ['single', 'Single'],
 ] as const
 const profiles = { '': { auto: 'Auto · last input' }, Keyboards: boards, Controllers: pads }
-const preferred = platformLayout(navigator.platform)
-const link = new URLSearchParams(location.search)
-const requested = link.get('controller') ?? ''
-const firstDevice = Object.hasOwn(pads, requested) ? requested : preferred
-const startClose = firstDevice === requested && link.get('view') === 'shoulders'
-function App() {
+export default function App() {
   const [rotatable, allowRotation] = useState(false)
   const [rotation, pose] = useState<Rotation>()
   useEffect(() => {
@@ -51,11 +45,11 @@ function App() {
     window.addEventListener('controls-rotate', end)
     return () => window.removeEventListener('controls-rotate', end)
   }, [])
-  const [triggers, setTriggers] = useState<TriggerOptions>(() => (startClose ? closeup({}) : {}))
-  const [dark, setDark] = useState(() => localStorage.getItem('appearance') === 'dark')
+  const [triggers, setTriggers] = useState<TriggerOptions>({})
+  const [dark, setDark] = useState<boolean | null>(null)
   const [large, expand] = useState(false)
   const [tab, switchTab] = useState('json')
-  const [device, setDevice] = useState<string>(firstDevice)
+  const [device, setDevice] = useState<string>('macbook')
   const [mode, setMode] = useState<Options['mode']>('fitted')
   const [labels, showLabels] = useState(true),
     [interactive, enable] = useState(true)
@@ -129,6 +123,15 @@ function App() {
     return () => window.removeEventListener('keydown', esc)
   }, [])
   useEffect(() => {
+    const link = new URLSearchParams(location.search)
+    const requested = link.get('controller') ?? ''
+    const controller = Object.hasOwn(pads, requested)
+    setDevice(controller ? requested : platformLayout(navigator.platform))
+    if (controller && link.get('view') === 'shoulders') setTriggers(closeup({}))
+    setDark(localStorage.getItem('appearance') === 'dark')
+  }, [])
+  useEffect(() => {
+    if (dark === null) return
     document.documentElement.classList.toggle('dark', dark)
     localStorage.setItem('appearance', dark ? 'dark' : 'light')
   }, [dark])
@@ -155,10 +158,10 @@ function App() {
       <main>
         <section className="left-pane">
           <div className="bar">
-            <div className="brand">
-              <img src="./mark.svg" width="31" height="31" alt="" />
+            <a className="brand" href={import.meta.env.BASE_URL}>
+              <img src={import.meta.env.BASE_URL + 'mark.svg'} width="31" height="31" alt="" />
               {project.name}
-            </div>
+            </a>
             <div className="tabs">
               <button aria-pressed={tab === 'json'} onClick={() => switchTab('json')}>
                 Bindings
@@ -357,4 +360,3 @@ function App() {
     </div>
   )
 }
-createRoot(document.getElementById('root')!).render(<App />)
