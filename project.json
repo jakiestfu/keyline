@@ -3,5 +3,6 @@
   "command": "keyline",
   "package": "@keyline/core",
   "react": "@keyline/react",
+  "repository": "https://github.com/jakiestfu/keyline",
   "homepage": "https://jakiestfu.github.io/keyline/"
 }
