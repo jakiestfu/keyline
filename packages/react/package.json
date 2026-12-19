@@ -25,5 +25,11 @@
   "homepage": "https://jakiestfu.github.io/keyline/",
   "publishConfig": {
     "access": "public"
+  },
+  "description": "React adapter for Keyline keyboard and gamepad diagrams with server rendering.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jakiestfu/keyline.git",
+    "directory": "packages/react"
   }
 }

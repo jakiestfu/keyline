@@ -22,5 +22,11 @@
   "homepage": "https://jakiestfu.github.io/keyline/",
   "publishConfig": {
     "access": "public"
+  },
+  "description": "Render keyboard and gamepad control diagrams as SVG in Node and the browser.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jakiestfu/keyline.git",
+    "directory": "packages/core"
   }
 }

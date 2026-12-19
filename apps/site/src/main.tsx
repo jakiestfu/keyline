@@ -156,7 +156,7 @@ function App() {
         <section className="left-pane">
           <div className="bar">
             <div className="brand">
-              <img src="/mark.svg" width="31" height="31" alt="" />
+              <img src="./mark.svg" width="31" height="31" alt="" />
               {project.name}
             </div>
             <div className="tabs">

@@ -23,6 +23,7 @@ try {
   await page.goto(process.env.URL || 'http://127.0.0.1:5173')
   const svg = page.locator('.drawing>svg')
   await svg.waitFor()
+  await page.locator('img[src$="mark.svg"]').evaluate((img) => img.decode())
   const screen = async (name) => {
     await page.waitForTimeout(150)
     await page.screenshot({ path: '/tmp/input-' + name + '.png', fullPage: true })
@@ -339,7 +340,7 @@ try {
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
   }
   const travel = await page.evaluate(async () => {
-    const { mount } = await import('/downloads/core-3d.js')
+    const { mount } = await import('./downloads/core-3d.js')
     const el = document.createElement('div')
     const opts = {
       device: 'gamepad',
@@ -377,7 +378,7 @@ try {
   // Inspect the complete controller catalog from the same portable ESM used in downloads.
   await page.setViewportSize({ width: 1100, height: 1150 })
   await page.evaluate(async () => {
-    const { pads, renderSvg, padSize } = await import('/downloads/core.js')
+    const { pads, renderSvg, padSize } = await import('./downloads/core.js')
     const probe = document.body.appendChild(document.createElement('div'))
     probe.style.cssText = 'position:absolute;top:0;width:800px;visibility:hidden'
     const issues = []

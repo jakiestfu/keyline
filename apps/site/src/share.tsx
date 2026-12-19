@@ -51,6 +51,7 @@ export function Language({ lang, set }: { lang: string; set: (v: string) => void
     />
   )
 }
+const filesBase = import.meta.env.DEV ? project.homepage : './'
 const install = 'curl -fsSL ' + project.homepage + 'install.sh | bash'
 
 function CliDownloads() {
@@ -61,10 +62,10 @@ function CliDownloads() {
         <code className="break-all">{install}</code>
         <div className="flex items-center flex-wrap gap-3">
           <CopyButton title="Copy install command" text={install} />
-          <a className="underline" href="./install.sh">
+          <a className="underline" href={filesBase + 'install.sh'}>
             Inspect script
           </a>
-          <a className="underline" href="./cli/example.json">
+          <a className="underline" href={filesBase + 'cli/example.json'}>
             Example JSON
           </a>
         </div>
@@ -79,7 +80,7 @@ function CliDownloads() {
                   key={arch}
                   className="underline"
                   download
-                  href={'./cli/' + [project.command, os, arch, suffix].join('-')}
+                  href={filesBase + 'cli/' + [project.command, os, arch, suffix].join('-')}
                 >
                   {arch === 'arm64' ? 'ARM64' : os === 'darwin' ? 'Intel' : 'x64'}
                 </a>
