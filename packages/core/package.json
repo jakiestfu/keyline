@@ -1,0 +1,26 @@
+{
+  "name": "@keyline/core",
+  "version": "0.1.0",
+  "type": "module",
+  "sideEffects": [
+    "./dist/meshes.js"
+  ],
+  "files": [
+    "dist",
+    "MODEL-LICENSE.txt"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./meshes": {
+      "types": "./dist/meshes.d.ts",
+      "import": "./dist/meshes.js"
+    }
+  },
+  "homepage": "https://jakiestfu.github.io/keyline/",
+  "publishConfig": {
+    "access": "public"
+  }
+}

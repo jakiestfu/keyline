@@ -1,0 +1,60 @@
+import fs from 'node:fs'
+const read = (file) => JSON.parse(fs.readFileSync(file))
+const { name, package: pkg, react, command, homepage } = read('project.json')
+const valid = /^(?:@[a-z0-9-]+\/)?[a-z0-9-]+$/
+if (
+  !name.trim() ||
+  !valid.test(pkg) ||
+  !valid.test(react) ||
+  pkg === react ||
+  !/^[a-z0-9][a-z0-9-]*$/.test(command) ||
+  !/^https:\/\/[a-z0-9./-]+\/$/.test(homepage)
+)
+  throw Error('Invalid project identity')
+const core = read('packages/core/package.json')
+const adapter = read('packages/react/package.json')
+const names = new Map([
+  [core.name, pkg],
+  [adapter.name, react],
+])
+const changed = core.name !== pkg || adapter.name !== react
+for (const file of [
+  'packages/core/package.json',
+  'packages/react/package.json',
+  'apps/site/package.json',
+]) {
+  const manifest = read(file)
+  manifest.name = names.get(manifest.name) ?? manifest.name
+  if (!manifest.private) {
+    manifest.homepage = homepage
+    manifest.publishConfig = { ...manifest.publishConfig, access: 'public' }
+  }
+  if (manifest.dependencies)
+    manifest.dependencies = Object.fromEntries(
+      Object.entries(manifest.dependencies).map(([id, v]) => [names.get(id) ?? id, v]),
+    )
+  const output = JSON.stringify(manifest, null, 2) + '\n'
+  if (output !== fs.readFileSync(file, 'utf8')) fs.writeFileSync(file, output)
+}
+if (changed) {
+  for (const file of [
+    'packages/react/src/index.ts',
+    'apps/site/src/main.tsx',
+    'apps/site/src/share.tsx',
+    'apps/site/src/triggers.tsx',
+    'README.md',
+    'packages/core/README.md',
+    'packages/react/README.md',
+    'PLAN.md',
+  ]) {
+    const source = fs.readFileSync(file, 'utf8')
+    fs.writeFileSync(
+      file,
+      source
+        .replaceAll(core.name + '/meshes', pkg + '/meshes')
+        .replaceAll(core.name + '/react', react)
+        .replace(/(["'])([^"'\n]+)\1/g, (all, q, id) => (names.has(id) ? q + names.get(id) + q : all)),
+    )
+  }
+  console.log('Package names changed. Run pnpm install to refresh workspace links.')
+}

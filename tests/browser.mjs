@@ -1,0 +1,484 @@
+import { chromium } from 'playwright'
+import { readFileSync } from 'node:fs'
+import assert from 'node:assert/strict'
+const browser = await chromium.launch()
+try {
+  const page = await browser.newPage({
+    viewport: { width: 1400, height: 900 },
+    permissions: ['clipboard-read', 'clipboard-write'],
+  })
+  const errors = []
+  page.setDefaultTimeout(5000)
+  page.on('pageerror', (e) => {
+    errors.push(e)
+    console.error(e)
+  })
+  page.on('console', (message) => {
+    if (message.type() === 'error') console.log(message.text())
+  })
+  await page.addInitScript(() => {
+    window.pads = []
+    Object.defineProperty(navigator, 'getGamepads', { value: () => window.pads })
+  })
+  await page.goto(process.env.URL || 'http://127.0.0.1:5173')
+  const svg = page.locator('.drawing>svg')
+  await svg.waitFor()
+  const screen = async (name) => {
+    await page.waitForTimeout(150)
+    await page.screenshot({ path: '/tmp/input-' + name + '.png', fullPage: true })
+  }
+  const button = (name) => page.getByRole('button', { name, exact: true })
+  const choose = async (name) => {
+    await page.getByLabel('Device', { exact: true }).click()
+    await page.getByRole('option', { name, exact: true }).click()
+  }
+  const key = (name) => svg.locator('[data-input="' + name + '"]')
+  const pressed = async (id) => key(id).first().getAttribute('data-pressed')
+  await choose('MacBook')
+  await page.mouse.click(620, 450)
+  await screen('initial')
+  await page.keyboard.down('e')
+  assert.equal(await pressed('KeyE'), '')
+  assert.equal(await key('KeyE').getAttribute('fill'), '#121212')
+  await page.keyboard.up('e')
+  assert.equal(await pressed('KeyE'), null)
+  await key('KeyW').hover()
+  await page.mouse.down()
+  assert.equal(await pressed('KeyW'), '')
+  await page.mouse.up()
+  assert.equal(await pressed('KeyW'), null)
+  const editor = page.getByLabel('Bindings JSON')
+  const saved = await editor.inputValue()
+  await editor.fill('[')
+  assert(await page.getByRole('alert').isVisible())
+  assert(await button('Add to game').isDisabled())
+  await page.keyboard.down('e')
+  assert.equal(await pressed('KeyE'), null)
+  await page.keyboard.up('e')
+  await editor.fill('[{"key":"f","label":"Fish"}]')
+  assert.equal(await key('KeyF').getAttribute('data-bound'), '')
+  await button('Code').click()
+  await button('Copy code').click()
+  assert((await page.evaluate(() => navigator.clipboard.readText())).includes('Fish'))
+  await button('Bindings').click()
+  await editor.fill(saved)
+  await choose('Switch 2 Pro')
+  await button('Rotate in 3D').click()
+  await svg.locator('[data-kind="mesh"]').first().waitFor()
+  await button('Shoulders').click()
+  assert.equal(await svg.locator('[data-shoulder="rt"]').count(), 1)
+  assert.equal(await button('Rotate in 3D').getAttribute('aria-pressed'), 'false')
+  await button('Left').click()
+  assert.equal(await svg.locator('[data-shoulder="lt"]').count(), 1)
+  assert(!(await svg.textContent()).includes('Sprint'))
+  await button('Both').click()
+  assert.equal(await svg.locator('[data-shoulder]').count(), 2)
+  await button('Right').click()
+  await page.keyboard.down('ShiftLeft')
+  assert.equal(await pressed('rt'), '')
+  await page.keyboard.up('ShiftLeft')
+  await button('Code').click()
+  await button('Copy code').click()
+  const shoulderCode = await page.evaluate(() => navigator.clipboard.readText())
+  assert(
+    shoulderCode.includes('"zoom": 2.5') &&
+      shoulderCode.includes('"display": "only"') &&
+      shoulderCode.includes('"focus": "rt"'),
+  )
+  await button('Bindings').click()
+  await editor.fill(
+    '[{"label":"Guard","key":"q","gamepad":{"button":"lb"}},{"label":"Chat","key":"c","gamepad":{"button":"c"}}]',
+  )
+  await button('Left').click()
+  await page.keyboard.down('q')
+  assert.equal(await pressed('lb'), '')
+  await page.keyboard.up('q')
+  assert.equal(await pressed('lb'), null)
+  await editor.fill(saved)
+  await button('Right').click()
+  await choose('Joy-Con 2 pair')
+  await choose('Switch 2')
+  assert.equal(await svg.locator('[data-shoulder="rt"]').count(), 1)
+  await button('Fitted').click()
+  await choose('Xbox Series')
+  await screen('pad')
+  await choose('DualSense')
+  await screen('ps')
+  await button('Triggers').click()
+  const panel = page.getByRole('group', { name: 'Trigger settings' })
+  await panel.locator('select').first().selectOption('only')
+  await panel.getByLabel('Right travel', { exact: true }).fill('60')
+  assert.equal(await button('Quarter').getAttribute('aria-pressed'), 'true')
+  assert.equal(await panel.getByLabel('Angle', { exact: true }).inputValue(), '38')
+  await panel.getByLabel('Zoom', { exact: true }).fill('190')
+  await panel.getByLabel('Elevation', { exact: true }).fill('19')
+  assert.equal(await key('south').count(), 0)
+  assert.equal(await pressed('rt'), '')
+  await panel.getByLabel('Elevation', { exact: true }).fill('20')
+  await screen('trigger-options')
+  for (const [preset, angle] of [
+    ['Low quarter', '26'],
+    ['High quarter', '44'],
+    ['Rear', '0'],
+  ]) {
+    await button(preset).click()
+    assert.equal(await panel.getByLabel('Angle', { exact: true }).inputValue(), angle)
+    assert.equal(await panel.getByLabel('Right travel', { exact: true }).inputValue(), '60')
+  }
+  await button('Isometric').click()
+  assert.equal(await panel.locator('input[aria-label="Tilt"]').count(), 0)
+  assert.equal(await svg.locator('mask').count(), 1)
+  await panel.getByLabel('Fade', { exact: true }).fill('0')
+  assert.equal(await svg.locator('mask').count(), 0)
+  await button('Straight on').click()
+  await button('Rear quarter').click()
+  await panel.getByLabel('Angle', { exact: true }).fill('42')
+  await button('Side').click()
+  await button('Front only').click()
+  assert.equal(await svg.locator('[data-shoulder]').count(), 0)
+  assert.equal(await key('rt').count(), 0)
+  assert.equal(await key('rb').count(), 1)
+  await button('Reset triggers').click()
+  await button('Close trigger settings').click()
+  const trigger = svg.locator('[data-input="rt"][data-kind="lever"]')
+  const recess = trigger.locator('..')
+  const opening = await recess.getAttribute('clip-path')
+  assert.match(opening, /^url\(#pad-.*-rt\)$/)
+  const hidden = await trigger.evaluate((group) => {
+    const edge = group.parentNode.querySelector('use').href.baseVal
+    const shape = group.querySelector('path')
+    const rim = document.getElementById(edge.slice(1))
+    const { x, y, width, height } = shape.getBBox()
+    let visible = 0,
+      covered = 0
+    for (let i = x; i < x + width; i += 3)
+      for (let j = y; j < y + height; j += 3) {
+        const p = new DOMPoint(i, j)
+        if (!shape.isPointInFill(p)) continue
+        if (rim.isPointInFill(p)) visible++
+        else covered++
+      }
+    return { visible, covered }
+  })
+  assert(hidden.covered > 0 && hidden.visible > hidden.covered)
+  await trigger.hover()
+  await page.mouse.down()
+  assert.equal(await key('rt').count(), 1)
+  assert.equal(await svg.locator('[data-input="rt"][data-pressed]').count(), 1)
+  assert.equal(await recess.getAttribute('clip-path'), opening)
+  await page.mouse.up()
+  assert.equal(await pressed('rt'), null)
+  await page.setViewportSize({ width: 320, height: 790 })
+  await button('Triggers').click()
+  await screen('small-triggers')
+  await button('Close trigger settings').click()
+  await page.setViewportSize({ width: 1400, height: 900 })
+  await button('Rotate in 3D').click()
+  await svg.locator('[data-kind="mesh"]').first().waitFor()
+  assert.equal(await key('rt').count(), 0)
+  await button('Triggers').click()
+  assert.equal(await button('Front only').getAttribute('aria-pressed'), 'true')
+  await button('Isometric').click()
+  const meshPath = () => key('rt').locator('path').first().getAttribute('d')
+  const idle = await meshPath()
+  await page.evaluate(() => {
+    window.travel = []
+    window.addEventListener('controls-travel', (e) => window.travel.push(e.detail))
+  })
+  await page.keyboard.down('ShiftLeft')
+  await page.waitForTimeout(125)
+  assert.equal(await key('rt').getAttribute('data-travel'), '1')
+  assert.equal(await panel.getByLabel('Right travel', { exact: true }).inputValue(), '100')
+  assert.notEqual(await meshPath(), idle)
+  await page.keyboard.up('ShiftLeft')
+  await page.waitForTimeout(125)
+  assert.equal(await meshPath(), idle)
+  assert.deepEqual(await page.evaluate(() => window.travel.map((t) => [t.id, t.value])), [
+    ['rt', 1],
+    ['rt', 0],
+  ])
+  await page.evaluate(() => {
+    window.pads = [
+      {
+        connected: true,
+        index: 0,
+        id: 'DualSense',
+        mapping: 'standard',
+        axes: [0, 0, 0, 0],
+        buttons: Array.from({ length: 17 }, (_, i) => ({ value: i === 7 ? 0.37 : i === 6 ? 0.12 : 0 })),
+      },
+    ]
+  })
+  await page.waitForFunction(
+    () => document.querySelector('[data-input="rt"]')?.dataset.travel === '0.37',
+  )
+  await page.waitForTimeout(110)
+  const partial = await meshPath()
+  await page.keyboard.down('ShiftLeft')
+  await page.waitForTimeout(100)
+  assert.equal(await key('rt').getAttribute('data-travel'), '1')
+  assert.equal(await key('lt').getAttribute('data-travel'), '0.12')
+  assert.notEqual(await meshPath(), partial)
+  await page.keyboard.up('ShiftLeft')
+  await page.waitForTimeout(110)
+  assert.equal(await key('rt').getAttribute('data-travel'), '0.37')
+  assert.equal(await meshPath(), partial)
+  await screen('live-travel')
+  await page.evaluate(() => (window.pads = []))
+  await page.waitForFunction(() => document.querySelector('[data-input="rt"]')?.dataset.travel === '0')
+  await button('Reset triggers').click()
+  await button('Close trigger settings').click()
+  const box = await svg.boundingBox()
+  const cx = box.x + box.width / 2,
+    cy = box.y + box.height / 2
+  await page.mouse.move(cx, cy)
+  await page.mouse.down()
+  await page.mouse.move(cx + 104, cy + 63, { steps: 8 })
+  await page.mouse.up()
+  await screen('rotating')
+  assert(Number(await svg.getAttribute('data-yaw')) > 10)
+  assert(Number(await svg.getAttribute('data-pitch')) > 5)
+  await button('Code').click()
+  await button('Copy code').click()
+  assert((await page.evaluate(() => navigator.clipboard.readText())).includes('"rotation"'))
+  await button('Bindings').click()
+  await button('Add to game').click()
+  const meshDownload = page.waitForEvent('download')
+  await button('Download ZIP').click()
+  const meshZip = readFileSync(await (await meshDownload).path())
+  assert(meshZip.includes('MODEL-LICENSE.txt') && meshZip.length > 200000)
+  await button('Close').click()
+  await page.mouse.dblclick(cx, cy)
+  assert.equal(await svg.getAttribute('data-yaw'), '0')
+  await button('Rotate in 3D').click()
+  await choose('MacBook')
+  await button('Full').click()
+  await screen('full')
+  await button('Fitted').click()
+  await page.getByRole('switch', { name: 'Interactive' }).click()
+  await page.keyboard.down('e')
+  assert.equal(await pressed('KeyE'), null)
+  await page.keyboard.up('e')
+  await page.getByRole('switch', { name: 'Interactive' }).click()
+  await choose('Auto · last input')
+  await page.evaluate(() => {
+    window.pads = [
+      {
+        connected: true,
+        mapping: 'standard',
+        index: 0,
+        id: 'Xbox Controller',
+        axes: [0.045, 0, 0, 0],
+        buttons: Array.from({ length: 17 }, () => ({ value: 0 })),
+      },
+    ]
+  })
+  await page.waitForTimeout(90)
+  assert.equal(await key('KeyW').count(), 1)
+  for (const n of [0.18, 0.3, 0.5, 0.8]) {
+    await page.evaluate((v) => {
+      window.pads[0].buttons[7].value = v
+    }, n)
+    await page.waitForTimeout(55)
+  }
+  await key('rt').first().waitFor()
+  assert.equal(await svg.locator('[data-input="rt"][data-pressed]').count(), 1)
+  const path = () => svg.locator('[data-kind="lever"][data-input="rt"] path').first().getAttribute('d')
+  const start = await path()
+  await page.evaluate(() => (window.pads[0].buttons[7].value = 0.44))
+  await page.waitForTimeout(80)
+  assert.notEqual(await path(), start)
+  assert.equal(await key('rt').first().getAttribute('data-travel'), '0.44')
+  await page.evaluate(() => (window.pads[0].buttons[7].value = 0.02))
+  await page.waitForTimeout(85)
+  assert.equal(await key('rt').first().getAttribute('data-travel'), '0.02')
+  assert.equal(await pressed('rt'), '')
+  await page.getByRole('switch', { name: 'Labels' }).click()
+  assert.equal(await pressed('rt'), '')
+  await page.getByRole('switch', { name: 'Labels' }).click()
+  await page.keyboard.press('e')
+  await page.waitForTimeout(90)
+  assert.equal(await key('KeyE').count(), 1)
+  await page.evaluate(() => (window.pads[0].buttons[0].value = 1))
+  await key('south').waitFor()
+  await page.evaluate(() => (window.pads = []))
+  await key('KeyE').waitFor()
+  await button('Single').click()
+  await page.getByLabel('Action', { exact: true }).click()
+  await page.getByRole('option', { name: 'Equip' }).click()
+  assert.equal(await svg.locator('[data-bound]').count(), 1)
+  await button('Dark mode').click()
+  await screen('single')
+  const download = page.waitForEvent('download')
+  await button('Download SVG').click()
+  const output = await download
+  assert.match(readFileSync(await output.path(), 'utf8'), /<svg.*Equip/)
+  await button('Add to game').click()
+  await page.getByLabel('Framework', { exact: true }).click()
+  await page.getByRole('option', { name: 'React' }).click()
+  await button('Copy code').click()
+  const react = await page.evaluate(() => navigator.clipboard.readText())
+  assert(react.includes('Viewer') && react.includes('"single"'))
+  const modules = page.waitForEvent('download')
+  await button('Download ZIP').click()
+  const zip = readFileSync(await (await modules).path())
+  assert(zip.length > 5000 && zip.includes('GameControls.jsx') && zip.includes('INTEGRATE.md'))
+  await page.getByLabel('Framework', { exact: true }).click()
+  await page.getByRole('option', { name: 'Vanilla JS' }).click()
+  const vanillaZip = page.waitForEvent('download')
+  await button('Download ZIP').click()
+  const example = readFileSync(await (await vanillaZip).path())
+  assert(example.includes('index.html') && example.includes('game-controls.js'))
+  await button('Close').click()
+  await button('Light mode').click()
+  await button('Fitted').click()
+  await choose('MacBook')
+  for (const width of [1024, 901, 390, 320]) {
+    await page.setViewportSize({ width, height: 844 })
+    await screen(width === 390 ? 'mobile' : String(width))
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  }
+  const travel = await page.evaluate(async () => {
+    const { mount } = await import('/downloads/core-3d.js')
+    const el = document.createElement('div')
+    const opts = {
+      device: 'gamepad',
+      controller: 'xbox',
+      rotatable: true,
+      interactive: true,
+      triggers: { view: 'iso', travel: { rt: 0.25 } },
+    }
+    const api = mount(
+      el,
+      [{ chord: ['ShiftLeft', 'KeyE'], label: 'Equip', gamepad: { button: 'rt' } }],
+      opts,
+    )
+    const values = []
+    const record = () => values.push(api.getTravel('rt'))
+    record()
+    api.press('rt', 0.61)
+    record()
+    const send = (type, code) => window.dispatchEvent(new KeyboardEvent(type, { code }))
+    send('keydown', 'ShiftLeft')
+    record()
+    send('keydown', 'KeyE')
+    record()
+    send('keyup', 'KeyE')
+    record()
+    send('keyup', 'ShiftLeft')
+    api.press('rt', 0)
+    record()
+    await new Promise(requestAnimationFrame)
+    const value = el.querySelector('[data-kind="mesh"][data-input="rt"]')?.dataset.travel
+    api.destroy()
+    return { values, value }
+  })
+  assert.deepEqual(travel, { values: [0.25, 0.61, 0.61, 1, 0.61, 0.25], value: '0.25' })
+  // Inspect the complete controller catalog from the same portable ESM used in downloads.
+  await page.setViewportSize({ width: 1100, height: 1150 })
+  await page.evaluate(async () => {
+    const { pads, renderSvg, padSize } = await import('/downloads/core.js')
+    const probe = document.body.appendChild(document.createElement('div'))
+    probe.style.cssText = 'position:absolute;top:0;width:800px;visibility:hidden'
+    const issues = []
+    for (const controller of Object.keys(pads)) {
+      const draw = (triggers) => {
+        probe.innerHTML = renderSvg([{ label: 'Fire', gamepad: { button: 'rt' } }], {
+          device: 'gamepad',
+          controller,
+          triggers,
+          labels: false,
+        })
+        return probe.firstChild
+      }
+      const svg = draw({ view: 'front' })
+      const shell = svg.querySelector('svg > g[stroke-opacity]')
+      const bounds = shell.getBBox()
+      const [mm, hm] = padSize[controller]
+      const ratio = controller === 'joycon' ? 376 / 408 : controller === 'joycon2' ? 420 / 464 : mm / hm
+      if (Math.abs(bounds.width / (bounds.y + bounds.height) / ratio - 1) > 0.02)
+        issues.push([controller, 'aspect', bounds.width / (bounds.y + bounds.height) / ratio])
+      for (const view of ['quarter', 'flat', 'iso']) {
+        const zoomed = draw({
+          view,
+          zoom: 3,
+          display: 'only',
+          focus: 'both',
+          travel: { lt: 1, rt: 0.5 },
+        })
+        for (const g of zoomed.querySelectorAll('[data-shoulder]')) {
+          const focus = g.dataset.shoulder
+          const clip = g.querySelector('svg').viewBox.baseVal
+          for (const input of [focus, focus[0] + 'b']) {
+            const b = g.querySelector('[data-input="' + input + '"]').getBBox()
+            if (
+              b.x < clip.x ||
+              b.y < clip.y ||
+              b.x + b.width > clip.x + clip.width ||
+              b.y + b.height > clip.y + clip.height
+            )
+              issues.push([controller, view, 'cropped', input])
+          }
+        }
+      }
+      for (const preset of [
+        { view: 'quarter', zoom: 1 },
+        { view: 'flat', zoom: 1 },
+        { view: 'iso' },
+        { angle: 0, tilt: 0 },
+        { angle: 65, tilt: 0 },
+        { angle: 0, tilt: 65 },
+        { view: 'side', tilt: 65 },
+      ]) {
+        const iso = draw({ ...preset, display: 'only', focus: 'both', travel: { lt: 1 } })
+        for (const group of iso.querySelectorAll('[data-shoulder]')) {
+          const box = group.querySelector('[mask]').getBBox()
+          const mask = group.querySelector('mask')
+          const n = (k) => Number(mask.getAttribute(k))
+          if (
+            box.x < n('x') - 1 ||
+            box.y < n('y') - 1 ||
+            box.x + box.width > n('x') + n('width') + 1 ||
+            box.y + box.height > n('y') + n('height') + 1
+          )
+            issues.push([
+              controller,
+              preset,
+              group.dataset.shoulder,
+              box.x - n('x'),
+              box.y - n('y'),
+              n('x') + n('width') - box.x - box.width,
+              n('y') + n('height') - box.y - box.height,
+            ])
+        }
+      }
+    }
+    probe.remove()
+    if (issues.length) throw new Error(JSON.stringify(issues.slice(0, 10)))
+    const gallery = document.createElement('div')
+    gallery.style.cssText =
+      'display:grid;grid-template-columns:1fr 1fr;background:#faf9f5;position:absolute;inset:0;z-index:999'
+    for (const controller of Object.keys(pads)) {
+      const item = document.createElement('div')
+      item.innerHTML = renderSvg(
+        [
+          { label: 'Move', gamepad: { stick: 'left' } },
+          { label: 'Equip', gamepad: { button: 'south' } },
+          { label: 'Sprint', gamepad: { button: 'rt' } },
+          { label: 'Reload', gamepad: { button: 'west' } },
+        ],
+        { mode: 'fitted', device: 'gamepad', controller, paper: '#faf9f5' },
+      )
+      item.firstChild.style.cssText = 'width:100%;height:275px'
+      gallery.appendChild(item)
+    }
+    document.body.appendChild(gallery)
+  })
+  await screen('catalog')
+  assert.deepEqual(errors, [])
+  console.log(
+    'Passed keyboard, pointer, editor, toggles, simulated gamepad, copy, downloads and viewport checks.',
+  )
+} finally {
+  await browser.close()
+}

@@ -1,0 +1,7 @@
+node_modules
+dist
+*.tsbuildinfo
+apps/site/public/downloads
+.DS_Store
+/snapshots/
+/artifacts/

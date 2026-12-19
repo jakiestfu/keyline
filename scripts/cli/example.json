@@ -1,0 +1,14 @@
+{
+  "controls": [
+    { "label": "Move", "codes": ["KeyW", "KeyA", "KeyS", "KeyD"], "gamepad": { "stick": "left" } },
+    { "label": "Equip", "key": "e", "gamepad": { "button": "south" } }
+  ],
+  "options": {
+    "device": "gamepad",
+    "controller": "switch",
+    "rotation": { "yaw": 32, "pitch": 22 },
+    "ink": "#121212",
+    "paper": "#faf9f5",
+    "opaque": true
+  }
+}

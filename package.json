@@ -1,0 +1,34 @@
+{
+  "name": "input-workspace",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.9.1",
+  "scripts": {
+    "build": "pnpm libs && pnpm bundle && pnpm --dir apps/site build",
+    "libs": "node scripts/config.mjs && tsc -b packages/core packages/react",
+    "bundle": "node scripts/bundle.mjs",
+    "dev": "pnpm libs && pnpm bundle && pnpm --dir apps/site dev",
+    "test": "pnpm libs && node --test tests/*.test.mjs",
+    "check": "pnpm build && pnpm test && pnpm snapshots:check",
+    "browser": "node tests/browser.mjs && node tests/legends.mjs",
+    "snapshots": "pnpm libs && node scripts/snapshots.mjs",
+    "snapshots:check": "pnpm snapshots --check",
+    "snapshots:update": "pnpm snapshots --update",
+    "cli:build": "pnpm libs && node scripts/cli/build.mjs",
+    "pages": "pnpm build && pnpm cli:all && node scripts/pages.mjs",
+    "cli:all": "pnpm cli:build all",
+    "cli:quickjs": "pnpm cli:build quickjs",
+    "cli:compare": "pnpm snapshots:check && node scripts/cli/compare.mjs",
+    "bench": "pnpm libs && node scripts/bench.mjs",
+    "configure": "node scripts/config.mjs"
+  },
+  "devDependencies": {
+    "fflate": "catalog:",
+    "typescript": "catalog:",
+    "esbuild": "catalog:",
+    "playwright": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "prettier": "catalog:"
+  }
+}

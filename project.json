@@ -1,0 +1,7 @@
+{
+  "name": "Keyline",
+  "command": "keyline",
+  "package": "@keyline/core",
+  "react": "@keyline/react",
+  "homepage": "https://jakiestfu.github.io/keyline/"
+}
