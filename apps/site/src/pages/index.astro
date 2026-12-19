@@ -4,12 +4,12 @@ import Orbit from '../home/Orbit.astro'
 import project from '../../../../project.json'
 import '../home/scene.css'
 ---
-<Page title="Pixel perfect key and gamepad UI for every platform">
+<Page title={project.tagline}>
   <main class="scene">
     <Orbit />
     <div class="intro">
       <h1>{project.name}</h1>
-      <p>Pixel perfect key and gamepad UI for&nbsp;every&nbsp;platform</p>
+      <p>{project.tagline.replace(' UI', '\u00a0UI')}</p>
       <div class="actions">
         <a class="launch" href="./editor/">Open editor</a>
         <a class="launch github" href={project.repository} target="_blank" rel="noopener noreferrer">
