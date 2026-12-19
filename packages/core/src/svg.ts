@@ -186,6 +186,29 @@ function leaders(groups: Group[], middle: number, size: number, keys: KeyShape[]
   }
   return lines
 }
+// Use an ellipse around the uncropped selection. Clamping the viewport at a
+// device edge must not pull the center of the fade away from the binding.
+function fadeContext(art: string, span: ReturnType<typeof bounds>, margin: number) {
+  const box = [
+    span.left - margin,
+    span.top - margin,
+    span.right - span.left + 2 * margin,
+    span.bottom - span.top + 2 * margin,
+  ].map(fixed)
+  const [x, y, width, height] = box
+  // Equal bounds intentionally share the same paint server across inline SVGs.
+  const id = 'fit-' + box.join('-').replaceAll('.', '_')
+  const region = `x="${x}" y="${y}" width="${width}" height="${height}"`
+  return (
+    `<defs><radialGradient id="${id}-r"><stop offset=".42" stop-color="white"/>` +
+    '<stop offset=".76" stop-color="white" stop-opacity=".55"/>' +
+    '<stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient>' +
+    `<mask id="${id}" maskUnits="userSpaceOnUse" ${region}>` +
+    `<rect ${region} stroke="none" fill="url(#${id}-r)"/></mask></defs>` +
+    `<g mask="url(#${id})">${art}</g>`
+  )
+}
+
 function paint(s: string) {
   if (!/^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$|^[a-z]+$/i.test(s))
     throw Error('Use a hex or named color.')
@@ -205,7 +228,8 @@ export function renderSvg(controls: Source, options: Options = {}): string {
     right = width,
     bottom = height
   const labels = options.labels !== false
-  const single = options.mode === 'single'
+  const mode = options.mode ?? 'fitted'
+  const single = mode === 'single'
   const settings = options.triggers ?? {}
   const shoulders = (['lt', 'rt'] as const).filter((id) => {
     const used = selected.some((k) => k.id === id || k.id === id[0] + 'b')
@@ -222,7 +246,7 @@ export function renderSvg(controls: Source, options: Options = {}): string {
     shoulders.length > 0 &&
     (single ||
       settings.display === 'only' ||
-      (options.mode === 'fitted' && selected.length > 0 && selected.every((k) => detailIds.has(k.id))))
+      (mode === 'fitted' && selected.length > 0 && selected.every((k) => detailIds.has(k.id))))
   const label =
     (isolated ? groups.filter((g) => g.keys.some((k) => detailIds.has(k.id))) : groups)
       .map(
@@ -349,8 +373,7 @@ export function renderSvg(controls: Source, options: Options = {}): string {
     }
   } else {
     const front = selected.filter((k) => k.kind !== 'trigger' && !detailIds.has(k.id))
-    const span = front.length ? bounds(front) : null
-    const fit = options.mode === 'fitted' && !!span && (!pad || span.right - span.left < width * 0.49)
+    const fit = mode === 'fitted' && front.length > 0
     const b = fit ? bounds(front) : { left, top, right, bottom }
     const margin = pad ? 97 : 65
     if (fit) {
@@ -382,15 +405,16 @@ export function renderSvg(controls: Source, options: Options = {}): string {
         content += key(k, true, 1)
         continue
       }
-      const dist = Math.max(0, b.left - cx(k), cx(k) - b.right, b.top - cy(k), cy(k) - b.bottom)
-      const opacity = pad ? 0.62 : fit ? Math.max(0.035, 0.37 * (1 - dist / (margin + 10))) : 0.38
+      const opacity = pad ? 0.62 : 0.38
       background += key(
         cx(k) > right - 12 || cy(k) > bottom - 7 || cy(k) < top + 7 ? { ...k, legend: '' } : k,
         false,
         opacity,
       )
     }
-    // The nested viewport crops context without global clip IDs (safe for SSR and multiple instances).
+    // Keep bound keys and their callouts at full contrast, including corners
+    // of widely separated clusters that lie outside the context ellipse.
+    if (fit) background = fadeContext(background, b, margin)
     const clip = [left, top, right - left, bottom - top].map(fixed)
     content =
       '<svg x="' +

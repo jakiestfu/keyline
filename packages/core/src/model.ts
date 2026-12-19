@@ -28,6 +28,7 @@ export type Options = {
   rotatable?: boolean
   /** Camera offsets in degrees. Also works for static SVGs rendered in Node. */
   rotation?: Rotation
+  /** Fitted by default. Show the full device or a single action explicitly. */
   mode?: 'full' | 'fitted' | 'single'
   action?: string
   device?: 'keyboard' | 'gamepad' | 'auto'

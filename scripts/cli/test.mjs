@@ -46,6 +46,10 @@ try {
   writeFileSync(inputPath, '\uFEFF' + example)
   assert.equal(invoke([inputPath, '-o', outputPath]), '')
   const expected = renderSvg(controls, options)
+  assert.match(expected, /<radialGradient/)
+  assert.doesNotMatch(expected, /data-yaw/)
+  const posed = { ...options, controller: 'switch', rotation: { yaw: 32, pitch: 22 } }
+  assert.equal(invoke([], JSON.stringify({ controls, options: posed })), renderSvg(controls, posed))
   assert.equal(readFileSync(outputPath, 'utf8'), expected)
   assert.equal(invoke(['-', '--output', '-'], example), expected)
   for (const invalid of ['{', '{}', '[]', 'null', '{"controls":[42]}', '[{"key":"e"}]', '[]\0[]']) {

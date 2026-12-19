@@ -101,7 +101,7 @@ Both renderers accept a binding array or a Controls instance. Replace the array 
 | `code`, `codes` | Physical KeyboardEvent positions. Give each direction its own binding to show independent labels. |
 | `chord`, `anyOf` | An array of simultaneous physical codes, or an array of alternatives such as `[{key:'e'},{code:'Enter'}]`. Single shows the connector. |
 | `gamepad` | Optional per-action mapping. Use `{stick:'left'}`, `{stick:'right'}` or `{button:'south'}`. The exported buttons array lists standard positions. No gameplay actions are dispatched. |
-| `mode` | Full by default. Fitted crops around active controls. Single shows an isolated action with an inline width cap. |
+| `mode` | Fitted by default. The head-on view fades surrounding detail radially and keeps bound controls sharp. Full shows the whole device. Single shows an isolated action with an inline width cap. |
 | `action` | Filter by ID, falling back to a zero-based index string if the binding has no ID. Required for single with multiple bindings. |
 | `device` | Keyboard by default. Gamepad forces a controller. Auto follows the last deliberate input. |
 | `layout`, `controller` | See exported boards and pads for profile IDs. Auto or omitted uses ANSI and standard during SSR, then platform and browser hints after mount. |
@@ -113,7 +113,7 @@ A browser cannot attribute ordinary keystrokes to a particular Bluetooth keyboar
 
 ## Controller views
 
-Choose a controller and click **Shoulders** to jump straight to a 2.5× close-up. The **Left**, **Both** and **Right** buttons change the focus. The close-up also works after dragging in 3D. Use **Triggers** for camera, zoom, fade and independent travel settings. The default **Quarter** looks across the shoulder of a face-up controller. Use Angle to turn around the table and Elevation to raise the camera. Choose **Isometric** for the wider rear view. Set **Show** to **Shoulder close-up** to hide the front diagram. The focus follows trigger bindings by default. Switch it to Left, Right or Both to override the camera. All of these settings flow through to the copied code and SVG downloads.
+Choose a controller and click **Shoulders** to open a 2.5× quarter view at 38° and 20° elevation. The **Left**, **Both** and **Right** buttons change the focus. The close-up also works after dragging in 3D. Use **Triggers** for camera, zoom, fade and independent travel settings. The default **Quarter** looks across the shoulder of a face-up controller. Use Angle to turn around the table and Elevation to raise the camera. Choose **Isometric** for the wider rear view. Set **Show** to **Shoulder close-up** to hide the front diagram. The focus follows trigger bindings by default. Switch it to Left, Right or Both to override the camera. All of these settings flow through to the copied code and SVG downloads.
 
 ```js
 import { renderSvg, triggerPresets } from '@keyline/core'

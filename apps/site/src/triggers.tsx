@@ -29,8 +29,14 @@ type MenuProps = {
 }
 
 export function closeup(settings: TriggerOptions): TriggerOptions {
-  const camera = settings.view === 'front' || !settings.view ? triggerPresets.quarter : {}
-  return { ...settings, ...camera, display: 'only', zoom: settings.zoom ?? 2.5 }
+  // A leftover rear tilt changes the projection even when view is quarter.
+  return {
+    ...settings,
+    ...triggerPresets.quarter,
+    tilt: undefined,
+    display: 'only',
+    zoom: settings.zoom ?? 2.5,
+  }
 }
 
 function Cameras({ controller, settings, change, rotating }: MenuProps) {

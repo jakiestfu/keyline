@@ -81,7 +81,7 @@ export default function App() {
   )
   const side = triggers.focus ?? (boundSides.size === 1 ? [...boundSides][0] : 'both')
   function openShoulders() {
-    setMode('full')
+    setMode('fitted')
     allowRotation(false)
     pose(undefined)
     setTriggers(closeup(triggers))
@@ -89,7 +89,7 @@ export default function App() {
   const ids = Object.fromEntries(input.bindings.map((b, i) => [b.id ?? String(i), b.label]))
   const active = Object.hasOwn(ids, action) ? action : Object.keys(ids)[0]
   const opts: Options = {
-    mode: single ? 'single' : rotatable || shoulders ? 'full' : mode,
+    mode: rotatable && !single ? 'full' : mode,
     ...(single ? { action: active } : {}),
     ...(detachable && joyCon ? { joyCon } : {}),
     ...(device === 'auto'
@@ -334,7 +334,7 @@ export default function App() {
                       next.elevation !== triggers.elevation
                     )
                       pose(undefined)
-                    if (!rotatable && next.display === 'only' && mode === 'single') setMode('full')
+                    if (!rotatable && next.display === 'only' && mode === 'single') setMode('fitted')
                     setTriggers(next)
                   }}
                 />

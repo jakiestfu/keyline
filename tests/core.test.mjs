@@ -38,6 +38,41 @@ test('same deterministic SVG in Node and server-rendered React', () => {
   assert.equal(typeof window, 'undefined')
 })
 
+test('default views fit head-on and fade only the surrounding device', () => {
+  for (const profile of [
+    ...Object.keys(boards).map((layout) => ({ layout })),
+    ...Object.keys(pads).map((controller) => ({ device: 'gamepad', controller })),
+  ]) {
+    const svg = renderSvg(sample, profile)
+    assert.equal(svg, renderSvg(sample, { ...profile, mode: 'fitted' }))
+    assert.match(svg, /<radialGradient id="fit-/)
+    assert.doesNotMatch(svg, /data-yaw|data-shoulder/)
+    assert.doesNotMatch(renderSvg(sample, { ...profile, mode: 'full' }), /<radialGradient/)
+    const maskEnd = svg.indexOf('</svg>')
+    assert(svg.indexOf('data-bound') > svg.indexOf('<g mask='))
+    assert(svg.indexOf('>Move<') > maskEnd)
+  }
+  assert.equal(renderSvg(sample), renderSvg(sample, { mode: 'fitted' }))
+  assert.equal(
+    renderToString(createElement(Viewer, { controls: sample })),
+    '<div>' + renderSvg(sample) + '</div>',
+  )
+})
+
+test('trigger bindings default to quarter close-ups alongside a fitted front or on their own', () => {
+  const fire = { label: 'Fire', gamepad: { button: 'rt' } }
+  const jump = { label: 'Jump', gamepad: { button: 'south' } }
+  const opts = { device: 'gamepad', controller: 'switch2' }
+  for (const bindings of [[fire], [jump, fire]]) {
+    const svg = renderSvg(bindings, opts)
+    assert.equal(svg, renderSvg(bindings, { ...opts, mode: 'fitted', triggers: triggerPresets.quarter }))
+    assert.match(svg, /data-shoulder="rt"/)
+    assert.equal(svg.includes('<radialGradient id="fit-'), bindings.includes(jump))
+    assert.equal(svg.includes('data-input="south"'), bindings.includes(jump))
+    assert.equal((svg.match(/<radialGradient/g) ?? []).length, bindings.length)
+  }
+})
+
 test('character maps, physical locations, independent labels, chords and alternatives', () => {
   const fr = renderSvg(
     [

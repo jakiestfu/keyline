@@ -5,8 +5,7 @@
   ],
   "options": {
     "device": "gamepad",
-    "controller": "switch",
-    "rotation": { "yaw": 32, "pitch": 22 },
+    "controller": "switch2",
     "ink": "#121212",
     "paper": "#faf9f5",
     "opaque": true

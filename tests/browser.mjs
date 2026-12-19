@@ -77,6 +77,13 @@ try {
   const pressed = async (id) => key(id).first().getAttribute('data-pressed')
   await choose('MacBook')
   await page.mouse.click(620, 450)
+  const checkFitted = async () => {
+    assert.equal(await button('Fitted').getAttribute('aria-pressed'), 'true')
+    assert.equal(await svg.getAttribute('data-yaw'), null)
+    assert.equal(await svg.locator('mask[id^="fit-"]').count(), 1)
+    assert.equal(await svg.locator('[mask^="url(#fit-"] [data-bound]').count(), 0)
+  }
+  await checkFitted()
   await screen('initial')
   await page.keyboard.down('e')
   assert.equal(await pressed('KeyE'), '')
@@ -127,6 +134,9 @@ try {
   await choose('Switch 2 Pro')
   await button('Rotate in 3D').click()
   await svg.locator('[data-kind="mesh"]').first().waitFor()
+  await button('Triggers').click()
+  await button('Rear quarter').click()
+  await button('Close trigger settings').click()
   await button('Shoulders').click()
   assert.equal(await svg.locator('[data-shoulder="rt"]').count(), 1)
   assert.equal(await button('Rotate in 3D').getAttribute('aria-pressed'), 'false')
@@ -143,7 +153,11 @@ try {
   await button('Copy code').click()
   const shoulderCode = await page.evaluate(() => navigator.clipboard.readText())
   assert(
-    shoulderCode.includes('"zoom": 2.5') &&
+    shoulderCode.includes('"view": "quarter"') &&
+      shoulderCode.includes('"angle": 38') &&
+      shoulderCode.includes('"elevation": 20') &&
+      !shoulderCode.includes('"tilt"') &&
+      shoulderCode.includes('"zoom": 2.5') &&
       shoulderCode.includes('"display": "only"') &&
       shoulderCode.includes('"focus": "rt"'),
   )
@@ -163,6 +177,7 @@ try {
   assert.equal(await svg.locator('[data-shoulder="rt"]').count(), 1)
   await button('Fitted').click()
   await choose('Xbox Series')
+  await checkFitted()
   await screen('pad')
   await choose('DualSense')
   await screen('ps')
@@ -315,6 +330,7 @@ try {
   await button('Rotate in 3D').click()
   await choose('MacBook')
   await button('Full').click()
+  assert.equal(await svg.locator('mask[id^="fit-"]').count(), 0)
   await screen('full')
   await button('Fitted').click()
   await page.getByRole('switch', { name: 'Interactive' }).click()
