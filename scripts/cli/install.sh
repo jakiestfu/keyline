@@ -44,8 +44,14 @@
     die "Install sha256sum or shasum to verify the download."
   fi
   [[ ${actual%% *} == "$digest" ]] || die "Checksum mismatch for $archive"
-  if [[ $os == win32 ]] && command -v unzip >/dev/null; then
-    unzip -q "$tmp/$archive" "$exe" -d "$tmp"
+  if [[ $os == win32 ]]; then
+    # Git Bash's GNU tar cannot extract ZIPs. Use Windows' libarchive tar.
+    if command -v unzip >/dev/null; then
+      unzip -q "$tmp/$archive" "$exe" -d "$tmp"
+    else
+      windows_root=$(cygpath -u "${SYSTEMROOT:-${SystemRoot:-C:/Windows}}")
+      (cd "$tmp" && "$windows_root/System32/tar.exe" -xf "$archive" "$exe")
+    fi
   else
     tar -xf "$tmp/$archive" -C "$tmp" "$exe"
   fi
