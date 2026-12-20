@@ -97,7 +97,7 @@ export function pointerInput(
   }
   function listen(options: Options, signal: AbortSignal) {
     const win = root.ownerDocument.defaultView!
-    interactive = !!options.interactive
+    interactive = options.input !== 'manual' && !!options.interactive
     rotatable = !!options.rotatable
     if (rotatable) {
       root.addEventListener('pointermove', move, { signal })

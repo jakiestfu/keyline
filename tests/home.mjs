@@ -11,7 +11,12 @@ assert.deepEqual(
   readdirSync(site, { recursive: true })
     .filter((path) => path.endsWith('.html'))
     .sort(),
-  ['docs' + sep + 'index.html', 'editor' + sep + 'index.html', 'index.html'],
+  [
+    'docs' + sep + 'index.html',
+    'editor' + sep + 'index.html',
+    'index.html',
+    'integrate' + sep + 'index.html',
+  ],
 )
 let home = readFileSync(site + '/index.html', 'utf8')
 for (const [name, { bindings, options }] of Object.entries(devices)) {
@@ -36,4 +41,6 @@ for (const [, title] of readFileSync('docs.md', 'utf8').matchAll(/^## (.+)$/gm))
 }
 assert.match(docs, /<h1[^>]*>Documentation<\/h1>/)
 assert.match(home, /href="\.\/docs\/"/)
-console.log('Three static pages. All homepage graphics match Keyline output.')
+assert.match(home, /href="\.\/integrate\/"/)
+assert.match(readFileSync(site + '/integrate/index.html', 'utf8'), /What are you building/)
+console.log('Four static pages. All homepage graphics match Keyline output.')

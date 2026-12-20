@@ -1,0 +1,222 @@
+export type Choice = {
+  value: string
+  label: string
+  description: string
+  disabled?: boolean
+}
+
+export type Question = {
+  name: string
+  title: string
+  choices: readonly Choice[]
+}
+
+const engines = ['Unity', 'Godot', 'Unreal Engine'].map((label) => ({
+  value: label.split(' ')[0].toLowerCase(),
+  label,
+  description: 'Coming soon',
+  disabled: true,
+}))
+
+export const questions = {
+  goal: {
+    name: 'goal',
+    title: 'What are you building?',
+    choices: [
+      {
+        value: 'diagram',
+        label: 'Control diagrams',
+        description: 'Show a complete control scheme in a menu or guide.',
+      },
+      {
+        value: 'prompt',
+        label: 'Action prompts',
+        description: 'Show one hint at a time, like E to equip.',
+      },
+      {
+        value: 'live',
+        label: 'Interactive controls',
+        description: 'Show presses, stick movement and trigger travel.',
+      },
+      {
+        value: 'detect',
+        label: 'Device detection',
+        description: 'Identify controllers without drawing a diagram.',
+      },
+    ],
+  },
+  timing: {
+    name: 'timing',
+    title: 'When should it update?',
+    choices: [
+      { value: 'now', label: 'Just once', description: 'Download finished SVGs to use anywhere.' },
+      {
+        value: 'build',
+        label: 'At build time',
+        description: 'Regenerate files when your bindings change.',
+      },
+      {
+        value: 'runtime',
+        label: 'During play',
+        description: 'Follow device switches and player settings.',
+      },
+    ],
+  },
+  platform: {
+    name: 'platform',
+    title: 'Where will it run?',
+    choices: [
+      { value: 'web', label: 'Web', description: 'A browser game, app or website.' },
+      ...engines,
+      {
+        value: 'other',
+        label: 'Other build system',
+        description: 'Run a standalone command before packaging your game.',
+      },
+    ],
+  },
+  build: {
+    name: 'build',
+    title: 'How do you build?',
+    choices: [
+      { value: 'node', label: 'Node.js', description: 'Run a script alongside your existing build.' },
+      {
+        value: 'cli',
+        label: 'Standalone CLI',
+        description: 'Generate SVGs without a JavaScript runtime.',
+      },
+      { value: 'ci', label: 'GitHub Actions', description: 'Build and archive assets on every push.' },
+    ],
+  },
+  framework: {
+    name: 'framework',
+    title: 'What do you use?',
+    choices: [
+      { value: 'js', label: 'Vanilla JavaScript', description: 'Load an ES module in the browser.' },
+      { value: 'react', label: 'React', description: 'Use a component or hook in an existing app.' },
+      {
+        value: 'framework',
+        label: 'Another web framework',
+        description: 'Connect a module to your view’s lifecycle.',
+      },
+    ],
+  },
+  input: {
+    name: 'input',
+    title: 'Who handles input?',
+    choices: [
+      {
+        value: 'automatic',
+        label: 'Automatic',
+        description: 'Listen to the keyboard and connected gamepads.',
+      },
+      {
+        value: 'manual',
+        label: 'My game',
+        description: 'Drive the view from your existing input events.',
+      },
+      { value: 'both', label: 'Both', description: 'Combine browser input with events from your game.' },
+    ],
+  },
+} as const satisfies Record<string, Question>
+
+export type Answers = {
+  [K in keyof typeof questions]?: (typeof questions)[K]['choices'][number]['value']
+}
+
+export const settings = {
+  source: {
+    name: 'source',
+    title: 'Bindings',
+    choices: [
+      { value: 'editor', label: 'Editor bindings', description: 'Use the bindings in this export.' },
+      { value: 'game', label: 'Game configuration', description: 'Adapt the existing action map.' },
+      {
+        value: 'player',
+        label: 'Player settings',
+        description: 'Refresh after a player rebinds a control.',
+      },
+    ],
+  },
+  device: {
+    name: 'device',
+    title: 'Device',
+    choices: [
+      { value: 'fixed', label: 'Fixed device', description: 'Keep one profile on screen.' },
+      { value: 'auto', label: 'Last input', description: 'Follow the last keyboard or gamepad input.' },
+      { value: 'game', label: 'Game-selected', description: 'Switch profiles from game state.' },
+    ],
+  },
+} as const satisfies Record<string, Question>
+
+export function timing(a: Answers) {
+  return a.goal === 'live' || a.goal === 'detect' ? 'runtime' : a.timing
+}
+
+// The UI and agent can both walk the tree from an empty or partial answer set.
+export function flow(a: Answers): Question[] {
+  const q = questions
+  const steps: Question[] = [q.goal]
+  if (!a.goal) return steps
+  if (a.goal === 'diagram' || a.goal === 'prompt') steps.push(q.timing)
+  const when = timing(a)
+  if (!when || when === 'now') return steps
+  steps.push(
+    when === 'build'
+      ? q.platform
+      : {
+          ...q.platform,
+          choices: q.platform.choices.filter((c) => c.value !== 'other'),
+        },
+  )
+  if (a.platform !== 'web') return steps
+  if (when === 'build') steps.push(q.build)
+  else {
+    steps.push(q.framework)
+    if (a.goal !== 'detect') steps.push(q.input)
+  }
+  return steps
+}
+
+export function answer(a: Answers, name: string, value: string): Answers {
+  const next: Answers = {}
+  for (const q of flow(a)) {
+    const id = q.name as keyof Answers
+    const selected = q.name === name ? value : a[id]
+    if (!q.choices.some((c) => !c.disabled && c.value === selected)) break
+    Object.assign(next, { [id]: selected })
+    if (id === name) return next
+  }
+  throw new Error('Unavailable choice for ' + name)
+}
+
+export function resolve(a: Answers) {
+  let valid: Answers = {}
+  for (const question of flow(a)) {
+    const value = a[question.name as keyof Answers]
+    if (!value) throw new Error('Missing answer for ' + question.name)
+    valid = answer(valid, question.name, value)
+  }
+  const when = timing(valid)!
+  const recipe =
+    when === 'now'
+      ? 'svg'
+      : when === 'build'
+        ? (valid.build ?? 'cli')
+        : valid.goal === 'detect'
+          ? 'detect'
+          : valid.framework === 'react'
+            ? 'react'
+            : 'vanilla'
+  return { answers: valid, when, recipe } as const
+}
+
+export const titles = {
+  svg: 'SVG assets',
+  cli: 'Standalone CLI',
+  node: 'Node.js build',
+  ci: 'GitHub Actions',
+  detect: 'Device detection',
+  react: 'React viewer',
+  vanilla: 'JavaScript viewer',
+}

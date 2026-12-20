@@ -18,7 +18,8 @@ export type TriggerTravel = { id: TriggerId; value: number; active: boolean }
 export function platformLayout(platform: string): Board {
   return /Mac|iPhone|iPad/i.test(platform) ? 'macbook' : 'ansi'
 }
-function tracksGamepads({ device = 'keyboard', interactive, controller }: Options) {
+function tracksGamepads({ device = 'keyboard', interactive, controller, input }: Options) {
+  if (input === 'manual') return false
   return (
     device === 'auto' || (device === 'gamepad' && (interactive || !controller || controller === 'auto'))
   )
@@ -222,7 +223,7 @@ export function mount(root: HTMLElement, source: Source, options: Options = {}) 
         .catch(() => {})
     }
     pointer.listen(options, signal)
-    if (interactive || options.rotatable || device === 'auto') {
+    if (options.input !== 'manual' && (interactive || options.rotatable || device === 'auto')) {
       win.addEventListener('keydown', keyboard.handle, { signal })
       win.addEventListener('keyup', keyboard.handle, { signal })
       win.addEventListener('blur', clear, { signal })
@@ -238,6 +239,7 @@ export function mount(root: HTMLElement, source: Source, options: Options = {}) 
       if (!live) return
       const rebind =
         config.device !== options.device ||
+        config.input !== options.input ||
         config.interactive !== options.interactive ||
         config.rotatable !== options.rotatable ||
         config.language !== options.language ||
@@ -246,7 +248,8 @@ export function mount(root: HTMLElement, source: Source, options: Options = {}) 
         events.abort()
         events = new AbortController()
         if (config.language !== options.language) legends = {}
-        if (!config.interactive || config.device !== options.device) clear()
+        if (!config.interactive || config.device !== options.device || config.input !== options.input)
+          clear()
         if (config.device !== options.device || !tracksGamepads(config)) {
           gamepads.reset()
           selectedPad = null

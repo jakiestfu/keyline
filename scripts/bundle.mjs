@@ -5,7 +5,7 @@ import { gzipSync } from 'node:zlib'
 const { package: pkg } = JSON.parse(readFileSync('project.json'))
 const dir = 'apps/site/public/downloads'
 mkdirSync(dir, { recursive: true })
-for (const lib of ['core', 'core-3d', 'react']) {
+for (const lib of ['core', 'core-3d', 'react', 'detection']) {
   const file = dir + '/' + lib + '.js'
   await build({
     ...(lib === 'core-3d'
@@ -16,7 +16,13 @@ for (const lib of ['core', 'core-3d', 'react']) {
             resolveDir: process.cwd(),
           },
         }
-      : { entryPoints: ['packages/' + lib + '/dist/index.js'] }),
+      : {
+          entryPoints: [
+            lib === 'detection'
+              ? 'packages/core/dist/detection.js'
+              : 'packages/' + lib + '/dist/index.js',
+          ],
+        }),
     format: 'esm',
     bundle: true,
     minify: true,

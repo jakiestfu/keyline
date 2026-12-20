@@ -12,11 +12,12 @@ import '../home/scene.css'
       <p>{project.tagline.replace(' UI', '\u00a0UI')}</p>
       <div class="actions">
         <a class="launch" href="./editor/">Open editor</a>
-        <a class="launch github" href={project.repository} target="_blank" rel="noopener noreferrer">
-          GitHub
-        </a>
+        <a class="launch outline" href="./integrate/">Add to game</a>
       </div>
-      <a class="docs-link" href="./docs/" data-astro-reload>Documentation</a>
+      <nav class="resources" aria-label="Resources">
+        <a href="./docs/" data-astro-reload>Docs</a>
+        <a href={project.repository} target="_blank" rel="noopener noreferrer">GitHub</a>
+      </nav>
     </div>
   </main>
   <script>

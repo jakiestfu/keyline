@@ -2,7 +2,7 @@
 
 Render keyboard and gamepad bindings as accessible SVGs in Node, the browser or React.
 
-[Editor](https://jakiestfu.github.io/keyline/editor/) · [Documentation](https://jakiestfu.github.io/keyline/docs/) · [CLI](docs.md#command-line)
+[Editor](https://jakiestfu.github.io/keyline/editor/) · [Add to game](https://jakiestfu.github.io/keyline/integrate/) · [Documentation](https://jakiestfu.github.io/keyline/docs/) · [CLI](docs.md#command-line)
 
 ```sh
 curl -fsSLO https://jakiestfu.github.io/keyline/downloads/core.js

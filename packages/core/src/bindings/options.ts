@@ -20,6 +20,8 @@ export type Options = {
   language?: keyof typeof languages | 'auto'
   legends?: Legends
   labels?: boolean
+  /** Let the host supply input without listening to hardware or pointer presses. */
+  input?: 'automatic' | 'manual'
   interactive?: boolean
   accessibility?: AccessibilityOptions
   highContrast?: boolean

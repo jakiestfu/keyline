@@ -168,6 +168,10 @@ Pass a binding array or a [JSON object with controls and options](./scripts/cli/
 
 ## Game integration
 
-Choose **Add to game** in the editor to download the current bindings, source, accessible descriptions and CLI input. A shared playground link includes your bindings and settings. Anyone with the link can read them.
+Use the [integration wizard](https://jakiestfu.github.io/keyline/integrate/) for SVG assets, build scripts, interactive controls or controller identification. Choose **Add to game → Integration wizard** from the editor to carry over your bindings and style. The instructions, code and AI prompt follow your answers.
+
+When your game handles input, use `input: 'manual'` and forward events with `press`, `release` and `move`. In React, pass a `viewerRef` created with `useRef(null)` and access its current viewer after mount. Clear held input on blur.
+
+For a quick export, choose **Add to game** in the editor to download the current bindings, source, accessible descriptions and CLI input. A shared playground link includes your bindings and settings. Anyone with the link can read them.
 
 For custom hardware, [register a device](./packages/core/README.md#device-definitions) or try the [example definitions](./CONTRIBUTING.md#authoring-devices).

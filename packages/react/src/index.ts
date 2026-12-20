@@ -3,11 +3,19 @@ import { createElement, useEffect, useState, useRef, type CSSProperties } from '
 import { mount, renderViewer, type ControlsDescription, type Source, type Options } from '@keyline/core'
 export type ViewerProps = Options & {
   controls: Source
+  viewerRef?: { current: ReturnType<typeof mount> | null }
   onDescriptionChange?: (description: ControlsDescription) => void
   className?: string
   style?: CSSProperties
 }
-export function Viewer({ controls, className, style, onDescriptionChange, ...options }: ViewerProps) {
+export function Viewer({
+  controls,
+  className,
+  style,
+  viewerRef,
+  onDescriptionChange,
+  ...options
+}: ViewerProps) {
   const el = useRef<HTMLDivElement>(null)
   const api = useRef<ReturnType<typeof mount> | null>(null)
   const config = JSON.stringify(options)
@@ -26,6 +34,13 @@ export function Viewer({ controls, className, style, onDescriptionChange, ...opt
     if (api.current) api.current.update(controls, options)
     else api.current = mount(el.current!, controls, options)
   }, [controls, config])
+  useEffect(() => {
+    if (!viewerRef) return
+    viewerRef.current = api.current
+    return () => {
+      viewerRef.current = null
+    }
+  }, [viewerRef])
   useEffect(
     () => () => {
       api.current?.destroy()

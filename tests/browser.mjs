@@ -663,7 +663,7 @@ try {
   await screen('catalog')
   await testSharedPlayground(page, home, button)
   await page.goto(home)
-  await page.getByRole('link', { name: 'Documentation' }).click()
+  await page.getByRole('link', { name: 'Docs' }).click()
   await page.waitForURL(new URL('docs/', home).href)
   const nav = page.getByRole('navigation', { name: 'On this page' })
   for (const [width, label] of [

@@ -1,26 +1,30 @@
 import fs from 'node:fs'
 const read = (file) => JSON.parse(fs.readFileSync(file))
-const { name, package: pkg, react, command, homepage } = read('project.json')
+const { name, package: pkg, react, integrate, command, homepage } = read('project.json')
 const valid = /^(?:@[a-z0-9-]+\/)?[a-z0-9-]+$/
 if (
   !name.trim() ||
   !valid.test(pkg) ||
   !valid.test(react) ||
-  pkg === react ||
+  !valid.test(integrate) ||
+  new Set([pkg, react, integrate]).size !== 3 ||
   !/^[a-z0-9][a-z0-9-]*$/.test(command) ||
   !/^https:\/\/[a-z0-9./-]+\/$/.test(homepage)
 )
   throw Error('Invalid project identity')
 const core = read('packages/core/package.json')
 const adapter = read('packages/react/package.json')
+const wizard = read('packages/integrate/package.json')
 const names = new Map([
+  [wizard.name, integrate],
   [core.name, pkg],
   [adapter.name, react],
 ])
-const changed = core.name !== pkg || adapter.name !== react
+const changed = [...names].some(([from, to]) => from !== to)
 for (const file of [
   'packages/core/package.json',
   'packages/react/package.json',
+  'packages/integrate/package.json',
   'apps/site/package.json',
   'apps/docs/package.json',
 ]) {
@@ -40,6 +44,12 @@ for (const file of [
 if (changed) {
   for (const file of [
     'packages/react/src/index.ts',
+    ...['packages/integrate/src', 'apps/site/src/integrate'].flatMap((dir) =>
+      fs
+        .readdirSync(dir)
+        .filter((file) => /\.tsx?$/.test(file))
+        .map((file) => dir + '/' + file),
+    ),
     'apps/site/src/main.tsx',
     'apps/site/src/playground.ts',
     'apps/site/src/use-playground.ts',

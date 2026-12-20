@@ -2,7 +2,7 @@
 
 ## Development
 
-Run `pnpm install` and `pnpm dev` with Node 24 and the pinned pnpm version. Astro builds `/` and `/editor/`. Next.js exports `/docs/` from [docs.md](docs.md). The homepage uses `@keyline/core` to render every device. Its layout and animation live in `apps/site/src/home`. React hydrates the editor only.
+Run `pnpm install` and `pnpm dev` with Node 24 and the pinned pnpm version. Astro builds `/`, `/editor/` and `/integrate/`. Next.js exports `/docs/` from [docs.md](docs.md). The homepage uses `@keyline/core` to render every device. Its layout and animation live in `apps/site/src/home`. React hydrates the editor and integration wizard. The wizard’s decision tree and recipes live in [the integration package](packages/integrate/README.md).
 
 ## Authoring devices
 

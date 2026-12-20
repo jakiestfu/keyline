@@ -27,19 +27,23 @@ body {
   text-align: center;
   z-index: 1;
 }
-.docs-link {
+.resources {
+  display: flex;
+  gap: 4px;
   position: absolute;
   top: 100%;
   left: 50%;
   transform: translateX(-50%);
-  padding: clamp(10px, 2.3vh, 22px);
+}
+.resources a {
+  padding: clamp(10px, 2.3vh, 22px) 10px;
   font-size: 14px;
   font-weight: 510;
   letter-spacing: -0.025em;
   text-decoration: none;
   color: inherit;
 }
-.docs-link:hover {
+.resources a:hover {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
@@ -81,7 +85,7 @@ body {
   text-decoration: none;
   transition: transform 0.22s;
 }
-.github {
+.outline {
   color: #121212;
   background: transparent;
   -webkit-backdrop-filter: blur(14px);

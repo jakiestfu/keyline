@@ -23,7 +23,11 @@ export default async function Guide() {
       link(token) {
         if (token.href.startsWith('./'))
           token.href = project.repository + '/blob/main/' + token.href.slice(2)
-        if (token.href === project.homepage + 'editor/') token.href = '../editor/'
+        if (
+          token.href === project.homepage + 'editor/' ||
+          token.href === project.homepage + 'integrate/'
+        )
+          token.href = '../' + token.href.slice(project.homepage.length)
         return false
       },
       code({ text, lang }) {
