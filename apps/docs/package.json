@@ -10,6 +10,8 @@
     "@fontsource-variable/geist-mono": "catalog:",
     "@fontsource-variable/inter": "catalog:",
     "@keyline/core": "workspace:*",
+    "@radix-ui/react-checkbox": "catalog:",
+    "lucide-react": "catalog:",
     "highlight.js": "catalog:",
     "marked": "catalog:",
     "next": "catalog:",

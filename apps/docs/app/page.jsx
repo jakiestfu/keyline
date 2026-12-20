@@ -6,6 +6,7 @@ import bash from 'highlight.js/lib/languages/bash'
 import { renderSvg } from '@keyline/core/svg'
 import project from '../../../project.json'
 import Contents from './contents'
+import FeatureMatrix from './feature-matrix'
 
 hljs.registerLanguage('javascript', javascript)
 hljs.registerLanguage('bash', bash)
@@ -19,25 +20,6 @@ export default async function Guide() {
         const id = text.toLowerCase().replace(/[^a-z0-9]+/g, '-')
         if (depth === 2) sections.push({ id, text })
         return `<h${depth} id="${id}">${text}</h${depth}>`
-      },
-      table({ header, rows }) {
-        if (sections.at(-1)?.id !== 'feature-matrix') return false
-        const cell = (item) => {
-          const text = this.parser.parseInline(item.tokens)
-          if (text !== '☑' && text !== '☐') return text
-          const label = text === '☑' ? 'Supported' : 'Unavailable'
-          return `<span role="img" aria-label="${label}">${text}</span>`
-        }
-        const columns = header.map((item) => `<th scope="col">${cell(item)}</th>`).join('')
-        const body = rows
-          .map(([feature, ...values]) => {
-            const cells = values.map((item) => `<td>${cell(item)}</td>`).join('')
-            return `<tr><th scope="row">${cell(feature)}</th>${cells}</tr>`
-          })
-          .join('')
-        return `<div class="matrix" role="region" aria-labelledby="feature-matrix" tabindex="0">
-          <table><thead><tr>${columns}</tr></thead><tbody>${body}</tbody></table>
-        </div>`
       },
       link(token) {
         if (token.href.startsWith('./'))
@@ -55,7 +37,16 @@ export default async function Guide() {
       },
     },
   })
-  const html = markdown.parse(source)
+  const tokens = markdown.lexer(source)
+  const matrix = tokens.findIndex(
+    (token) => token.type === 'table' && token.header[0].text === 'Feature',
+  )
+  const legend = tokens.findLastIndex((token, i) => i < matrix && token.type !== 'space')
+  if (!tokens[legend]?.text?.startsWith('☑')) {
+    throw new Error('Expected a checkbox legend immediately before the feature matrix in docs.md')
+  }
+  const intro = markdown.parser(tokens.slice(0, legend))
+  const guide = markdown.parser(tokens.slice(matrix + 1))
   const diagram = renderSvg([{ label: 'Move', codes: ['KeyW', 'KeyA', 'KeyS', 'KeyD'] }], {
     mode: 'single',
     layout: 'macbook',
@@ -67,7 +58,9 @@ export default async function Guide() {
       <Contents sections={sections} />
       <article>
         <div className="example" dangerouslySetInnerHTML={{ __html: diagram }} />
-        <div dangerouslySetInnerHTML={{ __html: html }} />
+        <div dangerouslySetInnerHTML={{ __html: intro }} />
+        <FeatureMatrix legend={tokens[legend].text} table={tokens[matrix]} />
+        <div dangerouslySetInnerHTML={{ __html: guide }} />
       </article>
     </main>
   )

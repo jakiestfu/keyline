@@ -712,8 +712,9 @@ try {
     'Feature', 'Browser', 'React', 'Node.js', 'CLI', 'Godot 4', 'Unity 6',
   ])
   const rotation = matrix.getByRole('row', { name: /Drag to rotate/ })
-  assert.equal(await rotation.getByRole('img', { name: 'Supported' }).count(), 2)
-  assert.equal(await rotation.getByRole('img', { name: 'Unavailable' }).count(), 4)
+  assert.equal(await rotation.getByRole('checkbox', { checked: true, disabled: true }).count(), 2)
+  assert.equal(await rotation.getByRole('checkbox', { checked: false, disabled: true }).count(), 4)
+  assert(await rotation.getByRole('checkbox', { name: /Unity 6/ }).isDisabled())
   await matrix.focus()
   await page.keyboard.press('ArrowRight')
   await page.waitForFunction(() => document.querySelector('.matrix').scrollLeft > 0)
