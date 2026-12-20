@@ -52,6 +52,7 @@ export function mount(root: HTMLElement, source: Source, options: Options = {}) 
       else draw()
     },
     commit,
+    queueDraw,
   )
   let redraw = 0
   const previewing = new Map<string, { timer: number; move: boolean }>()
@@ -86,14 +87,17 @@ export function mount(root: HTMLElement, source: Source, options: Options = {}) 
     for (const id of previewing.keys()) stopPreview(id)
   }
   function queueDraw() {
-    if (!redraw)
-      redraw = win.requestAnimationFrame(() => {
+    if (live && !redraw)
+      redraw = win.requestAnimationFrame((time) => {
+        const next = pointer.advance(time)
         redraw = 0
         if (live) draw()
+        if (next) queueDraw()
       })
   }
   function rotate(pose?: Rotation) {
     if (!live) return
+    pointer.cancel()
     rotation = pose
     draw()
   }
@@ -144,6 +148,7 @@ export function mount(root: HTMLElement, source: Source, options: Options = {}) 
         legends: { ...legends, ...options.legends },
       },
       options,
+      pointer.moving(),
     )
     surface.replace(svg, controller, options)
     ui.sync(description, options, held)
@@ -227,7 +232,7 @@ export function mount(root: HTMLElement, source: Source, options: Options = {}) 
       win.addEventListener('keydown', keyboard.handle, { signal })
       win.addEventListener('keyup', keyboard.handle, { signal })
       win.addEventListener('blur', clear, { signal })
-    }
+    } else if (options.rotatable) win.addEventListener('blur', pointer.cancel, { signal })
     if (tracksGamepads(options)) watchGamepads(root.ownerDocument, signal, poll)
   }
   root.replaceChildren()

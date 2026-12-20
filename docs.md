@@ -147,6 +147,8 @@ Browser IDs can be generic. They cannot confirm a Bluetooth nickname or distingu
 
 Trigger bindings add a quarter-angle close-up. Set `display: 'only'` to show just that view. Use `rotatable: true` in a live viewer for drag rotation or set `rotation: { yaw: 32, pitch: 25 }` for a fixed pose in degrees.
 
+Flick on a touchscreen to keep rotating. Touch again to stop. With reduced motion enabled, rotation stops when you lift your finger.
+
 ```js
 import { renderSvg, triggerPresets } from './core.js'
 

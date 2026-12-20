@@ -5,6 +5,7 @@ import type { Component } from './models.js'
 import { esc } from './renderers/xml.js'
 import type { Paint } from './renderers/input.js'
 import { projectPart } from './geometry/trigger.js'
+import { motionPart } from './geometry/surfaces.js'
 import type { KeyShape } from './boards.js'
 
 import { visibility, type Segment } from './geometry/visibility.js'
@@ -69,10 +70,12 @@ export function drawModel(
   facing: number,
   top: number,
   paint: Pick<Paint, 'travel' | 'projected'>,
+  moving = false,
 ) {
   const depth = visibility()
   const extent: Point[] = []
-  const projected = parts.map((part) => {
+  const projected = parts.map((source) => {
+    const part = moving ? motionPart(source) : source
     const { faces, id } = part
     const { points, t } = projectPart(part, project, id === 'lt' || id === 'rt' ? paint.travel(id) : 0)
     extent.push(...points)
@@ -114,7 +117,13 @@ export function drawModel(
         b = edges[i + 3]
       // The crown is convex. Interior edges cannot change its projected hull.
       if (part.grip && b !== -1 && winding[a] > 1e-7 === winding[b] > 1e-7) continue
-      if (!id && b !== -1 && !edges[i + 4] && winding[a] * winding[b] > 0) continue
+      if (
+        (!id || (moving && (id === 'lb' || id === 'rb'))) &&
+        b !== -1 &&
+        !edges[i + 4] &&
+        winding[a] * winding[b] > 0
+      )
+        continue
       depth.visible(points[edges[i]], points[edges[i + 1]], lines)
     }
   }

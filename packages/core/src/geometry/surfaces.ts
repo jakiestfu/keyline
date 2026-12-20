@@ -10,6 +10,7 @@ export type Component = {
   sweep: number
   press?: Point
   grip?: Point[][]
+  ring?: number
 }
 export function extent(points: Point[], axis: number) {
   let min = Infinity,
@@ -73,9 +74,32 @@ export function sweep(rows: Point[][], part?: Component): Component {
   return {
     ...(part ?? { id: '', name: 'scan', pivot: [0, 0, 0] as Point, sweep: 0 }),
     points: rows.flat(),
+    ring: n,
     edges: [],
     faces,
   }
+}
+
+// Reuse the original 3D samples and hinge data at a lower tessellation while
+// moving. Keep both end caps and every station on short profiles.
+const motionParts = new WeakMap<Component, Component>()
+export function motionPart(part: Component) {
+  const n = part.ring
+  if (!n || n < 16 || n % 2) return part
+  const cached = motionParts.get(part)
+  if (cached) return cached
+  const rows: Point[][] = []
+  const last = part.points.length / n - 1
+  for (let i = 0; i <= last; i++) {
+    if (last >= 10 && i % 2 && i !== last) continue
+    const row = []
+    for (let j = 0; j < n; j += 2) row.push(part.points[i * n + j])
+    rows.push(row)
+  }
+  const mesh = sweep(rows, part)
+  topology(mesh)
+  motionParts.set(part, mesh)
+  return mesh
 }
 // Keep the fixed boot out of the cap's fill and input bounds. A single
 // convex outline around both pieces would bridge the gap under the lip.

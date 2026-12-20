@@ -67,6 +67,7 @@ npm releases are separate. After authenticating with an account that can publish
 - `pnpm browser:ci` starts the built site under its Pages path, runs the browser suites and stops the server. Run it after `pnpm check` with Playwright Chromium installed. CI runs both steps on pull requests into main and pushes to main.
 - `pnpm browser` tests the local site on port 5173 while the dev server is running. Install Playwright Chromium first if needed. Set URL to test another local address.
 - `pnpm bench` measures median Node rendering times over seven batches after warmup and prints gzipped module sizes.
+- `pnpm bench:rotation` measures SVG updates per second and frame intervals in headless Chromium. Compare runs on the same machine. The reported callback times exclude layout and paint.
 
 ## Project identity
 

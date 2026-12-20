@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { Check, Copy } from 'lucide-react'
 import { Button } from './components/ui'
 export function CopyButton({
@@ -83,11 +83,41 @@ export function Editor({
 }) {
   const pre = useRef<HTMLPreElement>(null),
     gutter = useRef<HTMLDivElement>(null)
+  const input = useRef<HTMLTextAreaElement>(null)
+  useEffect(() => {
+    const viewport = window.visualViewport
+    const field = input.current
+    const pane = field?.closest<HTMLElement>('.left-pane')
+    if (!viewport || !field || !pane) return
+    // On iOS the software keyboard shrinks the visual viewport only. Keep the
+    // active editor above it without overriding pinch zoom or manual scrolling.
+    const reset = () => {
+      pane.style.removeProperty('--editor-viewport')
+    }
+    const fit = () => {
+      if (document.activeElement !== field || viewport.scale !== 1 || innerWidth > 900) return
+      if (innerHeight - viewport.height < 100) return reset()
+      const first = !pane.style.getPropertyValue('--editor-viewport')
+      pane.style.setProperty('--editor-viewport', viewport.height + 'px')
+      if (first) window.scrollBy(0, pane.getBoundingClientRect().top - viewport.offsetTop)
+    }
+    viewport.addEventListener('resize', fit)
+    field.addEventListener('focus', fit)
+    field.addEventListener('blur', reset)
+    return () => {
+      reset()
+      viewport.removeEventListener('resize', fit)
+      field.removeEventListener('focus', fit)
+      field.removeEventListener('blur', reset)
+    }
+  }, [])
   return (
     <div className="editor">
       <div className="numbers" ref={gutter} aria-hidden>
-        {code.split('\n').map((_, i) => (
-          <div key={i}>{i + 1}</div>
+        {code.split('\n').map((line, i) => (
+          <div key={i} data-line={line}>
+            <span>{i + 1}</span>
+          </div>
         ))}
       </div>
       <pre
@@ -103,11 +133,12 @@ export function Editor({
       </pre>
       {onEdit && (
         <textarea
+          ref={input}
           aria-label="Bindings JSON"
           aria-invalid={invalid || undefined}
           aria-describedby={invalid ? 'bindings-error' : undefined}
           value={code}
-          wrap="off"
+          wrap="soft"
           spellCheck={false}
           autoCapitalize="off"
           autoComplete="off"

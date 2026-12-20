@@ -183,3 +183,92 @@ test('A drag releases only its own contact and retains another finger on the sam
   send('pointerdown', 3)
   assert.equal(state.get('rt'), undefined)
 })
+
+function flick({ reduced = false, release = 'pointerup', delay = 10, pointerType = 'touch' } = {}) {
+  const root = new EventTarget()
+  const motion = { matches: reduced }
+  const commits = []
+  let pose
+  Object.assign(root, {
+    ownerDocument: { defaultView: root },
+    matchMedia: () => motion,
+    closest: () => null,
+    getBoundingClientRect: () => ({ width: 210, height: 210 }),
+    setPointerCapture() {},
+    hasPointerCapture: () => false,
+  })
+  const pointer = pointerInput(
+    root,
+    createInputState(),
+    () => pose,
+    (next) => {
+      pose = next
+    },
+    () => commits.push(pose),
+  )
+  pointer.listen({ rotatable: true }, new AbortController().signal)
+  function send(type, time, x) {
+    const event = new Event(type)
+    Object.defineProperty(event, 'timeStamp', { value: time })
+    root.dispatchEvent(
+      Object.assign(event, { pointerId: 1, pointerType, button: 0, clientX: x, clientY: -x / 2 }),
+    )
+  }
+  send('pointerdown', 0, 0)
+  send('pointermove', 16, 12)
+  send('pointermove', 32, 24)
+  send(release, 32 + delay, 24)
+  return { pointer, commits, motion, send, pose: () => pose }
+}
+
+test('Touch inertia decays to the same pose at different refresh rates and commits once', () => {
+  const results = [60, 90, 120].map((hz) => {
+    const { pointer, commits, pose } = flick()
+    assert.equal(commits.length, 0)
+    let previous = pose()
+    let step = Infinity
+    for (let i = 1; i <= hz; i++) {
+      if (!pointer.advance(42 + (i * 1000) / hz)) break
+      const distance = pose().yaw - previous.yaw
+      assert(distance > 0 && distance <= step + 0.02)
+      assert(pose().pitch < previous.pitch)
+      previous = pose()
+      step = distance
+    }
+    assert(!pointer.moving())
+    assert.deepEqual(commits, [pose()])
+    return pose()
+  })
+  assert.deepEqual(results[0], results[1])
+  assert.deepEqual(results[0], results[2])
+})
+
+test('Holding still, reduced motion, cancellation and mouse drags stop at release', () => {
+  for (const options of [
+    { delay: 120 },
+    { reduced: true },
+    { release: 'pointercancel' },
+    { pointerType: 'mouse' },
+  ]) {
+    const { pointer, commits } = flick(options)
+    assert.equal(pointer.advance(150), false)
+    assert.deepEqual(commits, [{ yaw: 24, pitch: -12 }])
+  }
+})
+
+test('A new touch, reset, reduced motion change or clearing the view interrupts inertia', () => {
+  for (const reason of ['touch', 'reset', 'reduce', 'clear']) {
+    const { pointer, motion, send, pose, commits } = flick()
+    pointer.advance(75)
+    const before = pose()
+    if (reason === 'touch') {
+      send('pointerdown', 90, 24)
+      send('pointerup', 96, 24)
+    } else if (reason === 'reset') pointer.turn('reset')
+    else if (reason === 'reduce') motion.matches = true
+    else pointer.clear()
+    assert.equal(pointer.advance(500), false)
+    assert.deepEqual(pose(), reason === 'reset' ? { yaw: 0, pitch: 0 } : before)
+    assert.equal(commits.length, reason === 'clear' ? 0 : 1)
+  }
+})

@@ -258,6 +258,7 @@ main {
   min-width: 0;
   background: transparent;
   --rail: 48px;
+  font-size: clamp(12px, 0.95vw, 14px);
 }
 .editor textarea,
 .editor pre,
@@ -425,106 +426,163 @@ main {
     min-height: 100dvh;
   }
   main {
+    position: relative;
     grid-template-columns: 100%;
     grid-template-rows: auto auto;
   }
   .preview {
     order: -1;
-    grid-template-rows: 58px minmax(260px, 44vw) 54px;
+    grid-template-rows: auto clamp(240px, min(72vw, 36svh), 400px) 54px;
+  }
+  .app:not(.expanded) .preview:has(.fitted [data-shoulder]):not(:has([data-instructions])) {
+    grid-template-rows: auto clamp(300px, min(105vw, 48svh), 440px) 54px;
+  }
+  .preview .bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: 48px auto;
+    gap: 4px;
+    padding: 4px 14px 8px;
+  }
+  .header-actions {
+    grid-area: 1 / 1 / 2 / -1;
+    justify-self: end;
+  }
+  .preview .selector {
+    justify-self: start;
+  }
+  .brand {
+    position: absolute;
+    top: 6px;
+    left: 14px;
+    height: 44px;
+    z-index: 1;
+    gap: 7px;
+    font-size: 18px;
   }
   .left-pane {
     border-top: 1px solid var(--line);
     border-right: 0;
-    grid-template-rows: 54px 460px minmax(55px, max-content);
+    padding-bottom: calc(100dvh - var(--editor-viewport, 100dvh));
+    grid-template-rows: 48px clamp(128px, calc(var(--editor-viewport, 100dvh) - 110px), 460px) minmax(
+        56px,
+        max-content
+      );
+  }
+  .left-pane .bar {
+    padding-inline: 16px 10px;
+  }
+  .tabs {
+    gap: 24px;
+  }
+  .tabs button {
+    min-width: 44px;
   }
   .expanded main {
     grid-template-rows: 100%;
   }
   .expanded .preview {
-    grid-template-rows: 58px 1fr 54px;
+    grid-template-rows: auto 1fr 54px;
   }
-  .guide span {
-    display: none;
+  .editor {
+    --rail: 30px;
+    overflow: hidden;
+    font-size: 16px;
+    line-height: 1.55;
+    -webkit-text-size-adjust: 100%;
+  }
+  .editor textarea,
+  .editor pre,
+  .editor .numbers {
+    padding: 14px 12px 28px 8px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .editor textarea:focus-visible,
+  .editor pre:focus-visible {
+    outline: none;
+  }
+  .editor:focus-within {
+    box-shadow: inset 0 1px var(--muted);
+  }
+  /* Mirror soft wraps so every gutter number starts on its logical line. */
+  .editor .numbers {
+    width: auto;
+    left: 0;
+    padding-left: calc(var(--rail) + 8px);
+    right: 0;
+    text-align: left;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .numbers div {
+    min-height: 1lh;
+    font-size: inherit;
+  }
+  .numbers div::after {
+    content: attr(data-line);
+    visibility: hidden;
+  }
+  .numbers span {
+    position: absolute;
+    left: 0;
+    width: var(--rail);
+    text-align: right;
+    font-size: 12px;
+    line-height: 24.8px;
+  }
+  .header-actions button:not(:last-child),
+  .left-pane .bar > button {
+    width: 36px;
+    height: 40px;
   }
 }
 @media (max-width: 550px) {
-  .app:not(.expanded) {
-    padding: 0;
-  }
-  .brand {
-    font-size: 17px;
-    gap: 6px;
-  }
-  .brand img {
-    width: 26px;
-  }
   .header-actions {
     gap: 0;
   }
   .header-actions > button:last-child {
-    margin-left: 2px;
-    padding: 0 9px;
+    margin-left: 3px;
+    padding: 0 10px;
     font-size: 12px;
   }
-  .header-actions .guide {
-    padding: 0 7px;
+  .preview .segmented {
+    padding: 0;
   }
-  .preview .bar {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 6px;
-    padding: 10px 12px;
+  .preview .segmented button {
+    height: 36px;
+    padding-inline: 8px;
   }
-  .preview,
-  .expanded .preview {
-    grid-template-rows: auto minmax(240px, 58vw) 54px;
-  }
-  .expanded .preview {
-    grid-template-rows: auto 1fr 54px;
-  }
-  .selector {
-    justify-self: start;
-  }
-  .segmented {
-    grid-column: 1/-1;
-    grid-row: 2;
-  }
-  .segmented button {
-    flex: 1;
-    justify-content: center;
-  }
-  .segmented svg {
-    display: block;
+  .preview .selector {
+    gap: 5px;
+    height: 38px;
   }
   .switches {
-    gap: 12px;
+    gap: 13px;
   }
   .switches label {
     font-size: 12px;
     gap: 6px;
+    min-height: 40px;
+  }
+  .preview .foot {
+    padding: 0 13px;
+  }
+  .preview .foot > div:last-child {
+    gap: 0;
+  }
+  .preview .foot > div:last-child button,
+  .preview .foot .trigger-toggle {
+    width: 38px;
+    height: 40px;
+    padding: 0;
+    justify-content: center;
   }
   .foot button[aria-label='Download SVG'] span {
     display: none;
   }
-  .editor {
-    font-size: 12px;
-    --rail: 30px;
-  }
   .canvas .drawing {
     width: 95%;
-  }
-}
-.numbers div {
-  font-size: inherit;
-}
-.editor {
-  font-size: clamp(12px, 0.95vw, 14px);
-}
-@media (max-width: 550px) {
-  .preview {
-    grid-template-rows: auto clamp(280px, 85vw, 400px) 54px;
-  }
-  .canvas .drawing {
     height: 92%;
   }
   .canvas.single .drawing {
@@ -581,39 +639,25 @@ main {
     display: none;
   }
 }
-@media (max-width: 550px) {
-  .left-pane .bar {
-    padding-inline: 14px;
-  }
+@media (max-width: 400px) {
   .preview .bar {
-    grid-template-columns: minmax(0, 1fr) auto;
+    padding-inline: 10px;
   }
-  .segmented {
-    justify-self: center;
+  .brand {
+    left: 10px;
+    font-size: 17px;
+    gap: 5px;
   }
-  .segmented button {
-    padding-inline: 15px;
-  }
-  .switches {
-    gap: 13px;
-  }
-  .preview .foot {
-    padding-inline: 13px;
-  }
-  .preview .foot > div:last-child {
+  .header-actions {
     gap: 0;
   }
-}
-
-@media (max-width: 365px) {
-  .selector span:first-child {
+  .header-actions > button:last-child svg,
+  .preview .selector span:first-child {
     display: none;
   }
-  .preview .selector {
-    gap: 3px;
-  }
-  .header-actions .guide {
-    padding-inline: 4px;
+  .preview .segmented button {
+    padding-inline: 6px;
+    font-size: 12px;
   }
 }
 .preview {
@@ -706,14 +750,6 @@ main {
     padding: 7px 4px;
   }
 }
-@media (max-width: 360px) {
-  .preview .foot {
-    padding-inline: 8px;
-  }
-  .switches {
-    gap: 8px;
-  }
-}
 @media (min-width: 901px) {
   .app:not(.expanded) .trigger-panel {
     left: auto;
@@ -739,18 +775,18 @@ main {
 .orbit .drawing:active * {
   cursor: grabbing !important;
 }
-@media (max-width: 400px) {
+@media (max-width: 385px) {
   .preview .foot {
-    padding-inline: 6px;
+    padding-inline: 10px;
   }
-  .preview .foot button {
-    max-width: 27px;
+  .preview .foot > div:last-child button,
+  .preview .foot .trigger-toggle {
+    width: 32px;
   }
   .switches {
     gap: 7px;
   }
   .switches label {
-    font-size: 11px;
     gap: 4px;
   }
 }
@@ -774,7 +810,7 @@ main {
   color: var(--fg);
 }
 @media (max-width: 550px) {
-  .preview .segmented button {
+  .preview .shoulder-sides button {
     padding-inline: 9px;
   }
   .shoulder-sides.segmented {
@@ -800,10 +836,12 @@ main {
   }
 }
 
-.editor textarea:focus-visible,
-.editor pre:focus-visible {
-  outline: 2px solid var(--muted);
-  outline-offset: -3px;
+@media (min-width: 901px) {
+  .editor textarea:focus-visible,
+  .editor pre:focus-visible {
+    outline: 2px solid var(--muted);
+    outline-offset: -3px;
+  }
 }
 .access-settings {
   display: grid;
@@ -937,9 +975,30 @@ main {
     grid-template-rows: auto minmax(0, 1fr) auto;
   }
 }
+@media (max-width: 355px) {
+  .preview .foot {
+    padding-inline: 6px;
+    gap: 4px;
+  }
+  .preview .foot > div:last-child button,
+  .preview .foot .trigger-toggle {
+    width: 28px;
+  }
+  .switches label {
+    font-size: 11px;
+  }
+  .brand {
+    font-size: 0;
+    gap: 0;
+    width: 44px;
+  }
+  .preview .segmented button {
+    padding-inline: 4px;
+  }
+}
 @media (max-width: 375px), (min-width: 901px) and (max-width: 1100px) {
   .preview .header-actions button:not(:last-child) {
-    width: 28px;
+    width: 30px;
     padding-inline: 4px;
   }
 }

@@ -31,13 +31,14 @@ function caseMesh(
   z: number,
   depth: number,
   taper = 0,
+  steps = 4,
 ) {
   const points: Point[] = []
   for (let corner = 0; corner < 4; corner++) {
     const u = x + (corner === 0 || corner === 3 ? w - r : r),
       v = y + (corner < 2 ? h - r : r)
-    for (let i = 0; i <= 4; i++) {
-      const a = ((corner + i / 4) * Math.PI) / 2
+    for (let i = 0; i <= steps; i++) {
+      const a = ((corner + i / steps) * Math.PI) / 2
       const dx = r * Math.cos(a),
         dy = r * Math.sin(a)
       const du = corner === 0 || corner === 3 ? -taper : taper
@@ -54,6 +55,7 @@ export function orbit(
   options: Options,
   paint: Paint,
   selection?: { left: number; right: number; top: number; bottom: number },
+  moving = false,
 ) {
   const { keys, width, height, pad, profile, groups } = device
   const bound = new Set(groups.flatMap((g) => g.keys))
@@ -78,7 +80,7 @@ export function orbit(
     side = direction([1, 0, 0])[2]
   const mesh = hand ?? pair
   if (mesh) {
-    const result = drawModel(mesh, p, direction, keys, bound, facing, top, paint)
+    const result = drawModel(mesh, p, direction, keys, bound, facing, top, paint, moving)
     return {
       width: hand?.width,
       art: mesh.metadata + result.art,
@@ -141,6 +143,7 @@ export function orbit(
         -rise,
         rise,
         taper,
+        moving && !selection ? 2 : 4,
       )
       // At a quarter view both near walls are visible. Follow the rounded
       // corner's diagonal from its narrow top ring down to the skirt.
