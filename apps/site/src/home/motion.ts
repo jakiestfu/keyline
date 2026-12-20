@@ -41,14 +41,26 @@ document.addEventListener('astro:page-load', () => {
   const lifetime = new AbortController()
   const { signal } = lifetime
   themeToggle(signal)
-  // A touch on decorative artwork should always be available to the browser,
-  // including on hybrid laptops where the primary pointer is a mouse.
-  art.addEventListener(
-    'pointerdown',
+  // Only suppress wheel scrolling for the duration of a captured model drag.
+  const preventScroll = (event: WheelEvent) => {
+    if (!event.ctrlKey) event.preventDefault()
+  }
+  document.addEventListener(
+    'gotpointercapture',
     (event) => {
-      if (event.pointerType === 'touch') event.stopPropagation()
+      const root = event.target
+      if (!(root instanceof HTMLElement) || !root.matches('.sway, .sample')) return
+      window.addEventListener('wheel', preventScroll, { passive: false, signal })
+      root.addEventListener(
+        'lostpointercapture',
+        () => window.removeEventListener('wheel', preventScroll),
+        {
+          once: true,
+          signal,
+        },
+      )
     },
-    { capture: true, signal },
+    { signal },
   )
   const motion = matchMedia('(prefers-reduced-motion: no-preference)')
   const preload = preloadControllers()

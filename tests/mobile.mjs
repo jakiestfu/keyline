@@ -186,9 +186,14 @@ async function testHomepage(page, home) {
         Math.abs(footer.getBoundingClientRect().bottom - document.documentElement.scrollHeight) < 1 &&
         getComputedStyle(footer).backgroundColor ===
           getComputedStyle(document.documentElement).backgroundColor &&
-        [...document.links].every((link) =>
-          getComputedStyle(link).textDecorationLine.includes('underline'),
-        )
+        [...document.links].every((link) => {
+          const style = getComputedStyle(link)
+          if (link.matches('.launch')) return style.textDecorationLine === 'none'
+          return (
+            style.textDecorationLine === 'underline' &&
+            parseFloat(style.textUnderlineOffset) < parseFloat(style.fontSize) * 0.15
+          )
+        })
       )
     }),
   )
@@ -209,11 +214,15 @@ async function testHomepage(page, home) {
     await page.waitForTimeout(140)
     await touch('touchEnd')
   }
-  await swipe(page.locator('.pro svg'), 4, -160)
+  const hero = page.locator('.pro svg')
+  const heroYaw = await hero.getAttribute('data-yaw')
+  await swipe(hero, 65, 0)
+  assert.equal(await hero.getAttribute('data-yaw'), heroYaw)
+  await swipe(hero, 4, -160)
   await page.waitForFunction(() => scrollY > 75)
   const demo = page.locator('[data-feature="angles"]')
   await demo.evaluate((el) => el.scrollIntoView({ block: 'center' }))
-  await demo.getByRole('button', { name: 'Rotate right' }).waitFor()
+  assert(await demo.locator('[data-camera]').isHidden())
   const model = demo.locator('.sample svg')
   const pose = () => model.evaluate((el) => [el.dataset.yaw, el.dataset.pitch])
   const initial = await pose()
@@ -223,9 +232,12 @@ async function testHomepage(page, home) {
   assert.deepEqual(await pose(), initial, 'Vertical swipes must scroll without tilting the model')
   await demo.evaluate((el) => el.scrollIntoView({ block: 'center' }))
   await swipe(model, 95, 3)
-  assert.notEqual((await pose())[0], initial[0])
+  assert.deepEqual(await pose(), initial, 'Sideways swipes must leave the model alone too')
   assert.equal(await page.evaluate(() => scrollY), top)
+  await swipe(model, 65, -135)
+  await page.waitForFunction((start) => scrollY > start + 65, top)
+  assert.deepEqual(await pose(), initial, 'Scrolling after a sideways swipe must not rotate')
   await session.detach()
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' })
-  console.log('Home theme, full viewport, scroll and horizontal model rotation passed.')
+  console.log('Home theme, link styles, full viewport and touch scrolling over models passed.')
 }

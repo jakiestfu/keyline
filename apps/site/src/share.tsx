@@ -163,7 +163,7 @@ export function Share({
       <div className="flex flex-col gap-4">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <a
-            className="font-medium underline underline-offset-4 text-sm"
+            className="font-medium underline text-sm"
             href={'../integrate/#play=' + encodeURIComponent(JSON.stringify(config))}
           >
             Integration wizard

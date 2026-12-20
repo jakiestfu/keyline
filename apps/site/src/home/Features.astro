@@ -6,7 +6,7 @@ import { homeFeatures, featureLink } from './features'
 import './features.css'
 ---
 {homeFeatures(initial).map((feature) => {
-  const { id, title, description, link, config, devices, modes, actions } = feature
+  const { id, title, description, config, devices, modes, actions } = feature
   return (
     <section class="feature" data-feature={id} aria-labelledby={id}>
       <div class="feature-inner">
@@ -41,7 +41,9 @@ import './features.css'
         <div class="feature-copy">
           <h2 id={id}>{title}</h2>
           <p>{description}</p>
-          <a href={featureLink(config)}>{link}</a>
+          <a href={featureLink(feature)} data-astro-reload={feature.link.href.startsWith('./docs/')}>
+            {feature.link.label}
+          </a>
         </div>
       </div>
     </section>
@@ -51,26 +53,6 @@ import './features.css'
   import { mount } from '@keyline/core'
   import { derive, initial, type Config } from '../playground'
   import { homeFeatures, featureLink } from './features'
-
-  // pan-y handles the scroll, but the browser sends a few pointer moves before
-  // cancelling the gesture. Let the viewer see moves only after a sideways drag.
-  function horizontalDrag(root: HTMLElement, signal: AbortSignal) {
-    let start: PointerEvent | undefined
-    const capture = { capture: true, signal }
-    root.addEventListener('pointerdown', (event) => {
-      if (event.pointerType === 'touch' && event.isPrimary) start = event
-    }, capture)
-    root.addEventListener('pointermove', (event) => {
-      if (!start || start.pointerId !== event.pointerId) return
-      const dx = Math.abs(event.clientX - start.clientX)
-      const dy = Math.abs(event.clientY - start.clientY)
-      if (dx >= 10 && dx > dy * 1.25) start = undefined
-      else event.stopPropagation()
-    }, capture)
-    const clear = () => { start = undefined }
-    root.addEventListener('pointerup', clear, capture)
-    root.addEventListener('pointercancel', clear, capture)
-  }
 
   document.addEventListener('astro:page-load', () => {
     const sections = document.querySelectorAll<HTMLElement>('[data-feature]')
@@ -92,21 +74,16 @@ import './features.css'
           views.add(view)
           return { view, action }
         })
+        if (!devices) continue
         let selected = config
         const link = target.querySelector('a')!
         const updateLink = () => {
-          link.href = featureLink({ ...selected, dark: document.documentElement.classList.contains('dark') })
+          link.href = featureLink(feature, { ...selected, dark: document.documentElement.classList.contains('dark') })
         }
-        updateLink()
-        document.addEventListener('appearancechange', updateLink, { signal: lifetime.signal })
-        if (config.rotatable) {
-          horizontalDrag(target.querySelector<HTMLElement>('.samples')!, lifetime.signal)
-          target.addEventListener('controls-rotate', (e) => {
-            selected = { ...selected, rotation: (e as CustomEvent).detail }
-            updateLink()
-          }, { signal: lifetime.signal })
+        if (feature.link.href === './editor/') {
+          updateLink()
+          document.addEventListener('appearancechange', updateLink, { signal: lifetime.signal })
         }
-        if (!devices) continue
         const selectors = target.querySelector<HTMLElement>('.selectors')!
         selectors.addEventListener('click', (event) => {
           const button = (event.target as Element).closest('button')

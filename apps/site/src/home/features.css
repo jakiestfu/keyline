@@ -51,8 +51,10 @@
 }
 .example {
   --art-height: clamp(248px, 25vw, 356px);
-  --gap: 28px;
-  --bar: 42px;
+  --gap: clamp(36px, 3.6vw, 52px);
+  --pill: 36px;
+  --row-gap: 10px;
+  --bar: var(--pill);
   position: relative;
   display: grid;
   grid-template-rows: var(--art-height) var(--bar);
@@ -77,14 +79,12 @@
   height: 100%;
 }
 [data-feature='views'] .example {
-  --bar: 92px;
+  --bar: calc(2 * var(--pill) + var(--row-gap));
 }
 [data-feature='views']:has([data-mode='single'][aria-pressed='true']) .sample {
   height: 30%;
 }
 [data-feature='angles'] .sample > svg {
-  /* The embedded viewer normally reserves both axes for rotation. */
-  touch-action: pan-y pinch-zoom !important;
   stroke-width: 2.8;
 }
 [data-feature='angles'] .sample [stroke-width] {
@@ -116,10 +116,10 @@
 .selectors:not([hidden]) {
   display: grid;
   align-content: center;
-  row-gap: 8px;
+  row-gap: var(--row-gap);
 }
 [data-feature='views'] .variants {
-  width: min(100%, 220px);
+  width: min(100%, 194px);
   box-sizing: border-box;
 }
 [data-feature='views'] .variants button {
@@ -131,8 +131,8 @@
   display: flex;
   align-items: center;
   justify-self: center;
-  gap: 3px;
-  padding: 3px;
+  gap: 2px;
+  padding: 2px;
   border-radius: 24px;
   background: var(--soft);
 }
@@ -143,23 +143,30 @@
   transform: translateX(-50%);
 }
 .example button {
+  position: relative;
   cursor: pointer;
   color: var(--muted);
   font: inherit;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 515;
   letter-spacing: -0.02em;
   border: 0;
   border-radius: 24px;
-  padding-inline: 16px;
-  height: 36px;
+  padding-inline: 12px;
+  height: calc(var(--pill) - 4px);
   background: transparent;
   white-space: nowrap;
 }
+/* Keep a 44px touch target without adding height to the visible pills. */
+.example button::before {
+  content: '';
+  position: absolute;
+  inset: -6px 0;
+}
 .example [data-turn] {
-  font-size: 19px;
+  font-size: 17px;
   padding: 0;
-  width: 36px;
+  width: 32px;
 }
 .example button:hover {
   color: var(--ink);
@@ -169,6 +176,19 @@
   background: var(--paper);
   color: var(--ink);
   box-shadow: 0 1px 3px #12121214;
+}
+/* Keep the whole illustration available for scrolling on touch screens. */
+@media (max-width: 740px), (hover: none), (pointer: coarse) {
+  [data-feature='angles'] .example {
+    --bar: 0px;
+    --gap: 0px;
+  }
+  [data-feature='angles'] .samples {
+    pointer-events: none;
+  }
+  [data-feature='angles'] [data-camera] {
+    display: none;
+  }
 }
 @media (max-width: 960px) {
   .feature-inner {
@@ -206,11 +226,10 @@
   }
   .example {
     --art-height: clamp(202px, 62vw, 310px);
-    --gap: 20px;
   }
   .example button {
-    font-size: 13px;
-    padding-inline: clamp(9px, 3vw, 14px);
+    font-size: 12px;
+    padding-inline: 10px;
   }
   [data-feature='layouts'] .example {
     --art-height: clamp(160px, 49vw, 250px);
@@ -237,6 +256,17 @@
 }
 .closing {
   padding-block: clamp(72px, 8vw, 136px);
+}
+.closing-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.12em;
+  vertical-align: bottom;
+}
+.closing-brand img {
+  width: 0.68em;
+  height: auto;
+  filter: invert(1);
 }
 .closing p {
   max-width: 620px;

@@ -101,10 +101,11 @@
   border-right: 1px solid var(--line);
   padding-right: 18px;
 }
-.eyebrow button:hover,
-.wizard a:hover {
+.eyebrow button:hover {
+  color: var(--ink);
+}
+.wizard a:not(.editor-link, .wordmark):hover {
   text-decoration: underline;
-  text-underline-offset: 3px;
 }
 .wizard legend,
 .wizard h1 {

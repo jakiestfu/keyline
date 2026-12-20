@@ -24,7 +24,8 @@ body {
 }
 a {
   color: inherit;
-  text-underline-offset: 3px;
+  text-underline-offset: 0.09em;
+  text-decoration-skip-ink: auto;
 }
 a:hover {
   text-decoration-thickness: 2px;
@@ -71,7 +72,7 @@ header a,
 nav a {
   text-decoration: none;
 }
-header a:hover {
+header a:not(.editor, .brand):hover {
   text-decoration: underline;
 }
 .brand {

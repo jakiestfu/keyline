@@ -788,6 +788,32 @@ async function testSharedPlayground(page, home, button) {
 }
 
 async function testFeatureViews(page) {
+  const features = page.locator('[data-feature]')
+  assert.deepEqual(
+    await features.locator('a').evaluateAll((links) =>
+      links.map((link) => link.getAttribute('href').split('#play=')[0]),
+    ),
+    ['./integrate/', './docs/#bindings', './docs/#device-detection', './editor/'],
+  )
+  const angles = page.locator('[data-feature="angles"]')
+  await angles.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+  await angles.getByRole('button', { name: 'Rotate right' }).waitFor()
+  const model = angles.locator('.sample > svg')
+  const yaw = await model.getAttribute('data-yaw')
+  const top = await page.evaluate(() => scrollY)
+  const { x, y, width, height } = await model.boundingBox()
+  await page.mouse.move(x + width / 2, y + height / 2)
+  await page.mouse.down()
+  await page.mouse.move(x + width / 2 + 60, y + height / 2 - 30, { steps: 5 })
+  await page.mouse.wheel(0, 160)
+  await page.waitForTimeout(120)
+  assert.equal(await page.evaluate(() => scrollY), top, 'Scrolling must pause during rotation')
+  await page.mouse.up()
+  const angle = await model.getAttribute('data-yaw')
+  assert.notEqual(angle, yaw)
+  assert.equal(await angles.locator('a').getAttribute('href'), './integrate/')
+  await page.mouse.wheel(0, 160)
+  await page.waitForFunction((start) => scrollY > start, top)
   const layouts = page.locator('[data-feature="layouts"]')
   await layouts.scrollIntoViewIfNeeded()
   const xbox = layouts.getByRole('button', { name: 'Xbox', exact: true })
@@ -796,6 +822,7 @@ async function testFeatureViews(page) {
   const prompts = page.locator('[data-feature="prompts"]')
   await prompts.scrollIntoViewIfNeeded()
   await prompts.getByRole('button', { name: 'Gamepad' }).click()
+  assert.equal(await prompts.locator('a').getAttribute('href'), './docs/#bindings')
   await prompts.locator('svg[aria-label*="Equip"][aria-label*="A button"]').waitFor()
   const demo = page.locator('[data-feature="views"]')
   await demo.scrollIntoViewIfNeeded()

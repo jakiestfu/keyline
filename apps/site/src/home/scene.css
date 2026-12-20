@@ -62,12 +62,11 @@ body {
 .dark .intro img {
   filter: invert(1);
 }
-html[data-home] a {
+html[data-home] a:not(.launch) {
   text-decoration: underline;
-  text-underline-offset: 0.23em;
   text-decoration-thickness: 1px;
 }
-html[data-home] a:hover {
+html[data-home] a:not(.launch):hover {
   text-decoration-thickness: 2px;
 }
 .scene :focus-visible {
@@ -126,6 +125,7 @@ html[data-home] a:hover {
   gap: 8px;
 }
 .launch {
+  text-decoration: none;
   --button-height: 54px;
   --outer: calc(var(--button-height) / 2);
   display: grid;
@@ -175,7 +175,6 @@ html[data-home] a:hover {
   pointer-events: auto;
 }
 .sway > svg {
-  touch-action: auto !important;
   width: 100%;
   height: auto;
   display: block;
@@ -219,7 +218,7 @@ html[data-home] a:hover {
     animation-play-state: paused;
   }
 }
-@media (pointer: coarse) {
+@media (max-width: 740px), (hover: none), (pointer: coarse) {
   .sway {
     pointer-events: none;
   }

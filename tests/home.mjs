@@ -51,7 +51,9 @@ for (const [name, { bindings, options }] of Object.entries(devices)) {
 }
 for (const feature of homeFeatures(initial)) {
   const { config, actions, id } = feature
-  assert(home.includes('href="' + featureLink(config).replaceAll('&', '&amp;') + '"'), id)
+  const section = home.split('data-feature="' + id + '"')[1].split('</section>')[0]
+  assert(section.includes('href="' + featureLink(feature).replaceAll('&', '&amp;') + '"'), id)
+  assert(section.includes(feature.link.label), id)
   for (const action of actions ?? [config.action]) {
     const options = derive({ ...config, action }).options
     const svg = renderSvg(config.bindings, options)
@@ -62,6 +64,7 @@ for (const feature of homeFeatures(initial)) {
 }
 const footer = home.match(/<footer[^>]*>([\s\S]+?)<\/footer>/)?.[1]
 assert(footer?.includes('href="' + project.repository + '"'))
+assert(footer.includes(project.repository + '/blob/main/CONTRIBUTING.md'))
 assert(footer.includes(project.repository + '/blob/main/LICENSE'))
 assert(footer.includes('./docs/#quick-start') && footer.includes('./docs/#feature-matrix'))
 assert.deepEqual(
@@ -71,10 +74,14 @@ assert.deepEqual(
 assert.match(home, /viewport-fit=cover/)
 // Only the theme control uses icons. All diagrams have already been matched.
 home = home.replace(/<button class="theme-toggle"[^>]*>[\s\S]*?<\/button>/, '')
-const [mark] = home.match(/<img\b[^>]*>/g) ?? []
+const marks = home.match(/<img\b[^>]*>/g) ?? []
+assert.equal(marks.length, 2)
+const [mark, footerMark] = marks
+assert.equal(footerMark, mark)
+assert(footer.includes(footerMark))
 assert(mark?.includes(`src="${new URL('mark.svg', project.homepage).pathname}"`))
 assert(mark.includes('alt=""'))
-assert.doesNotMatch(home.replace(mark, ''), /<(?:img|svg|canvas|picture)\b/)
+assert.doesNotMatch(home.replaceAll(mark, ''), /<(?:img|svg|canvas|picture)\b/)
 assert.match(readFileSync(site + '/editor/index.html', 'utf8'), /class="drawing"><svg/)
 const docs = readFileSync(site + '/docs/index.html', 'utf8')
 for (const [, title] of readFileSync('docs.md', 'utf8').matchAll(/^## (.+)$/gm)) {

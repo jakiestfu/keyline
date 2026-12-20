@@ -1,10 +1,11 @@
 import type { Config } from '../playground'
+import project from '../project.ts'
 
 type Feature = {
   id: string
   title: string
   description: string
-  link: string
+  link: { label: string; href: string }
   config: Config
   devices?: Record<string, string>
   modes?: Record<string, Config['mode']>
@@ -27,9 +28,8 @@ export function homeFeatures(initial: Config): Feature[] {
     {
       id: 'angles',
       title: 'From 3D to SVG',
-      description:
-        'Rotate the 3D model to see its visible edges redrawn as SVG. Scale the diagram to any size or generate PNG sprites for Godot and Unity.',
-      link: 'Explore the model',
+      description: `${project.name} traces the visible edges of 3D models to draw keyboards and controllers from any angle. Use scalable SVGs on the web or generate PNG sprites for Godot and Unity.`,
+      link: { label: 'Choose an integration', href: './integrate/' },
       config: {
         ...example,
         device: 'dualsense',
@@ -40,29 +40,29 @@ export function homeFeatures(initial: Config): Feature[] {
     },
     {
       id: 'prompts',
-      title: 'Define your controls',
+      title: 'Define each action once',
       description:
-        'Pair each action with its keys and buttons. Here, Equip uses E on a keyboard and A on an Xbox controller.',
-      link: 'Edit these controls',
+        'Give each action a label and pair it with keyboard and gamepad inputs. Multiple keys can share a label or appear together as a shortcut.',
+      link: { label: 'See input examples', href: './docs/#bindings' },
       config: { ...example, mode: 'single' },
       actions: ['1', '2', '3'],
       devices,
     },
     {
       id: 'layouts',
-      title: 'Match the device',
+      title: 'Match the player’s device',
       description:
-        'The same actions fit different layouts. Choose a model or automatically follow the last device the player used.',
-      link: 'Explore device layouts',
+        'Choose a keyboard layout or controller model. In Auto mode, the diagram switches between keyboard and gamepad as the player does.',
+      link: { label: 'How device detection works', href: './docs/#device-detection' },
       config: { ...example, mode: 'full', device: 'xbox', bigger: true },
       devices: { Xbox: 'xbox', 'Switch 2': 'switch2Handheld', '60%': '60', Split: 'split' },
     },
     {
       id: 'views',
-      title: 'Choose your view',
+      title: 'One layout, three views',
       description:
-        'Use Full for a controls screen, Fitted to focus on a group of keys, and Single for an in-game prompt.',
-      link: 'Customize this view',
+        'Use the full layout in settings, a fitted view to highlight controls in a tutorial, or a single action prompt during play.',
+      link: { label: 'Go to the editor', href: './editor/' },
       config: { ...example, bigger: true },
       devices,
       modes: { Full: 'full', Fitted: 'fitted', Single: 'single' },
@@ -70,6 +70,7 @@ export function homeFeatures(initial: Config): Feature[] {
   ]
 }
 
-export function featureLink(config: Config) {
-  return './editor/#play=' + encodeURIComponent(JSON.stringify(config))
+export function featureLink({ link, config }: Feature, selected = config) {
+  if (link.href !== './editor/') return link.href
+  return link.href + '#play=' + encodeURIComponent(JSON.stringify(selected))
 }

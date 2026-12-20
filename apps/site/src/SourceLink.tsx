@@ -30,7 +30,7 @@ export function SourceLink(target: Target) {
   return (
     <a
       href={href}
-      className="text-sm font-medium underline-offset-4 hover:underline"
+      className="text-sm font-medium hover:underline"
       target="_blank"
       rel="noopener noreferrer"
     >
