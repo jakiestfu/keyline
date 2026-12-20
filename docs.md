@@ -30,6 +30,9 @@ const svg = renderSvg(controls, { layout: 'macbook' })
 
 | Feature | [Browser](#browser) | [React](#react) | [Node.js](#quick-start) | [CLI](#command-line) | [Godot 4](#godot-4) | [Unity 6](#unity-6-preview) |
 | --- | --- | --- | --- | --- | --- | --- |
+| Build-time assets | Node or CLI | Prerender | ☑ | ☑ | ☑ | ☑ |
+| Runtime UI | ☑ | ☑ | ☐ | ☐ | ☑ | ☑ |
+| Runtime SVG generation | ☑ | ☑ | Server | ☐ | ☐ | ☐ |
 | Artwork | SVG | SVG | SVG | SVG | PNG atlas | PNG atlas |
 | Action prompts | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | Full and fitted diagrams | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
@@ -42,9 +45,11 @@ const svg = renderSvg(controls, { layout: 'macbook' })
 | Analog stick and trigger motion | ☑ | ☑ | ☐ | ☐ | ☐ | ☐ |
 | Drag to rotate | ☑ | ☑ | ☐ | ☐ | ☐ | ☐ |
 
-React renders static SVG until mount. The CLI works the same on macOS, Windows and Linux (x64 and ARM64).
+At runtime, the browser and React render SVGs as input changes. React starts listening after mount. Node.js can generate SVGs on request. Godot and Unity switch between prebuilt sprites during play.
 
-The [wizard](https://jakiestfu.github.io/keyline/integrate/) and [Node.js pack builder](#rebuild-artwork) generate the PNG atlases. Godot and Unity prompts use packed sprites or fall back to text after rebinding. Rebuild fixed diagrams when bindings change. Unity 6 is in preview. Unreal Engine has no native add-on yet.
+Build PNG atlases with the [wizard](https://jakiestfu.github.io/keyline/integrate/) or [Node.js pack builder](#rebuild-artwork). After rebinding, prompts fall back to text if a sprite is missing. Rebuild fixed diagrams when bindings change.
+
+The CLI supports macOS, Windows and Linux (x64 and ARM64). Unity 6 is in preview. Unreal Engine has no native add-on yet.
 
 ## Bindings
 
