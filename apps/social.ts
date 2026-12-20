@@ -5,6 +5,6 @@ export function socialImageFor(project: { name: string; tagline: string; homepag
     ...socialViewport,
     url: new URL('og.png', project.homepage).href,
     type: 'image/png',
-    alt: `${project.name} — ${project.tagline}. Controllers and WASD keycaps surround the logo.`,
+    alt: `${project.name} — ${project.tagline} Controllers and WASD keycaps surround the logo.`,
   }
 }

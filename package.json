@@ -38,5 +38,6 @@
     "react": "catalog:",
     "react-dom": "catalog:",
     "prettier": "catalog:"
-  }
+  },
+  "description": "Pixel-perfect keyboard and gamepad diagrams for any game."
 }

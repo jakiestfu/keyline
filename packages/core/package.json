@@ -164,7 +164,7 @@
   "publishConfig": {
     "access": "public"
   },
-  "description": "Render keyboard and gamepad control diagrams as SVG in Node and the browser.",
+  "description": "Pixel-perfect keyboard and gamepad diagrams for any game.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/jakiestfu/keyline.git",

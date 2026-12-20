@@ -1,6 +1,6 @@
 {
   "name": "Keyline",
-  "tagline": "Pixel perfect key and gamepad UI for every engine and platform",
+  "tagline": "Pixel-perfect keyboard and gamepad diagrams for any game.",
   "command": "keyline",
   "package": "@keyline/core",
   "react": "@keyline/react",

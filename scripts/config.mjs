@@ -1,9 +1,10 @@
 import fs from 'node:fs'
 const read = (file) => JSON.parse(fs.readFileSync(file))
-const { name, package: pkg, react, integrate, pack, command, homepage } = read('project.json')
+const { name, tagline, package: pkg, react, integrate, pack, command, homepage } = read('project.json')
 const valid = /^(?:@[a-z0-9-]+\/)?[a-z0-9-]+$/
 if (
   !name.trim() ||
+  !tagline.trim() ||
   !valid.test(pkg) ||
   !valid.test(react) ||
   !valid.test(integrate) ||
@@ -24,6 +25,7 @@ const names = new Map([
 ])
 const changed = [...names].some(([from, to]) => from !== to)
 for (const file of [
+  'package.json',
   'packages/core/package.json',
   'packages/pack/package.json',
   'packages/react/package.json',
@@ -33,6 +35,7 @@ for (const file of [
 ]) {
   const manifest = read(file)
   manifest.name = names.get(manifest.name) ?? manifest.name
+  if (file === 'package.json' || manifest.name === pkg) manifest.description = tagline
   if (!manifest.private) {
     manifest.homepage = homepage
     manifest.publishConfig = { ...manifest.publishConfig, access: 'public' }
