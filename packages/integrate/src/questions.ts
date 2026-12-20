@@ -24,22 +24,17 @@ export const questions = {
       {
         value: 'diagram',
         label: 'Control diagrams',
-        description: 'Show a complete control scheme in a menu or guide.',
+        description: 'Show the controls in a menu or guide.',
       },
       {
         value: 'prompt',
         label: 'Action prompts',
-        description: 'Show a key or button for an action, like E to equip.',
+        description: 'Show a key or button, like E to equip.',
       },
       {
         value: 'live',
         label: 'Interactive controls',
-        description: 'Show presses, stick movement and trigger travel.',
-      },
-      {
-        value: 'detect',
-        label: 'Device detection',
-        description: 'Identify controllers without drawing a diagram.',
+        description: 'Show presses, stick motion and trigger travel.',
       },
     ],
   },
@@ -50,7 +45,7 @@ export const questions = {
       {
         value: 'now',
         label: 'Just once',
-        description: 'Download standalone SVGs. For engine packages, choose build or play.',
+        description: 'Download standalone SVGs.',
       },
       {
         value: 'build',
@@ -69,13 +64,13 @@ export const questions = {
     title: 'Where will it run?',
     choices: [
       { value: 'web', label: 'Web', description: 'A browser game, app or website.' },
-      { value: 'godot', label: 'Godot', description: 'Godot 4 controls with InputMap and GDScript.' },
-      { value: 'unity', label: 'Unity', description: 'Unity 6 UI with the Input System. Preview.' },
+      { value: 'godot', label: 'Godot', description: 'Godot 4 with InputMap and GDScript.' },
+      { value: 'unity', label: 'Unity', description: 'Unity 6 with Input System (preview).' },
       { value: 'unreal', label: 'Unreal Engine', description: 'Coming soon', disabled: true },
       {
         value: 'other',
         label: 'Other build system',
-        description: 'Run a standalone command before packaging your game.',
+        description: 'Run the CLI before packaging.',
       },
     ],
   },
@@ -125,7 +120,9 @@ export const questions = {
 } as const satisfies Record<string, Question>
 
 export type Answers = {
-  [K in keyof typeof questions]?: (typeof questions)[K]['choices'][number]['value']
+  [K in keyof typeof questions]?:
+    | (typeof questions)[K]['choices'][number]['value']
+    | (K extends 'goal' ? 'detect' : never)
 }
 
 export const settings = {
@@ -147,7 +144,11 @@ export const settings = {
     title: 'Device',
     choices: [
       { value: 'fixed', label: 'Fixed device', description: 'Keep one profile on screen.' },
-      { value: 'auto', label: 'Last input', description: 'Follow the last keyboard or gamepad input.' },
+      {
+        value: 'auto',
+        label: 'Auto · last input',
+        description: 'Follow the last keyboard or gamepad input.',
+      },
       { value: 'game', label: 'Game-selected', description: 'Switch profiles from game state.' },
     ],
   },
@@ -160,7 +161,16 @@ export function timing(a: Answers) {
 // The UI and agent can both walk the tree from an empty or partial answer set.
 export function flow(a: Answers): Question[] {
   const q = questions
-  const steps: Question[] = [q.goal]
+  // Keep lookup-only exports available to existing API consumers.
+  const steps: Question[] =
+    a.goal === 'detect'
+      ? [
+          {
+            ...q.goal,
+            choices: [{ value: 'detect', label: 'Device detection', description: 'Controller lookup' }],
+          },
+        ]
+      : [q.goal]
   if (!a.goal) return steps
   if (a.goal === 'diagram' || a.goal === 'prompt') steps.push(q.timing)
   const when = timing(a)
@@ -187,6 +197,7 @@ export function flow(a: Answers): Question[] {
 }
 
 export function answer(a: Answers, name: string, value: string): Answers {
+  if (name === 'goal' && value === 'detect') return { goal: 'detect' }
   const next: Answers = {}
   for (const q of flow(a)) {
     const id = q.name as keyof Answers

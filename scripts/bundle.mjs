@@ -8,6 +8,7 @@ import { readFileSync, readdirSync, mkdirSync, writeFileSync } from 'node:fs'
 
 import { gzipSync } from 'node:zlib'
 const { package: pkg } = JSON.parse(readFileSync('project.json'))
+const license = readFileSync('LICENSE')
 const dir = 'apps/site/public/downloads'
 mkdirSync(dir, { recursive: true })
 for (const lib of ['core', 'core-3d', 'react', 'detection']) {
@@ -32,6 +33,7 @@ for (const lib of ['core', 'core-3d', 'react', 'detection']) {
     bundle: true,
     minify: true,
     external: ['react', pkg],
+    banner: { js: '/*!\n' + license + '*/' },
     outfile: file,
   })
   if (lib === 'react')
@@ -45,7 +47,10 @@ const load = createRequire(new URL('../packages/pack/package.json', import.meta.
 for (const engine of engines) {
   const folder = 'packages/pack/native/' + engine
   const root = engine === 'godot' ? destinations.godot : 'Packages/com.keyline.controls/'
-  const files = { 'MODEL-LICENSE.txt': readFileSync(dir + '/MODEL-LICENSE.txt') }
+  const files = {
+    [root + 'LICENSE']: license,
+    'MODEL-LICENSE.txt': readFileSync(dir + '/MODEL-LICENSE.txt'),
+  }
   for (const file of readdirSync(folder, { recursive: true, withFileTypes: true })) {
     if (!file.isFile()) continue
     const path = (file.parentPath + '/' + file.name).replaceAll('\\', '/')
@@ -55,6 +60,7 @@ for (const engine of engines) {
   const detector = Object.fromEntries(
     Object.entries(files).filter(
       ([name]) =>
+        name.endsWith('/LICENSE') ||
         name.endsWith('keyline_pack.gd') ||
         /\/(KeylinePack.cs|KeylineDevices.cs|Keyline.Runtime.asmdef|package.json)$/.test(name),
     ),

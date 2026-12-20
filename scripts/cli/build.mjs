@@ -45,7 +45,7 @@ function compile(platform, arch) {
   const binary = out + '/' + file
   let compiler = process.env.CC ?? 'cc'
   const flags = []
-  let notices = read('packages/core/MODEL-LICENSE.txt')
+  let notices = read('LICENSE') + '\n' + read('packages/core/MODEL-LICENSE.txt')
   if (mac) {
     flags.push(
       '-arch',

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Viewer } from '@keyline/react'
-import { Keyline, type Pad, type Binding, type Options, type mount, pads } from '@keyline/core'
+import { type Binding, type Options, type mount, pads } from '@keyline/core'
 import { isEngine, type Answers, type Setup, timing } from '@keyline/integrate'
 
 const pad: Binding[] = [
@@ -72,30 +72,6 @@ export function Diagram({ bindings, options, caption }: Setup & { caption: strin
   )
 }
 
-function DeviceMatch() {
-  const [device, set] = useState<Pad>()
-  useEffect(() => Keyline.on('devicechange', (pad) => set(pad?.profile)), [])
-  const id = device ?? 'dualsense'
-  return (
-    <figure>
-      <div className="artwork detected">
-        <Viewer
-          controls={pad}
-          labels={false}
-          device="gamepad"
-          controller={id}
-          mode="full"
-          ink="#121212"
-          paper="#faf9f5"
-        />
-      </div>
-      <figcaption>
-        {device ? 'Detected' : 'Example match'} · {pads[id]} <code>{id}</code>
-      </figcaption>
-    </figure>
-  )
-}
-
 export function Preview({ answers: a, setup, hint }: { answers: Answers; setup: Setup; hint?: string }) {
   const [frame, setFrame] = useState(false)
   const when = timing(a)
@@ -103,8 +79,8 @@ export function Preview({ answers: a, setup, hint }: { answers: Answers; setup: 
   const goal = a.goal ?? 'diagram'
   const cycling =
     when === 'runtime' &&
-    goal !== 'detect' &&
     goal !== 'live' &&
+    !a.input &&
     bindings.some(
       (b) => b.gamepad && Object.keys(b).some((k) => !['label', 'id', 'gamepad'].includes(k)),
     )
@@ -116,19 +92,10 @@ export function Preview({ answers: a, setup, hint }: { answers: Answers; setup: 
       setFrame(false)
     }
   }, [cycling])
-  if (goal === 'detect') return <DeviceMatch />
-  if (a.input === 'automatic')
-    return (
-      <Diagram
-        bindings={bindings}
-        options={{ ...options, interactive: true, device: 'auto', layout: 'auto', controller: 'auto' }}
-        caption="Try your keyboard or gamepad"
-      />
-    )
   if (goal === 'live' && isEngine(a.platform))
     return (
       <figure>
-        <div className="artwork collection">
+        <div className="artwork collection isolated">
           {[false, true].map((down) => (
             <Viewer
               key={String(down)}
@@ -147,7 +114,7 @@ export function Preview({ answers: a, setup, hint }: { answers: Answers; setup: 
         <figcaption>{hint} · Idle and pressed</figcaption>
       </figure>
     )
-  if (goal === 'live' || a.input === 'manual' || a.input === 'both')
+  if (goal === 'live' && a.input !== 'automatic')
     return (
       <figure>
         <div className="artwork">
@@ -182,6 +149,21 @@ export function Preview({ answers: a, setup, hint }: { answers: Answers; setup: 
         ? { device: 'keyboard', layout: 'macbook' }
         : {}),
   }
+  if (a.input) {
+    const automatic = a.input !== 'manual'
+    return (
+      <Diagram
+        bindings={bindings}
+        options={{
+          ...view,
+          interactive: true,
+          input: automatic ? 'automatic' : 'manual',
+          ...(automatic ? { device: 'auto', layout: 'auto', controller: 'auto' } : {}),
+        }}
+        caption={automatic ? 'Try your keyboard or gamepad' : 'Game input'}
+      />
+    )
+  }
   if (
     when === 'build' &&
     bindings.some((b) => b.gamepad) &&
@@ -191,9 +173,19 @@ export function Preview({ answers: a, setup, hint }: { answers: Answers; setup: 
   ) {
     return (
       <figure>
-        <div className="artwork collection" style={{ background: options.paper }}>
-          <Viewer controls={bindings} {...view} device="keyboard" layout="macbook" />
-          <Viewer controls={bindings} {...view} device="gamepad" controller="switch2" />
+        <div
+          className={prompt ? 'artwork collection isolated' : 'artwork collection'}
+          style={{ background: options.paper }}
+        >
+          <Viewer controls={bindings} {...view} device="keyboard" layout="macbook" labels={false} />
+          <Viewer
+            controls={bindings}
+            {...view}
+            device="gamepad"
+            controller="switch2"
+            triggers={{ view: 'front' }}
+            labels={false}
+          />
         </div>
         <figcaption>
           {hint ?? 'Build time'} · {isEngine(a.platform) ? 'Texture atlas' : 'Two SVG files'}

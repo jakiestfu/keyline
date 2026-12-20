@@ -17,7 +17,7 @@
     16px/1.45 'Inter Variable',
     sans-serif;
   letter-spacing: -0.023em;
-  min-height: 100dvh;
+  min-height: 100svh;
   -webkit-font-smoothing: antialiased;
 }
 .wizard :is(a, button, select, summary) {
@@ -76,7 +76,7 @@
   grid-template-columns: minmax(0, 0.84fr) minmax(0, 1.16fr);
   align-items: center;
   column-gap: clamp(40px, 7vw, 108px);
-  min-height: calc(100dvh - 73px);
+  min-height: calc(100svh - 73px);
   padding-block: 52px;
 }
 .wizard section {
@@ -91,7 +91,7 @@
 }
 .eyebrow span {
   font:
-    12px 'Geist Mono Variable',
+    12px/1.4 'Geist Mono Variable',
     monospace;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -195,7 +195,7 @@
   padding-bottom: 54px;
 }
 .wizard form:has(input:focus-visible) .advance,
-.advance[data-ready='true'],
+.advance:enabled,
 .advance:focus-visible {
   visibility: visible;
 }
@@ -212,12 +212,16 @@
   gap: 28px;
 }
 .artwork {
-  height: clamp(280px, 47vh, 535px);
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  height: clamp(280px, 47svh, 535px);
   border-radius: 18px;
   display: grid;
   place-items: center;
 }
 .artwork > div {
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   width: 100%;
   height: 100%;
   display: grid;
@@ -230,10 +234,10 @@
   display: block;
   width: 100%;
   height: 100%;
-  max-height: clamp(280px, 47vh, 535px);
+  max-height: clamp(280px, 47svh, 535px);
 }
 .artwork.collection {
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 3%;
 }
 .artwork [data-camera] {
@@ -252,10 +256,8 @@
   min-height: 0;
 }
 .artwork.isolated > div {
-  width: 65%;
-}
-.artwork.detected > div {
-  width: 80%;
+  max-width: min(80%, 330px);
+  max-height: 220px;
 }
 .visual figcaption {
   text-align: center;
@@ -400,7 +402,6 @@
   padding-inline: 16px;
 }
 .status {
-  min-height: 20px;
   margin-top: 6px;
 }
 @media (max-width: 850px) {
@@ -423,7 +424,10 @@
     grid-template-columns: 1fr;
     max-width: 570px;
     align-content: start;
-    padding: 26px 0 70px;
+    padding: 20px 0 max(20px, env(safe-area-inset-bottom));
+  }
+  .wizard .finished .visual figure {
+    margin-bottom: 16px;
   }
   .wizard header > div {
     height: 60px;
@@ -444,6 +448,39 @@
     grid-row: 1;
     position: static;
   }
+  .wizard .asking {
+    min-height: calc(100svh - 61px);
+    grid-template-rows: minmax(118px, 1fr) auto;
+    align-items: stretch;
+    padding-block: 20px max(20px, env(safe-area-inset-bottom));
+    row-gap: 26px;
+  }
+  .asking .visual {
+    /* The choices reserve their own space. Only the remaining space sizes the art. */
+    container-type: size;
+    min-height: 0;
+  }
+  .asking .visual figure {
+    height: 100%;
+    margin: 0;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .asking .artwork,
+  .asking .artwork > div > svg {
+    height: 100%;
+    max-height: none;
+  }
+  .asking .artwork.isolated > div {
+    max-height: 170px;
+  }
+  .asking .collection.isolated > div {
+    max-height: 104px;
+  }
+  @container (max-aspect-ratio: 1 / 1) {
+    .artwork.collection:not(.isolated) {
+      grid-template: repeat(2, minmax(0, 1fr)) / minmax(0, 1fr);
+    }
+  }
   .visual figure {
     gap: 8px;
     margin-bottom: 24px;
@@ -451,7 +488,7 @@
   .artwork,
   .artwork > div > svg,
   .artwork > div > div > svg {
-    height: var(--preview-height, clamp(128px, 23dvh, 224px));
+    height: clamp(128px, 23svh, 224px);
     max-height: 224px;
   }
   .visual figcaption {
@@ -486,31 +523,48 @@
 }
 @media (max-width: 850px) and (max-height: 800px), (max-width: 380px) {
   .wizard .asking {
-    --preview-height: clamp(100px, 17dvh, 144px);
-    padding-block: 14px 24px;
-  }
-  .asking .visual figure {
-    margin-bottom: 14px;
+    padding-block: 12px max(14px, env(safe-area-inset-bottom));
+    row-gap: 14px;
   }
   .choices {
     margin-top: 12px;
   }
   .choices label {
-    padding-block: 9px;
+    padding-block: 8px;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
   .choices input {
     transition: border 0.13s;
   }
-  .questions,
-  .results {
-    animation: appear 0.2s ease-out;
+  html[data-quiz] .wizard main {
+    view-transition-name: quiz;
   }
-  @keyframes appear {
+  html[data-quiz] {
+    --step-distance: 16px;
+  }
+  html[data-quiz='back'] {
+    --step-distance: -16px;
+  }
+  ::view-transition-group(quiz) {
+    animation-duration: 0s;
+  }
+  ::view-transition-old(quiz) {
+    animation: leave-step 160ms ease-in both;
+  }
+  ::view-transition-new(quiz) {
+    animation: enter-step 210ms ease-out both;
+  }
+  @keyframes leave-step {
+    to {
+      opacity: 0;
+      transform: translateX(calc(-1 * var(--step-distance)));
+    }
+  }
+  @keyframes enter-step {
     from {
-      opacity: 0.15;
-      transform: translateY(4px);
+      opacity: 0;
+      transform: translateX(var(--step-distance));
     }
   }
 }

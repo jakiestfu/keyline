@@ -166,7 +166,7 @@ try {
   await inspector.waitFor({ state: 'hidden' })
   await page.getByLabel('Device', { exact: true }).getByText('Xbox Series').waitFor()
   await page.setViewportSize({ width: 1400, height: 900 })
-  await button('Code').click()
+  await button('JS').click()
   await button('Copy code').click()
   const generated = await page.evaluate(() => navigator.clipboard.readText())
   assert(
@@ -174,6 +174,16 @@ try {
       !generated.includes('Xbox Pro') &&
       !generated.includes('0b13'),
   )
+  await button('React').click()
+  await button('Copy code').click()
+  assert.match(await page.evaluate(() => navigator.clipboard.readText()), /<Viewer/)
+  await button('CLI').click()
+  await button('Copy code').click()
+  const shell = await page.evaluate(() => navigator.clipboard.readText())
+  const payload = JSON.parse(shell.split('\n').slice(1, -1).join('\n'))
+  assert.equal(payload.options.controller, 'xbox')
+  assert(payload.controls.length)
+  await button('JS').click()
   await button('Bindings').click()
   await inspect.click()
   await page.evaluate(() => {
@@ -214,7 +224,7 @@ try {
   await page.keyboard.up('e')
   await editor.fill('[{"key":"f","label":"Fish"}]')
   assert.equal(await key('KeyF').getAttribute('data-bound'), '')
-  await button('Code').click()
+  await button('JS').click()
   await button('Copy code').click()
   assert((await page.evaluate(() => navigator.clipboard.readText())).includes('Fish'))
   await button('Bindings').click()
@@ -235,7 +245,7 @@ try {
   await button('Right').click()
   assert.equal(await key('ls').count(), 0)
   assert.equal(await key('rs').count(), 1)
-  await button('Code').click()
+  await button('JS').click()
   await button('Copy code').click()
   assert.match(await page.evaluate(() => navigator.clipboard.readText()), /"joyCon": "right"/)
   await button('Bindings').click()
@@ -258,7 +268,7 @@ try {
   await page.keyboard.down('ShiftLeft')
   assert.equal(await pressed('rt'), '')
   await page.keyboard.up('ShiftLeft')
-  await button('Code').click()
+  await button('JS').click()
   await button('Copy code').click()
   const shoulderCode = await page.evaluate(() => navigator.clipboard.readText())
   assert(
@@ -422,7 +432,7 @@ try {
   await screen('rotating')
   assert(Number(await svg.getAttribute('data-yaw')) > 10)
   assert(Number(await svg.getAttribute('data-pitch')) > 5)
-  await button('Code').click()
+  await button('JS').click()
   await button('Copy code').click()
   assert((await page.evaluate(() => navigator.clipboard.readText())).includes('"rotation"'))
   await button('Bindings').click()
@@ -686,6 +696,8 @@ try {
   await screen('catalog')
   await testSharedPlayground(page, home, button)
   await page.goto(home)
+  await testFeatureViews(page)
+  await page.goto(home)
   await page.getByRole('link', { name: 'Docs' }).click()
   await page.waitForURL(new URL('docs/', home).href)
   const nav = page.getByRole('navigation', { name: 'On this page' })
@@ -767,6 +779,34 @@ async function testSharedPlayground(page, home, button) {
   await page.goto('about:blank')
   await page.goto(link)
   await button('Rotate right').waitFor()
-  await button('Code').click()
+  await button('JS').click()
   assert.equal(await copy('Copy code'), code)
+}
+
+async function testFeatureViews(page) {
+  const demo = page.locator('[data-feature="views"]')
+  await demo.scrollIntoViewIfNeeded()
+  const choice = (name) => demo.getByRole('button', { name, exact: true })
+  const modes = ['Full', 'Fitted', 'Single']
+  let current = 'Fitted'
+  for (const [label, device] of [['Keyboard', 'macbook'], ['Gamepad', 'xbox']]) {
+    await choice(label).click()
+    assert.equal(await choice(current).getAttribute('aria-pressed'), 'true')
+    for (current of modes) {
+      await choice(current).click()
+      assert.equal(await choice(label).getAttribute('aria-pressed'), 'true')
+      assert.equal(await choice(current).getAttribute('aria-pressed'), 'true')
+      assert.equal(await demo.locator('button[aria-pressed="true"]').count(), 2)
+      const hash = await demo.locator('a').evaluate((link) => link.hash)
+      const config = JSON.parse(decodeURIComponent(hash.slice('#play='.length)))
+      assert.equal(config.device, device)
+      assert.equal(config.mode, current.toLowerCase())
+      const svg = demo.locator('.sample > svg')
+      const input = device === 'xbox' ? 'south' : 'KeyE'
+      assert.equal(await svg.locator('[data-input="' + input + '"]').count(), 1)
+      assert.equal(await svg.locator('mask').count(), current === 'Fitted' ? 1 : 0)
+    }
+  }
+  await demo.locator('a').click()
+  await page.locator('.drawing > svg[aria-label*="Equip"][aria-label*="A button"]').waitFor()
 }

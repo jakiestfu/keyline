@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowUpRight, BookOpen, Download } from 'lucide-react'
+import { ArrowUpRight, BookOpen, Download, Plus } from 'lucide-react'
 import type { Options, ControlsDescription } from '@keyline/core'
 import { Dialog, Button, Select } from './components/ui'
 import { CopyButton, Highlight } from './editor'
@@ -156,8 +156,12 @@ export function Share({
     <Dialog
       title="Add to game"
       trigger={
-        <Button disabled={disabled}>
-          Add to game <ArrowUpRight />
+        <Button disabled={disabled} aria-label="Add to game" className="add-game">
+          <span>
+            Add<span className="add-suffix"> to game</span>
+          </span>
+          <ArrowUpRight className="add-arrow" />
+          <Plus className="add-plus" />
         </Button>
       }
     >
@@ -222,10 +226,10 @@ export function Guide() {
         <h3>Preview inputs</h3>
         <p>
           Click the canvas to leave the editor, then press keys or click the drawing. Choose Single and
-          pick an action for an inline hint. The Code tab follows your settings. Use Undo and Redo below
-          the bindings to revisit changes. Choose Add to game to copy a playground link with your
-          bindings and settings. The link includes your JSON. The ZIP also contains controls.json for the
-          CLI.
+          pick an action for an inline hint. The JS, React and CLI tabs follow your settings. Use Undo
+          and Redo below the bindings to revisit changes. Choose Add to game to copy a playground link
+          with your bindings and settings. The link includes your JSON. The ZIP also contains
+          controls.json for the CLI.
         </p>
         <h3>Accessibility</h3>
         <p>

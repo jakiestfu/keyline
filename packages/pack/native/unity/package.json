@@ -1,6 +1,7 @@
 {
   "name": "com.keyline.controls",
   "displayName": "Keyline",
+  "license": "MIT",
   "version": "0.1.0",
   "unity": "6000.0",
   "description": "Control prompts and diagrams for Unity UI and the Input System.",

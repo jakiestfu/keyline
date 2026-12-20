@@ -1,5 +1,9 @@
 ---
-import { ClientRouter, fade } from 'astro:transitions'
+import { ClientRouter } from 'astro:transitions'
+import '@fontsource-variable/inter'
+import '@fontsource-variable/geist-mono'
+import inter from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url'
+import mono from '@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2?url'
 import project from '../../../project.json'
 import { socialImageFor } from '../../social'
 
@@ -17,6 +21,8 @@ const socialImage = socialImageFor(project)
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="preload" href={inter} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={mono} as="font" type="font/woff2" crossorigin />
     <meta name="description" content={project.tagline} />
     <title>{title}</title>
     <meta property="og:type" content="website" />
@@ -37,11 +43,23 @@ const socialImage = socialImageFor(project)
     <link rel="icon" type="image/svg+xml" href={import.meta.env.BASE_URL + 'mark.svg'} />
     <ClientRouter />
   </head>
-  <body transition:animate={fade({duration: "360ms"})}><slot /></body>
+  <body><slot /></body>
 </html>
 
 <style is:global>
   html, body {
     overscroll-behavior: none;
+    margin: 0;
+  }
+  html {
+    background: #faf9f5;
+  }
+  ::view-transition-group(root) {
+    animation-duration: 220ms;
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 220ms;
+    animation-timing-function: ease-in-out;
   }
 </style>

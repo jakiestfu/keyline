@@ -23,3 +23,7 @@ For [Godot and Unity](docs.md#godot-and-unity), build a [native texture pack](pa
 Use Node 24 and the pinned pnpm version. Run `pnpm install`, then `pnpm dev`.
 
 [Contributing](CONTRIBUTING.md) · [Model credits](MESHES.md)
+
+## License
+
+The code is available under the [MIT license](LICENSE). See [model credits and licenses](packages/core/MODEL-LICENSE.txt) for third-party geometry.

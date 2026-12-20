@@ -1,28 +1,44 @@
 ---
 import Page from '../Page.astro'
+import Features from '../home/Features.astro'
 import Orbit from '../home/Orbit.astro'
 import project from '../../../../project.json'
 import '../home/scene.css'
 ---
 <Page title={project.tagline}>
-  <main class="scene">
-    <Orbit />
-    <div class="intro">
-      <h1>
-        <img src={import.meta.env.BASE_URL + 'mark.svg'} alt="" width="64" height="64" />
-        {project.name}
-      </h1>
-      <p>{project.tagline.replace(' UI', '\u00a0UI')}</p>
-      <div class="actions">
-        <a class="launch" href="./editor/">Open editor</a>
-        <a class="launch outline" href="./integrate/">Add to game</a>
+  <main>
+    <div class="scene">
+      <Orbit />
+      <div class="intro">
+        <h1>
+          <img src={import.meta.env.BASE_URL + 'mark.svg'} alt="" width="64" height="64" />
+          {project.name}
+        </h1>
+        <p>{project.tagline.replace(' UI', '\u00a0UI')}</p>
+        <div class="actions">
+          <a class="launch" href="./editor/">Open editor</a>
+          <a class="launch outline" href="./integrate/">Add to game</a>
+        </div>
+        <nav class="resources" aria-label="Resources">
+          <a href="./docs/" data-astro-reload>Docs</a>
+          <a href={project.repository} target="_blank" rel="noopener noreferrer">GitHub</a>
+        </nav>
       </div>
-      <nav class="resources" aria-label="Resources">
-        <a href="./docs/" data-astro-reload>Docs</a>
-        <a href={project.repository} target="_blank" rel="noopener noreferrer">GitHub</a>
-      </nav>
     </div>
+    <Features />
   </main>
+  <footer class="open-source" aria-labelledby="open-source">
+    <h2 id="open-source">Open source and extensible</h2>
+    <p>
+      {project.name} is MIT licensed. Add your own keyboard layouts, gamepads and device matching rules.
+    </p>
+    <a class="repository" href={project.repository}>View on GitHub</a>
+    <nav aria-label="Project">
+      <a href={project.repository + '/blob/main/LICENSE'}>MIT license</a>
+      <a href={project.repository + '/blob/main/CONTRIBUTING.md#authoring-devices'}>Define a device</a>
+      <a href={project.repository + '/blob/main/packages/core/MODEL-LICENSE.txt'}>Model credits</a>
+    </nav>
+  </footer>
   <script>
     // Keep links shared before the playground moved to /editor/.
     if (new URLSearchParams(location.search).has('controller')) {

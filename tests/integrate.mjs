@@ -40,18 +40,13 @@ try {
   await page.locator('.artwork.isolated').waitFor()
   await choice('live').hover()
   await page.locator('.artwork [data-pressed]').first().waitFor()
-  await choice('detect').hover()
-  await page.getByText('Example match', { exact: false }).waitFor()
-  await pick('detect')
-  assert(await choice('unity').locator('input').isEnabled())
-  await pick('web', 'js')
-  const detection = await download()
-  assert.equal(setup(detection).answers.goal, 'detect')
-  assert(!detection['controls.alt.txt'])
-  assert.equal(
-    detection['core.js'].length,
-    readFileSync('apps/site/public/downloads/detection.js').length,
-  )
+  assert.equal(await choice('detect').count(), 0)
+  await pick('live', 'web', 'js', 'automatic')
+  const device = page.getByRole('combobox', { name: 'Device' })
+  assert.equal(await device.inputValue(), 'auto')
+  await device.selectOption('switch2')
+  await device.selectOption('auto')
+  assert.equal(setup(await download()).options.device, 'auto')
   await restart()
   await choice('diagram').locator('input').focus()
   await page.keyboard.press('ArrowDown')
@@ -86,13 +81,6 @@ try {
   for (const engine of ['godot', 'unity']) {
     const godot = engine === 'godot'
     const root = godot ? 'addons/keyline/' : 'Packages/com.keyline.controls/Runtime/Resources/Keyline/'
-    await pick('detect', engine)
-    const devices = await download()
-    assert(devices[godot ? 'Detect.gd' : 'Detect.cs'] && devices['README.md'])
-    assert(!devices['pack.json'] && !devices['tools/rebuild.mjs'])
-    assert(JSON.parse(strFromU8(devices[root + 'keyline.json'])).rules.length > 10)
-    assert(!Object.keys(devices).some((k) => k.endsWith('.png')))
-    await restart()
     for (const goal of ['live', 'prompt', 'diagram']) {
       const script = godot
         ? root + (goal === 'diagram' ? 'keyline_diagram.gd' : 'keyline_prompt.gd')

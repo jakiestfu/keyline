@@ -17,7 +17,7 @@ import {
   type Setup,
 } from '@keyline/integrate'
 import { CopyButton, Highlight } from '../editor'
-import { Preview, Diagram } from './Preview'
+import { Diagram } from './Preview'
 import project from '../../../../project.json'
 
 async function download(p: Plan) {
@@ -39,7 +39,7 @@ async function download(p: Plan) {
       else entries[directory + name] = data
     }),
   )
-  if (isEngine(p.recipe) && !p.detection) {
+  if (isEngine(p.recipe)) {
     const [{ browserPack, destinations }, { default: url }] = await Promise.all([
       import('@keyline/pack'),
       import('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url'),
@@ -62,11 +62,8 @@ async function download(p: Plan) {
   const link = document.createElement('a')
   link.href = URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: 'application/zip' }))
   link.download =
-    [
-      project.command,
-      p.recipe,
-      ...(p.native ? [p.detection ? 'detection' : p.prompt ? 'prompts' : 'diagrams'] : []),
-    ].join('-') + '.zip'
+    [project.command, p.recipe, ...(p.native ? [p.prompt ? 'prompts' : 'diagrams'] : [])].join('-') +
+    '.zip'
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 1000)
 }
@@ -139,9 +136,9 @@ export function Result({
     show('')
   }
   const p = useMemo(() => plan(answers, setup), [answers, setup])
-  const { batch, detection: detect, prompt } = p
+  const { batch, prompt } = p
   const primary = initialProfile(setup)
-  const nativeKind = detect ? 'Detection' : prompt ? 'Action prompts' : 'Control diagrams'
+  const nativeKind = prompt ? 'Action prompts' : 'Control diagrams'
   const ids = Object.fromEntries(setup.bindings.map((b, i) => [b.id ?? String(i), b.label]))
   const current = setup.options.action ?? actionIds(setup.bindings)[0]
   const result = useMemo(() => (batch && !p.jobs.length ? null : integration(p, project)), [p, batch])
@@ -202,7 +199,7 @@ export function Result({
               )}
             </>
           )}
-          {!batch && !detect && (
+          {!batch && (
             <>
               <label>
                 {settings.device.title}
@@ -254,7 +251,7 @@ export function Result({
               )}
             </>
           )}
-          {!p.native && !detect && p.when !== 'now' && (
+          {!p.native && p.when !== 'now' && (
             <label>
               {settings.source.title}
               <select
@@ -299,7 +296,7 @@ export function Result({
             <details className="summary">
               <summary>Setup details</summary>
               <p>{p.summary.join(' · ')}</p>
-              {p.native && !detect && (
+              {p.native && (
                 <p>
                   Rebuild instructions are in README.md.{' '}
                   <a href="../docs/#godot-and-unity" data-astro-reload>
@@ -307,16 +304,14 @@ export function Result({
                   </a>
                 </p>
               )}
-              {!detect && (
-                <p>
-                  {p.native && prompt
-                    ? new Set(p.jobs.map((job) => job.options.action)).size
-                    : p.bindings.length}{' '}
-                  bindings · {sample?.options.mode ?? p.view.mode} ·{' '}
-                  {p.view.labels && !(p.native && prompt) ? 'Labels' : 'No labels'} ·{' '}
-                  <a href={editHref}>Edit controls</a>
-                </p>
-              )}
+              <p>
+                {p.native && prompt
+                  ? new Set(p.jobs.map((job) => job.options.action)).size
+                  : p.bindings.length}{' '}
+                bindings · {sample?.options.mode ?? p.view.mode} ·{' '}
+                {p.view.labels && !(p.native && prompt) ? 'Labels' : 'No labels'} ·{' '}
+                <a href={editHref}>Edit controls</a>
+              </p>
             </details>
             <div className="buttons">
               <button className="primary" disabled={busy} onClick={save}>
@@ -340,28 +335,24 @@ export function Result({
         )}
       </section>
       <aside className="visual" aria-label="Preview">
-        {detect ? (
-          <Preview answers={answers} setup={setup} />
-        ) : (
-          result && (
-            <Diagram
-              bindings={p.bindings}
-              options={p.native && prompt ? { ...opts, labels: false, interactive: true } : opts}
-              caption={
-                batch
-                  ? p.jobs.length +
-                    (p.native ? (prompt ? ' prompt' : ' diagram') : ' SVG') +
-                    (p.jobs.length === 1 ? '' : 's') +
-                    ' · ' +
-                    profiles[profile ?? initialProfile({ bindings: p.bindings, options: opts })]
-                  : p.device === 'fixed'
-                    ? profiles[primary]
-                    : p.device === 'game'
-                      ? 'Game-selected device'
-                      : 'Last input'
-              }
-            />
-          )
+        {result && (
+          <Diagram
+            bindings={p.bindings}
+            options={p.native && prompt ? { ...opts, labels: false, interactive: true } : opts}
+            caption={
+              batch
+                ? p.jobs.length +
+                  (p.native ? (prompt ? ' prompt' : ' diagram') : ' SVG') +
+                  (p.jobs.length === 1 ? '' : 's') +
+                  ' · ' +
+                  profiles[profile ?? initialProfile({ bindings: p.bindings, options: opts })]
+                : p.device === 'fixed'
+                  ? profiles[primary]
+                  : p.device === 'game'
+                    ? 'Game-selected device'
+                    : 'Last input'
+            }
+          />
         )}
       </aside>
     </>

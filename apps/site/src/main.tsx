@@ -3,20 +3,27 @@ import { AlertCircle, RotateCcw, Undo2, Redo2 } from 'lucide-react'
 import project from '../../../project.json'
 import { Button } from './components/ui'
 import { Editor, CopyButton } from './editor'
-import { Language } from './share'
 import { Preview } from './preview'
 import { usePlayground } from './use-playground'
-import '@fontsource-variable/inter'
-import '@fontsource-variable/geist-mono'
 import './style.css'
+
+const tabs = { json: 'Bindings', js: 'JS', react: 'React', cli: 'CLI' } as const
 
 export default function App() {
   const playground = usePlayground()
   const { large, raw, code, error, parse, reset, language, config, canUndo, canRedo, restore } =
     playground
-  const [tab, switchTab] = useState('json')
+  const [panel, show] = useState<'json' | 'source' | 'cli'>('json')
+  const tab = panel === 'source' ? config.lang : panel
   const editing = tab === 'json'
-  const source = editing ? raw : code
+  const source = editing
+    ? raw
+    : tab === 'cli'
+      ? project.command +
+        " -o controls.svg <<'KEYLINE'\n" +
+        JSON.stringify({ controls: config.bindings, options: playground.view.options }, null, 2) +
+        '\nKEYLINE'
+      : code
   return (
     <div className={'app' + (large ? ' expanded' : '')}>
       <main>
@@ -26,17 +33,29 @@ export default function App() {
               <img src={import.meta.env.BASE_URL + 'mark.svg'} width="31" height="31" alt="" />
               {project.name}
             </a>
-            <div className="tabs">
-              <button aria-pressed={editing} onClick={() => switchTab('json')}>
-                Bindings
-              </button>
-              <button disabled={!!error} aria-pressed={!editing} onClick={() => switchTab('code')}>
-                Code
-              </button>
+            <div className="tabs" role="group" aria-label="Editor view">
+              {Object.entries(tabs).map(([id, name]) => (
+                <button
+                  key={id}
+                  disabled={!!error && id !== 'json'}
+                  aria-pressed={tab === id}
+                  onClick={() => {
+                    if (id === 'json' || id === 'cli') show(id)
+                    else {
+                      language(id)
+                      show('source')
+                    }
+                  }}
+                >
+                  {name}
+                </button>
+              ))}
             </div>
             <CopyButton compact title={editing ? 'Copy JSON' : 'Copy source'} text={source} />
           </div>
-          <Editor key={tab} invalid={!!error} code={source} onEdit={editing ? parse : undefined} />
+          <div className="editor-frame">
+            <Editor key={tab} invalid={!!error} code={source} onEdit={editing ? parse : undefined} />
+          </div>
           <div className="foot">
             {editing ? (
               <>
@@ -77,8 +96,10 @@ export default function App() {
               </>
             ) : (
               <>
-                <Language lang={config.lang} set={language} />
-                <CopyButton text={code} title="Copy code" />
+                <span className="source-name">
+                  {tab === 'cli' ? 'Shell' : tab === 'react' ? 'GameControls.jsx' : 'game-controls.js'}
+                </span>
+                <CopyButton text={source} title="Copy code" />
               </>
             )}
           </div>

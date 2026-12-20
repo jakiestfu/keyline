@@ -19,11 +19,12 @@ try {
     assert(
       await page.evaluate(() => {
         const brand = document.querySelector('.brand').getBoundingClientRect()
-        const actions = document.querySelector('.header-actions').getBoundingClientRect()
+        const actions = document.querySelector('.header-actions button').getBoundingClientRect()
         return (
           brand.top < 16 &&
           brand.right <= actions.left &&
-          document.documentElement.scrollWidth <= innerWidth
+          document.documentElement.scrollWidth <= innerWidth &&
+          document.documentElement.scrollHeight <= innerHeight
         )
       }),
     )
@@ -118,10 +119,13 @@ try {
     assert(await next.isEnabled())
   }
   assert(await next.isDisabled())
+  const bottom = await next.evaluate((el) => el.getBoundingClientRect().bottom)
+  assert(bottom <= 844 && bottom >= 810)
   await pick('prompt')
   await page.locator('.artwork.isolated').waitFor()
-  await pick('detect')
-  await page.locator('.artwork.detected').waitFor()
+  await pick('live')
+  await page.getByText(/Live input/).waitFor()
+  assert.equal(await next.evaluate((el) => el.getBoundingClientRect().bottom), bottom)
   await pick('prompt')
   await next.tap()
   await pick('build')
@@ -135,8 +139,8 @@ try {
   await page.getByRole('button', { name: 'Download ZIP' }).waitFor()
   await page.setViewportSize({ width: 1024, height: 768 })
   await page.getByRole('button', { name: 'Start over' }).tap()
-  await pick('detect')
-  await page.locator('.artwork.detected').waitFor()
+  await pick('live')
+  await page.getByText(/Live input/).waitFor()
   console.log('Touch selection updates the preview and waits for Continue, including after Back.')
 } finally {
   await browser.close()

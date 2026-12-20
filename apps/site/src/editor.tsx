@@ -87,19 +87,19 @@ export function Editor({
   useEffect(() => {
     const viewport = window.visualViewport
     const field = input.current
-    const pane = field?.closest<HTMLElement>('.left-pane')
-    if (!viewport || !field || !pane) return
+    const app = field?.closest<HTMLElement>('.app')
+    if (!viewport || !field || !app) return
     // On iOS the software keyboard shrinks the visual viewport only. Keep the
     // active editor above it without overriding pinch zoom or manual scrolling.
     const reset = () => {
-      pane.style.removeProperty('--editor-viewport')
+      app.style.removeProperty('--editor-viewport')
+      delete app.dataset.typing
     }
     const fit = () => {
-      if (document.activeElement !== field || viewport.scale !== 1 || innerWidth > 900) return
+      if (document.activeElement !== field || viewport.scale !== 1 || innerWidth > 900) return reset()
       if (innerHeight - viewport.height < 100) return reset()
-      const first = !pane.style.getPropertyValue('--editor-viewport')
-      pane.style.setProperty('--editor-viewport', viewport.height + 'px')
-      if (first) window.scrollBy(0, pane.getBoundingClientRect().top - viewport.offsetTop)
+      app.dataset.typing = ''
+      app.style.setProperty('--editor-viewport', viewport.height + 'px')
     }
     viewport.addEventListener('resize', fit)
     field.addEventListener('focus', fit)

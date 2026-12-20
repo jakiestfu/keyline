@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { sep } from 'node:path'
 import project from '../project.json' with { type: 'json' }
+import { homeFeatures, featureLink } from '../apps/site/src/home/features.ts'
+import { derive, initial } from '../apps/site/src/playground.ts'
 import { devices } from '../apps/site/src/home/devices.ts'
 import '../packages/core/dist/meshes.js'
 import { renderSvg } from '../packages/core/dist/index.js'
@@ -47,6 +49,23 @@ for (const [name, { bindings, options }] of Object.entries(devices)) {
   assert(home.includes(svg), name + ' must use the exact Keyline render')
   home = home.replace(svg, '')
 }
+for (const feature of homeFeatures(initial)) {
+  const { config, actions, id } = feature
+  assert(home.includes('href="' + featureLink(feature, config).replaceAll('&', '&amp;') + '"'), id)
+  for (const action of actions ?? [config.action]) {
+    const options = derive({ ...config, action }).options
+    const svg = renderSvg(config.bindings, options)
+    assert.match(svg, /role="img" aria-label="[^"]+"/)
+    assert(home.includes(svg), id + ' must use the exact Keyline render')
+    home = home.replace(svg, '')
+  }
+}
+const footer = home.match(/<footer[^>]*>([\s\S]+?)<\/footer>/)?.[1]
+assert(footer?.includes('href="' + project.repository + '"'))
+for (const path of ['LICENSE', 'CONTRIBUTING.md#authoring-devices', 'packages/core/MODEL-LICENSE.txt']) {
+  assert(footer.includes(project.repository + '/blob/main/' + path))
+  assert(readFileSync(path.split('#')[0]).length)
+}
 const [mark] = home.match(/<img\b[^>]*>/g) ?? []
 assert(mark?.includes(`src="${new URL('mark.svg', project.homepage).pathname}"`))
 assert(mark.includes('alt=""'))
@@ -61,4 +80,6 @@ assert.match(docs, /<h1[^>]*>Documentation<\/h1>/)
 assert.match(home, /href="\.\/docs\/"/)
 assert.match(home, /href="\.\/integrate\/"/)
 assert.match(readFileSync(site + '/integrate/index.html', 'utf8'), /What are you building/)
-console.log('Four static pages with social previews. All hero devices match Keyline output.')
+console.log(
+  'Four static pages with social previews. All hero and feature diagrams match Keyline output.',
+)

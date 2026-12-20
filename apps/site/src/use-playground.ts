@@ -101,7 +101,11 @@ export function usePlayground() {
     raw: draft ?? view.json,
     canUndo: !!state.past.length,
     canRedo: !!state.future.length,
-    language: (lang: string) => change({ lang: lang === 'react' ? 'react' : 'js' }),
+    language: (lang: string) =>
+      setState((prev) => ({
+        ...prev,
+        current: { ...prev.current, lang: lang === 'react' ? 'react' : 'js' },
+      })),
   }
 }
 export type Playground = ReturnType<typeof usePlayground>

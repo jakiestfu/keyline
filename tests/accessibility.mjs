@@ -52,7 +52,7 @@ try {
   assert.equal(await yaw(), '0')
   await right.click()
   assert.equal(await yaw(), '15')
-  await button('Code').click()
+  await button('JS').click()
   assert.match(await page.locator('pre.source').textContent(), /"tester": true/)
   await button('Add to game').click()
   const download = page.waitForEvent('download')

@@ -59,6 +59,7 @@ if (changed) {
     'apps/site/src/preview.tsx',
     'apps/site/src/inspector.tsx',
     'apps/site/src/home/Orbit.astro',
+    'apps/site/src/home/Features.astro',
     'apps/site/src/home/devices.ts',
     'apps/site/src/home/motion.ts',
     'apps/site/src/share.tsx',

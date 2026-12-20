@@ -1,0 +1,103 @@
+---
+import '@keyline/core/meshes'
+import { renderSvg } from '@keyline/core'
+import { derive, initial } from '../playground'
+import { homeFeatures, featureLink } from './features'
+import './features.css'
+---
+{homeFeatures(initial).map((feature) => {
+  const { id, title, description, link, config, devices, modes, actions } = feature
+  return (
+    <section class="feature" data-feature={id} aria-labelledby={id}>
+      <div class="feature-inner">
+        <div class="example">
+          <div class="samples">
+            {(actions ?? [config.action]).map((action) => (
+              <div class="sample" data-action={action}
+                set:html={renderSvg(config.bindings, derive({ ...config, action }).options)} />
+            ))}
+          </div>
+          {devices && (
+            <div class="selectors" hidden>
+              <div class="variants" role="group" aria-label="Device">
+                {Object.entries(devices).map(([label, value]) => (
+                  <button type="button" data-device={value} aria-pressed={config.device === value}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+              {modes && (
+                <div class="variants" role="group" aria-label="View">
+                  {Object.entries(modes).map(([label, value]) => (
+                    <button type="button" data-mode={value} aria-pressed={config.mode === value}>
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+        <div class="feature-copy">
+          <h2 id={id}>{title}</h2>
+          <p>{description}</p>
+          <a href={featureLink(feature, config)}>{link}</a>
+        </div>
+      </div>
+    </section>
+  )
+})}
+<script>
+  import { mount } from '@keyline/core'
+  import { derive, initial, type Config } from '../playground'
+  import { homeFeatures, featureLink } from './features'
+
+  document.addEventListener('astro:page-load', () => {
+    const sections = document.querySelectorAll<HTMLElement>('[data-feature]')
+    if (!sections.length) return
+    const features = homeFeatures(initial)
+    const lifetime = new AbortController()
+    const views = new Set<ReturnType<typeof mount>>()
+    const observer = new IntersectionObserver(async (entries) => {
+      for (const { target, isIntersecting } of entries) {
+        if (!isIntersecting) continue
+        observer.unobserve(target)
+        const feature = features.find((item) => item.id === target.getAttribute('data-feature'))!
+        const { config, devices } = feature
+        if (config.rotatable) await import('@keyline/core/meshes')
+        if (lifetime.signal.aborted) return
+        const samples = Array.from(target.querySelectorAll<HTMLElement>('.sample'), (root) => {
+          const action = root.dataset.action!
+          const view = mount(root, config.bindings, derive({ ...config, action }).options)
+          views.add(view)
+          return { view, action }
+        })
+        if (!devices) continue
+        const selectors = target.querySelector<HTMLElement>('.selectors')!
+        const link = target.querySelector('a')!
+        let selected = config
+        selectors.addEventListener('click', (event) => {
+          const button = (event.target as Element).closest('button')
+          if (!button || button.getAttribute('aria-pressed') === 'true') return
+          selected = button.dataset.device
+            ? { ...selected, device: button.dataset.device }
+            : { ...selected, mode: button.dataset.mode as Config['mode'] }
+          for (const { view, action } of samples) {
+            view.update(selected.bindings, derive({ ...selected, action }).options)
+          }
+          button.parentElement!.querySelectorAll('button').forEach((item) => {
+            item.setAttribute('aria-pressed', String(item === button))
+          })
+          link.href = featureLink(feature, selected)
+        }, { signal: lifetime.signal })
+        selectors.hidden = false
+      }
+    }, { rootMargin: '300px' })
+    sections.forEach((section) => observer.observe(section))
+    document.addEventListener('astro:before-swap', () => {
+      lifetime.abort()
+      observer.disconnect()
+      for (const view of views) view.destroy()
+    }, { once: true })
+  })
+</script>

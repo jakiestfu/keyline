@@ -48,7 +48,6 @@ test('all branches resolve in five steps or fewer and reject unavailable choices
   assert.deepEqual([...recipes].sort(), [
     'ci',
     'cli',
-    'detect',
     'godot',
     'node',
     'react',

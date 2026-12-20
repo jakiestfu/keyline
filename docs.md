@@ -197,7 +197,7 @@ Pass a binding array or a [JSON object with controls and options](./scripts/cli/
 
 ## Game integration
 
-Use the [integration wizard](https://jakiestfu.github.io/keyline/integrate/) for SVG assets, build scripts, interactive controls or controller identification. Choose **Add to game → Integration wizard** from the editor to carry over your bindings and style. The instructions, code and AI prompt follow your answers.
+Use the [integration wizard](https://jakiestfu.github.io/keyline/integrate/) for diagrams, action prompts or interactive controls. Choose **Add to game → Integration wizard** from the editor to carry over your bindings and style. For runtime web previews with browser input, choose **Device → Auto · last input** to follow the player's hardware.
 
 When your game handles input, use `input: 'manual'` and forward events with `press`, `release` and `move`. In React, pass a `viewerRef` created with `useRef(null)` and access its current viewer after mount. Clear held input on blur.
 
@@ -214,7 +214,6 @@ Open [Add to game](https://jakiestfu.github.io/keyline/integrate/), choose a goa
 | Action prompts | One control or group per action, with idle and pressed sprites |
 | Control diagrams | Fixed views with labels, fitted fades and trigger close-ups |
 | Interactive controls | Native button prompts with press and release feedback |
-| Device detection | A controller lookup and an example script, without textures |
 
 The ZIP works without Node in your game. Use the action IDs from your game in the editor, for example `equip`. One artwork pack can cover many devices.
 

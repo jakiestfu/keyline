@@ -1,13 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { platformLayout } from '@keyline/core'
 import { Questionnaire as Q } from '@shadcn/react/questionnaire'
 import { answer, flow, type Answers, type Question } from '@keyline/integrate'
-import { derive, initial, fromLink, type Config } from '../playground'
+import { derive, initial, fromLink } from '../playground'
 import project from '../../../../project.json'
 import { Preview } from './Preview'
 import { Result } from './Result'
-import '@fontsource-variable/inter'
-import '@fontsource-variable/geist-mono'
 import './wizard.css'
 
 function QuestionStep({
@@ -77,7 +76,7 @@ function QuestionStep({
           ))}
         </Q.Choices>
       </Q.Item>
-      <Q.Submit className="primary advance" disabled={!pending} data-ready={!!pending}>
+      <Q.Submit className="primary advance" disabled={!pending}>
         Continue
       </Q.Submit>
     </Q.Root>
@@ -85,17 +84,29 @@ function QuestionStep({
 }
 
 export default function Wizard() {
-  const [config, load] = useState<Config>(initial)
+  const [{ config, fromEditor }, load] = useState({ config: initial, fromEditor: false })
   const [answers, set] = useState<Answers>({})
   const [index, go] = useState(0)
   const [hover, preview] = useState<string>()
   const panel = useRef<HTMLDivElement>(null)
   const navigated = useRef(false)
+  const animation = useRef<ViewTransition | null>(null)
   useEffect(() => {
     const shared = fromLink(location.hash)
-    load(shared ?? { ...initial, device: platformLayout(navigator.platform) })
+    load({
+      config: shared ?? { ...initial, device: platformLayout(navigator.platform) },
+      fromEditor: !!shared,
+    })
   }, [])
-  const setup = useMemo(() => ({ bindings: config.bindings, options: derive(config).options }), [config])
+  const followInput = !fromEditor && (answers.input === 'automatic' || answers.input === 'both')
+  const setup = useMemo(
+    () => ({
+      bindings: config.bindings,
+      options: derive(config).options,
+      device: followInput ? ('auto' as const) : undefined,
+    }),
+    [config, followInput],
+  )
   const steps = flow(answers)
   const question = steps[index]
   const selected = question && answers[question.name as keyof Answers]
@@ -107,10 +118,23 @@ export default function Wizard() {
       : Object.fromEntries(steps.slice(0, index).map((q) => [q.name, answers[q.name as keyof Answers]]))
   const editHref = '../editor/#play=' + encodeURIComponent(JSON.stringify(config))
   function navigate(next: number, value: Answers) {
-    navigated.current = true
-    preview(undefined)
-    set(value)
-    go(next)
+    function update() {
+      navigated.current = true
+      preview(undefined)
+      set(value)
+      go(next)
+    }
+    if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches)
+      return update()
+    const root = document.documentElement
+    root.dataset.quiz = next < index ? 'back' : 'next'
+    const transition = document.startViewTransition(() => flushSync(update))
+    animation.current = transition
+    transition.finished.finally(() => {
+      if (animation.current !== transition) return
+      animation.current = null
+      delete root.dataset.quiz
+    })
   }
   useEffect(() => {
     if (navigated.current) {
