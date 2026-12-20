@@ -1,3 +1,5 @@
+import { visibility } from './geometry/visibility.js'
+import { railDetails } from './geometry/nintendo.js'
 import type { Component } from './models.js'
 import type { Pad } from './pads.js'
 import type { Point } from './projection.js'
@@ -8,36 +10,20 @@ export function details(pad: Pad, parts: Component[]) {
   const shell = parts.filter((part) => !part.id)
   const lines: Point[][] = []
   let upper = false
-  const upperShell = shell.map((part) => ({
-    ...part,
-    points: part.points.map(([x, y, z]) => [x, z, y]),
-  }))
+  function index(edge: boolean) {
+    const scene = visibility()
+    for (const part of shell) {
+      const points = edge ? part.points.map(([x, y, z]): Point => [x, z, y]) : part.points
+      const { faces } = part
+      for (let i = 0; i < faces.length; i += 3)
+        scene.add(points[faces[i]], points[faces[i + 1]], points[faces[i + 2]], part)
+    }
+    return scene.surface
+  }
+  let surface = index(false)
   const at = (x: number, y: number, back: boolean): Point | undefined => {
-    let z = -Infinity
     const sign = back ? 1 : -1
-    for (const { points, faces } of upper ? upperShell : shell)
-      for (let i = 0; i < faces.length; i += 3) {
-        const a = points[faces[i]],
-          b = points[faces[i + 1]],
-          c = points[faces[i + 2]]
-        if (
-          x < Math.min(a[0], b[0], c[0]) ||
-          x > Math.max(a[0], b[0], c[0]) ||
-          y < Math.min(a[1], b[1], c[1]) ||
-          y > Math.max(a[1], b[1], c[1])
-        )
-          continue
-        const bx = b[0] - a[0],
-          by = b[1] - a[1],
-          cx = c[0] - a[0],
-          cy = c[1] - a[1]
-        const d = bx * cy - by * cx
-        if (Math.abs(d) < 1e-7) continue
-        const u = ((x - a[0]) * cy - (y - a[1]) * cx) / d,
-          v = ((y - a[1]) * bx - (x - a[0]) * by) / d
-        if (u >= 0 && v >= 0 && u + v <= 1)
-          z = Math.max(z, sign * (a[2] * (1 - u - v) + b[2] * u + c[2] * v))
-      }
+    const z = surface(x, y, sign)
     if (Number.isFinite(z)) return upper ? [x, sign * (z + 0.48), y] : [x, y, sign * (z + 0.48)]
   }
   type Pair = [number, number]
@@ -72,7 +58,7 @@ export function details(pad: Pad, parts: Component[]) {
     line([...path, path[0]], back)
   }
   const ring = (x: number, y: number, r: number, back = false) => box(x, y, 2 * r, 2 * r, r, back)
-  const xbox = pad === 'xbox' || pad === 'xboxOne' || pad === 'standard'
+  const xbox = pad === 'xbox' || pad === 'xboxOne'
   if (xbox || pad === 'xbox360') {
     box(0, 134, 188, 119, 12, true)
     box(0, 87, 49, 11, 4, true)
@@ -132,7 +118,19 @@ export function details(pad: Pad, parts: Component[]) {
   }
   if (pad.startsWith('dual')) {
     if (pad === 'dualshock') box(0, 78, 197, 110, 14)
-    if (pad === 'dualsense') box(0, 227, 34, 10, 5)
+    if (pad === 'dualsense') {
+      box(0, 227, 34, 10, 5)
+      if (!parts.some((p) => p.name.includes('touch')))
+        line([
+          [-109, 34],
+          [-82, 136],
+          [-75, 143],
+          [75, 143],
+          [82, 136],
+          [109, 34],
+          [-109, 34],
+        ])
+    }
     if (pad !== 'dualshock3') {
       for (let i = -3; i <= 3; i++)
         for (let j = 0; j < (Math.abs(i) < 3 ? 3 : 2); j++) ring(i * 9, 150 + j * 7, 1.55)
@@ -146,10 +144,17 @@ export function details(pad: Pad, parts: Component[]) {
     }
   }
   if (pad === 'sn30') {
-    ring(-176, 116, 82)
-    box(36, 188, 21, 21, 4)
-    box(0, 112, 166, 60, 8, true)
-    for (const s of [-1, 1]) for (const y of [70, 166]) ring(s * 254, y, 5, true)
+    // The faceplate ends at the two raised stick bezels.
+    box(0, 123, 548, 204, 102)
+    ring(177, 207, 14)
+    box(0, 101, 142, 41, 20)
+    box(0, 65, 166, 68, 6, true)
+    for (const s of [-1, 1]) {
+      ring(s * 98, 44, 6, true)
+      ring(s * 266, 158, 6, true)
+      ring(s * 90, 187, 54, true)
+    }
+    ring(0, 192, 6, true)
   }
   if (pad === 'switch') box(43, 127, 23, 23, 4)
   if (pad === 'switch2') {
@@ -189,18 +194,19 @@ export function details(pad: Pad, parts: Component[]) {
       box(0, 292, 676, 224, 10, true)
     }
     for (const s of [-1, 1]) {
-      for (const back of [false, true])
-        line(
-          [
-            [s * (r - 142), 7],
-            [s * (r - 142), 460],
-          ],
-          back,
-        )
-      box(s * (r - 117), 113, 26, 48, 12, true)
+      if (pad === 'switch2Handheld')
+        for (const back of [false, true])
+          line(
+            [
+              [s * (r - 142), 7],
+              [s * (r - 142), 460],
+            ],
+            back,
+          )
+      box(s * (r - 113), 81, 32, 30, 8, true)
       for (const y of [148, 399]) ring(s * (r - 117), y, 4, true)
       if (pad === 'joycon2') {
-        for (const y of [77, 312]) box(s * (r - 155), y + 36, 9, 73, 4)
+        railDetails(s, lines)
         for (let i = 0; i < 4; i++) box(s * (r - 155), 211 + 13 * i, 4, 5, 1)
       }
     }
@@ -227,7 +233,22 @@ export function details(pad: Pad, parts: Component[]) {
       for (const y of [81, 296]) ring(s * 381, y, 4, true)
     }
   }
-  if (pad === 'deck') box(0, 235, 604, 375, 4)
+  if (pad === 'joycon') {
+    box(100, 295, 24, 24, 4)
+    ring(100, 295, 8)
+  }
+  if (pad === 'deck') {
+    box(0, 235, 604, 377, 4)
+    for (const sign of [-1, 1]) {
+      box(sign * 414, 229, 130, 130, 15)
+      for (let i = 0; i < 6; i++)
+        line([
+          [sign * 354, 360 + i * 7],
+          [sign * 422, 360 + i * 7],
+        ])
+    }
+    box(-389, 330, 64, 29, 14)
+  }
   if (!['dualshock', 'xbox360'].includes(pad)) {
     for (const id of ['ls', 'rs']) {
       const part = parts.find((p) => p.id === id)
@@ -239,37 +260,33 @@ export function details(pad: Pad, parts: Component[]) {
       const radius = Math.max(...xs) - x
       // The dust boot seats inside the bezel. Its contact line closes the
       // visible stem at oblique angles and disappears under the cap head-on.
-      if (part.grip && pad !== 'switch2') ring(x, y, radius * 0.78)
-      ring(x, y, radius + (pad === 'deck' ? 18 : pad === 'switch2' ? 11 : 4))
-    }
-  }
-  // The pocket stays fixed to the case as the trigger rotates into it.
-  if (['xbox', 'sn30', 'dualshock3'].includes(pad)) {
-    for (const lever of parts.filter((p) => p.id === 'rt' || p.id === 'lt')) {
-      const xs = lever.points.map((p) => p[0]),
-        ys = lever.points.map((p) => p[1])
-      const l = Math.min(...xs) - 3,
-        r = Math.max(...xs) + 3,
-        b = Math.max(...ys) + 5,
-        t = Math.min(...ys)
-      line(
-        [
-          [l + 9, t],
-          [l, b - 14],
-          [l + 2, b - 4],
-          [l + 11, b],
-          [r - 11, b],
-          [r - 2, b - 4],
-          [r, b - 14],
-          [r - 9, t],
-        ],
-        true,
-      )
+      if (part.grip?.length === 5) ring(x, y, radius * 0.78)
+      ring(x, y, radius + (part.grip?.length === 5 ? 4 : 11))
     }
   }
   if (!['deck', 'joycon', 'joycon2', 'switchLite', 'switchOLED', 'xbox360'].includes(pad)) {
     upper = true
-    const z = pad === 'xbox' ? -18 : pad === 'sn30' ? -8 : 0
+    surface = index(true)
+    const z = pad === 'xbox' ? -18 : pad === 'sn30' ? -13 : 0
+    if (pad === 'sn30') {
+      ring(41, z, 8)
+      ring(-41, z, 2.2)
+      line([
+        [-52, 3],
+        [52, 3],
+      ])
+      for (const side of [-1, 1]) {
+        line([
+          [side * 58, 9],
+          [side * 58, 3],
+          [side * 77, 3],
+        ])
+        line([
+          [side * 260, 3],
+          [side * 298, 3],
+        ])
+      }
+    }
     box(0, z, 37, 14, 6)
     line([
       [-10, z],

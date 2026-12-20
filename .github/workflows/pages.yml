@@ -1,5 +1,7 @@
 name: Playground and CLI
 on:
+  pull_request:
+    branches: [main]
   push:
     branches: [main]
   workflow_dispatch:
@@ -8,12 +10,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   build:
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     runs-on: macos-15
     timeout-minutes: 20
     steps:
@@ -27,14 +29,21 @@ jobs:
       - uses: pnpm/action-setup@v6
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
-      - run: pnpm cli:all
-      - run: node scripts/pages.mjs
-      - run: bash scripts/cli/test-install.sh
+      - run: pnpm exec playwright install --only-shell chromium
+      - run: node scripts/browser-ci.mjs
+      - name: Build and test CLI archives for Pages
+        if: github.ref == 'refs/heads/main'
+        run: |
+          pnpm cli:all
+          node scripts/pages.mjs
+          bash scripts/cli/test-install.sh
       - uses: actions/upload-pages-artifact@v5
+        if: github.ref == 'refs/heads/main'
         with:
           path: apps/site/dist
 
   verify:
+    if: github.ref == 'refs/heads/main'
     needs: build
     strategy:
       fail-fast: false
@@ -60,6 +69,7 @@ jobs:
           bash scripts/cli/test-install.sh
 
   deploy:
+    if: github.ref == 'refs/heads/main'
     needs: verify
     runs-on: ubuntu-latest
     permissions:

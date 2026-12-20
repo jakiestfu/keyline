@@ -1,0 +1,20 @@
+{
+  "kind": "gamepad",
+  "id": "arcade",
+  "name": "Arcade pad",
+  "size": [162, 99],
+  "style": "xbox",
+  "legends": { "south": "1", "east": "2", "west": "3", "north": "4" },
+  "names": { "south": "Button one" },
+  "geometry": {
+    "outline": [
+      [90, 20], [510, 20], [600, 20, 600, 110], [600, 294],
+      [600, 380, 510, 380], [90, 380], [0, 380, 0, 294],
+      [0, 110], [0, 20, 90, 20]
+    ],
+    "dpad": [121, 152],
+    "face": [479, 152],
+    "leftStick": [218, 265],
+    "rightStick": [382, 265]
+  }
+}

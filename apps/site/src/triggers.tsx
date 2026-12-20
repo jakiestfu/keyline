@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { SlidersHorizontal, X } from 'lucide-react'
 import { Button } from './components/ui'
+import { closeup } from './playground'
 import {
   renderSvg,
   triggerPresets,
@@ -26,17 +27,6 @@ type MenuProps = {
   controller: Pad
   settings: TriggerOptions
   change: (settings: TriggerOptions) => void
-}
-
-export function closeup(settings: TriggerOptions): TriggerOptions {
-  // A leftover rear tilt changes the projection even when view is quarter.
-  return {
-    ...settings,
-    ...triggerPresets.quarter,
-    tilt: undefined,
-    display: 'only',
-    zoom: settings.zoom ?? 2.5,
-  }
 }
 
 function Cameras({ controller, settings, change, rotating }: MenuProps) {

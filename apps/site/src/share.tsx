@@ -1,46 +1,36 @@
 import { useState } from 'react'
 import { ArrowUpRight, BookOpen, Download } from 'lucide-react'
-import type { Binding, Options } from '@keyline/core'
+import type { Options, ControlsDescription } from '@keyline/core'
 import { Dialog, Button, Select } from './components/ui'
 import { CopyButton, Highlight } from './editor'
 import project from '../../../project.json'
-export function format(list: readonly Binding[]) {
-  return (
-    '[\n' +
-    list
-      .map(
-        (item) =>
-          '  {\n' +
-          Object.entries(item)
-            .map(
-              ([key, v]) =>
-                '    ' +
-                JSON.stringify(key) +
-                ': ' +
-                JSON.stringify(v).replace(/("(?:[^"\\]|\\.)*")|([:,])/g, (_, str, p) => str ?? p + ' '),
-            )
-            .join(',\n') +
-          '\n  }',
-      )
-      .join(',\n') +
-    '\n]'
+import { shareLink, type Config, type View } from './playground'
+
+function save(blob: Blob, filename: string) {
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(blob)
+  link.download = filename
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+}
+
+// Keep live button states, detected profiles and hardware legends from the current frame.
+export function downloadSvg(frame: SVGSVGElement, device: string, options: Options) {
+  const svg = frame.cloneNode(true) as SVGSVGElement
+  svg.removeAttribute('aria-hidden')
+  const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect')
+  const box = svg.viewBox.baseVal
+  for (const field of ['x', 'y', 'width', 'height'] as const)
+    rect.setAttribute(field, String(box[field]))
+  rect.setAttribute('fill', options.paper!)
+  rect.setAttribute('stroke', 'none')
+  svg.prepend(rect)
+  save(
+    new Blob([new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml' }),
+    project.command + '-' + device + '-' + options.mode + '.svg',
   )
 }
-export function snippet(bindings: readonly Binding[], opts: Options, lang: string) {
-  const data =
-    'const bindings = ' +
-    format(bindings) +
-    '\n\nconst options = ' +
-    JSON.stringify(opts, null, 2) +
-    '\n\n'
-  return lang === 'react'
-    ? '"use client"\nimport { Viewer } from "./react.js"\n\n' +
-        data +
-        'export default function GameControls() {\n  return <Viewer controls={bindings} {...options} />\n}'
-    : 'import { mount } from "./core.js"\n\n' +
-        data +
-        'const view = mount(\n  document.querySelector("#controls"),\n  bindings, options\n)\n\n// On teardown, call view.destroy()'
-}
+
 export function Language({ lang, set }: { lang: string; set: (v: string) => void }) {
   return (
     <Select
@@ -93,18 +83,20 @@ function CliDownloads() {
   )
 }
 export function Share({
-  lang,
+  config,
   set,
-  code,
+  view,
   disabled,
-  bindings,
+  description,
 }: {
-  lang: string
+  config: Config
   set: (v: string) => void
-  code: string
+  view: View
   disabled: boolean
-  bindings: readonly Binding[]
+  description: ControlsDescription
 }) {
+  const { lang, bindings } = config
+  const { options, code, json } = view
   const [status, setStatus] = useState('')
   const js = lang === 'js'
   const instructions =
@@ -112,7 +104,7 @@ export function Share({
     project.name +
     ' into this game. Use the local ' +
     (js ? 'core.js module' : 'core.js and react.js modules') +
-    ' from the downloaded folder. Place them beside the integration, preserving the relative imports. Inspect this project for its existing input map, theme and controls screen first. Use the app’s actual bindings when available, keeping the sample data as a fallback. Match its font and two contrasting colors. Keep the diagram responsive and readable, with a text alternative. Do not register gameplay actions or duplicate the game’s input handler. ' +
+    ' from the downloaded folder. Place them beside the integration, preserving the relative imports. Inspect this project for its existing input map, theme and controls screen first. Use the app’s actual bindings when available, keeping the sample data as a fallback. Match its font and two contrasting colors. Keep the diagram responsive and readable, with a text alternative. Use controls.alt.txt or controls.accessibility.json for the exported profile. On remap or device switch, refresh instructions from describeControls or controls-description. Keep camera controls keyboard accessible. Do not register gameplay actions or duplicate the game’s input handler. ' +
     (js
       ? 'Create a #controls container before mounting and call destroy when removed.'
       : 'Render the component in a client boundary and check hydration.') +
@@ -123,7 +115,7 @@ export function Share({
     try {
       const { strToU8, zipSync } = await import('fflate')
       const files: Record<string, Uint8Array> = {}
-      const meshes = code.includes('"rotatable": true')
+      const meshes = options.device === 'auto' || options.device === 'gamepad'
       for (const file of [
         'core.js',
         ...(js ? [] : ['react.js']),
@@ -133,12 +125,17 @@ export function Share({
         if (!res.ok) throw Error('Module unavailable')
         files[file] = new Uint8Array(await res.arrayBuffer())
       }
-      files['bindings.json'] = strToU8(format(bindings))
+      files['controls.alt.txt'] = strToU8(description.alt + '\n')
+      files['controls.accessibility.json'] = strToU8(JSON.stringify(description, null, 2) + '\n')
+      files['bindings.json'] = strToU8(json)
+      files['controls.json'] = strToU8(JSON.stringify({ controls: bindings, options }, null, 2) + '\n')
       files[js ? 'game-controls.js' : 'GameControls.jsx'] = strToU8(code)
       if (js)
         files['index.html'] = strToU8(
           '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Game controls</title><style>body{display:grid;place-items:center;min-height:100dvh;margin:0;background:' +
-            document.querySelector('.drawing svg')!.getAttribute('fill') +
+            options.paper +
+            ';color:' +
+            options.ink +
             '}#controls{width:min(90vw,720px);text-align:center}</style><div id="controls"></div><script type="module" src="./game-controls.js"></script></html>',
         )
       files['INTEGRATE.md'] = strToU8(
@@ -149,11 +146,7 @@ export function Share({
           ' The bindings in the component are an editable copy of bindings.json.',
       )
       const blob = new Blob([new Uint8Array(zipSync(files, { level: 6 }))], { type: 'application/zip' })
-      const a = document.createElement('a')
-      a.href = URL.createObjectURL(blob)
-      a.download = project.command + '-' + lang + '.zip'
-      a.click()
-      setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+      save(blob, project.command + '-' + lang + '.zip')
       setStatus('')
     } catch {
       setStatus('Retry download')
@@ -186,6 +179,7 @@ export function Share({
         </pre>
         <div className="flex justify-between flex-wrap gap-2">
           <CopyButton title="Copy code" text={code} />
+          <CopyButton title="Copy playground link" text={() => shareLink(config, location.href)} />
           <CopyButton title="Copy agent instructions" text={instructions} />
         </div>
         <CliDownloads />
@@ -219,7 +213,17 @@ export function Guide() {
         <h3>Preview inputs</h3>
         <p>
           Click the canvas to leave the editor, then press keys or click the drawing. Choose Single and
-          pick an action for an inline hint. The Code tab follows your settings.
+          pick an action for an inline hint. The Code tab follows your settings. Use Undo and Redo below
+          the bindings to revisit changes. Choose Add to game to copy a playground link with your
+          bindings and settings. The link includes your JSON. The ZIP also contains controls.json for the
+          CLI.
+        </p>
+        <h3>Accessibility</h3>
+        <p>
+          Open Accessibility to copy alt text, increase contrast, enlarge labels or show the action list.
+          Input tester lets you try each binding and read trigger pressure. The ZIP includes plain text
+          and structured descriptions. Use Tab to leave the editor and Control or Command with ] to
+          indent.
         </p>
         <h3>Switch devices</h3>
         <p>

@@ -1,0 +1,257 @@
+import type { KeyShape } from '../boards.js'
+import type { ControlsDescription } from '../accessibility.js'
+import type { Options, resolveView } from '../model.js'
+import type { orbit } from '../orbit.js'
+import { bounds, extent, leaders, type Bounds, type Callout } from './callouts.js'
+import { closeups, type Closeup } from './shoulders.js'
+
+type View = ReturnType<typeof resolveView>
+type Projection = ReturnType<typeof orbit>
+export type Front = {
+  type: 'front'
+  clip: Bounds
+  fade?: Bounds
+  background: KeyShape[]
+  foreground: KeyShape[]
+}
+export type Layer =
+  | Front
+  | Closeup
+  | { type: 'projection'; art: string }
+  | { type: 'prompt'; key: KeyShape }
+  | { type: 'text'; x: number; y: number; value: string; size: number; bold?: number }
+  | {
+      type: 'leader'
+      line: Callout
+      size: number
+      rail: number
+      start: number
+      end: number
+      bend?: number
+      projected: boolean
+      short?: boolean
+    }
+
+export type Scene = {
+  box: Bounds
+  layers: Layer[]
+  pose?: { yaw: number; pitch: number }
+}
+
+// Track extents as labels and extra views are placed outside the main crop.
+function fitLabel(box: Bounds, x: number, width: number) {
+  box.left = Math.min(box.left, x - width / 2)
+  box.right = Math.max(box.right, x + width / 2)
+}
+function projectedScene(view: View, projection: Projection, scale: number, labels: boolean): Scene {
+  const {
+    device: { groups, pad, width, height },
+    single,
+    selected,
+  } = view
+  const caps = single && !pad
+  const selection = caps ? bounds(selected) : undefined
+  // Reserve the frontal footprint, expanding only for foreshortened corners.
+  const w = selection ? selection.right - selection.left : (projection.width ?? width)
+  const h = selection ? selection.bottom - selection.top : height
+  const margin = caps ? 0 : 9
+  const half = Math.max(
+    w / 2 + margin * 2,
+    -projection.box.x + margin,
+    projection.box.x + projection.box.w + margin,
+  )
+  const vertical = Math.max(
+    h / 2 + (caps ? 0 : 20),
+    -projection.box.y + margin,
+    projection.box.y + projection.box.h + margin,
+  )
+
+  const box = { left: -half, right: half, top: -vertical, bottom: vertical }
+  const layers: Layer[] = [{ type: 'projection', art: projection.art }]
+  if (labels) {
+    const projected = groups.map((g) => ({
+      ...g,
+      keys: g.keys.flatMap((k) => projection.visible.get(k.id) ?? []),
+    }))
+    const size = scale * Math.max(15, Math.min(24, w / 39))
+    for (const line of leaders(projected, 0, size, [...projection.visible.values()])) {
+      const sign = line.top ? -1 : 1
+      const rail = sign * (vertical + size * 1.5)
+      const end = rail - sign * size * 0.9
+      layers.push({
+        type: 'leader',
+        line,
+        size,
+        rail,
+        start: line.y,
+        end,
+        projected: true,
+        short: caps,
+        bend: line.y + sign * 12,
+      })
+      fitLabel(box, line.end, line.width)
+    }
+    box.top -= size * 2.5
+    box.bottom += size * 2.5
+  }
+  return { box, layers, pose: { yaw: projection.yaw, pitch: projection.pitch } }
+}
+
+function promptScene(view: View, scale: number, labels: boolean): Scene {
+  const {
+    device: { pad, groups },
+    detailIds,
+  } = view
+  const g = groups[0]
+  const layers: Layer[] = []
+  const box = { left: 0, top: 0, right: 0, bottom: 52 }
+  const spatial = g.join === ' ' && g.keys.length > 1 && !g.missing.length
+  if (spatial) {
+    const b = bounds(g.keys)
+    for (const k of g.keys)
+      layers.push({ type: 'prompt', key: { ...k, x: k.x - b.left, y: k.y - b.top } })
+    box.right = b.right - b.left
+    box.bottom = b.bottom - b.top
+  } else {
+    const inline = (value: string, size: number, width: number, bold?: number) => {
+      layers.push({ type: 'text', value, x: box.right + width / 2, y: 26, size, bold })
+      box.right += width
+    }
+    for (const [i, k] of g.parts.entries()) {
+      if (i) inline(g.join, 15, 34)
+      if (typeof k === 'string') {
+        inline(k, 16, extent(k, 16) + 10)
+      } else if (pad && !detailIds.size && ['lt', 'lb', 'rt', 'rb'].includes(k.id)) {
+        inline(k.legend, 18, 36, 600)
+      } else {
+        const w = k.kind ? k.w : Math.min(120, k.w)
+        const y = (52 - k.h) / 2
+        layers.push({ type: 'prompt', key: { ...k, w, x: box.right, y } })
+        box.top = Math.min(box.top, y)
+        box.bottom = Math.max(box.bottom, (52 + k.h) / 2)
+        box.right += w
+      }
+    }
+  }
+  if (labels) {
+    const size = 18 * scale
+    const length = extent(g.label, size)
+    layers.push({
+      type: 'text',
+      value: g.label,
+      x: box.right + 10 + length / 2,
+      y: (box.bottom + box.top) / 2,
+      size,
+    })
+    box.right += length + 18
+  }
+  return { box, layers }
+}
+
+function frontScene(view: View, options: Options, scale: number, labels: boolean): Scene {
+  const {
+    device: { groups, height, width, keys, pad },
+    selected,
+    detailIds,
+    mode,
+  } = view
+  const bound = new Set(selected)
+  const front = selected.filter((k) => k.kind !== 'trigger' && !detailIds.has(k.id))
+  const fit = mode === 'fitted' && front.length > 0
+  const margin = pad ? 97 : 65
+  const full = { left: 0, top: 0, right: width, bottom: height }
+  const b = fit ? bounds(front) : full
+  // Fade around the full selection even if it touches a device edge.
+  const crop = {
+    left: b.left - margin,
+    right: b.right + margin,
+    top: b.top - margin,
+    bottom: b.bottom + margin,
+  }
+  const clip = fit
+    ? {
+        left: Math.max(0, crop.left),
+        right: Math.min(width, crop.right),
+        top: Math.max(0, crop.top),
+        bottom: Math.min(height, crop.bottom),
+      }
+    : full
+  const { left, right, top, bottom } = clip
+  const fade = fit && !options.highContrast && options.fade !== false ? crop : undefined
+  const background: KeyShape[] = [],
+    foreground: KeyShape[] = []
+  for (const k of keys) {
+    if (k.x > right || k.y > bottom || k.x + k.w < left || k.y + k.h < top || k.kind === 'trigger')
+      continue
+    if (bound.has(k) && (!pad || (k.id !== 'lb' && k.id !== 'rb'))) foreground.push(k)
+    else background.push(k)
+  }
+  const layers: Layer[] = [{ type: 'front', clip, fade, background, foreground }]
+  const box = { ...clip }
+  if (labels) {
+    const size = scale * Math.max(14, Math.min(25, (right - left) / 39))
+    const mainGroups = groups.filter(
+      (g) => !g.keys.some((k) => detailIds.has(k.id) || k.kind === 'trigger'),
+    )
+    const center = fit ? (b.top + b.bottom) / 2 : height / 2
+    for (const line of leaders(mainGroups, center, size, keys)) {
+      const sign = line.top ? -1 : 1
+      const rail = line.top ? top - size * 2 : bottom + size * 2
+      const start = line.y + sign * (pad ? 0 : -2.5)
+      const end = rail - sign * size * 0.88
+      const bend =
+        line.lane === line.x ? undefined : start + sign * Math.min(16, Math.abs(end - start) / 2)
+      layers.push({ type: 'leader', line, size, rail, start, end, bend, projected: false })
+      fitLabel(box, line.end, line.width)
+      box.top = Math.min(box.top, rail - size * 0.8)
+      box.bottom = Math.max(box.bottom, rail + size * 0.8)
+    }
+  }
+  return { box, layers }
+}
+
+export function compose(
+  view: View,
+  description: ControlsDescription,
+  options: Options,
+  projection?: Projection,
+): Scene {
+  const {
+    device: { groups },
+    single,
+    isolated,
+    shoulders,
+  } = view
+  const labels = options.labels !== false
+  const scale = Math.max(1, Math.min(2, Number(options.labelScale) || 1))
+  let scene: Scene
+  if (projection) scene = projectedScene(view, projection, scale, labels)
+  else if (isolated) scene = { box: { left: 0, top: 0, right: 0, bottom: 0 }, layers: [] }
+  else if (single && groups.length) scene = promptScene(view, scale, labels)
+  else scene = frontScene(view, options, scale, labels)
+  const { box, layers } = scene
+  if (shoulders.length) layers.push(...closeups(view, box, scale, labels))
+  const notes = description.actions
+    .filter((a) => a.inputs.some((i) => !i.available))
+    .map(
+      (a) =>
+        a.label +
+        ' · ' +
+        a.inputs
+          .filter((i) => !i.available)
+          .map((i) => i.name)
+          .join(', ') +
+        ' · ' +
+        description.unavailable,
+    )
+  if (!groups.length && !isolated) notes.push(description.summary)
+
+  for (const value of notes) {
+    const size = 16 * scale
+    const x = (box.right + box.left) / 2
+    layers.push({ type: 'text', value, x, y: box.bottom + 18 * scale, size })
+    fitLabel(box, x, extent(value, size))
+    box.bottom += 36 * scale
+  }
+  return scene
+}

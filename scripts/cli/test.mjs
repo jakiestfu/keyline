@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 const pages = process.argv[3] === '--pages'
 if (!pages) await import('../../packages/core/dist/meshes.js')
-const { renderSvg } = pages
+const { describeControls, renderSvg } = pages
   ? await import('../../apps/site/dist/downloads/core-3d.js')
   : await import('../../packages/core/dist/index.js')
 
@@ -46,6 +46,21 @@ try {
   writeFileSync(inputPath, '\uFEFF' + example)
   assert.equal(invoke([inputPath, '-o', outputPath]), '')
   const expected = renderSvg(controls, options)
+  const description = describeControls(controls, options)
+  assert.deepEqual(JSON.parse(invoke(['--describe'], example)), description)
+  assert.equal(invoke(['--alt'], example), description.alt + '\n')
+  invoke(['--accessibility', inputPath, '-o', outputPath])
+  assert.deepEqual(
+    JSON.parse(readFileSync(outputPath.slice(0, -4) + '.accessibility.json')),
+    description,
+  )
+  assert.equal(readFileSync(outputPath.slice(0, -4) + '.alt.txt', 'utf8'), description.alt + '\n')
+  writeFileSync(join(dir, 'input.accessibility.json'), example)
+  invoke(['--accessibility', './input.accessibility.json', '-o', 'input.svg'], '', false)
+  invoke(['--describe', './input.accessibility.json', '-o', 'input.accessibility.json'], '', false)
+  assert.equal(readFileSync(join(dir, 'input.accessibility.json'), 'utf8'), example)
+  invoke(['--accessibility'], example, false)
+  invoke(['--accessibility', '--alt', '-o', outputPath], example, false)
   assert.match(expected, /<radialGradient/)
   assert.doesNotMatch(expected, /data-yaw/)
   const posed = { ...options, controller: 'switch', rotation: { yaw: 32, pitch: 22 } }

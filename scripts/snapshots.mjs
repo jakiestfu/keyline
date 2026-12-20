@@ -3,7 +3,7 @@ import '../packages/core/dist/meshes.js'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
-import { boards, pads, renderSvg } from '../packages/core/dist/index.js'
+import { boards, pads, renderSvg, describeControls } from '../packages/core/dist/index.js'
 import { snapshotCases } from './snapshot-cases.mjs'
 const base = new URL('../snapshots/', import.meta.url)
 const baseline = new URL('../tests/snapshots.json', import.meta.url)
@@ -19,6 +19,11 @@ for (const device of ['keyboard', 'gamepad']) {
     html.push('<section id="' + device + '-' + id + '"><h2>' + name + '</h2><div>')
     for (const { file, title, theme, controls, colors, options } of snapshotCases(device, id)) {
       const svg = renderSvg(controls, options)
+      const description = describeControls(controls, options)
+      const json = JSON.stringify(description, null, 2) + '\n'
+      const sidecar = file.replace(/\.svg$/, '.accessibility.json')
+      writeFileSync(new URL(sidecar, base), json)
+      files[sidecar] = createHash('sha256').update(json).digest('hex')
       if (!svg.startsWith('<svg ') || /NaN|undefined|Infinity/.test(svg))
         throw new Error('Invalid output ' + file)
       files[file] = createHash('sha256').update(svg).digest('hex')
@@ -33,9 +38,7 @@ for (const device of ['keyboard', 'gamepad']) {
           '"><img loading="lazy" src="' +
           file +
           '" alt="' +
-          name +
-          ' ' +
-          title +
+          description.alt.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;') +
           '">' +
           title +
           ' · ' +
@@ -52,8 +55,8 @@ writeFileSync(new URL('manifest.json', base), json)
 const title =
   project.name.replaceAll('&', '&amp;').replaceAll('<', '&lt;') +
   ' · ' +
-  Object.keys(files).length +
-  ' snapshots'
+  Object.keys(files).length / 2 +
+  ' diagrams with descriptions'
 const nav = html
   .filter((s) => s.startsWith('<section'))
   .map((s) => s.replace('<section id="', '<a href="#').replace('<h2>', '').replace('</h2><div>', '</a>'))
@@ -72,7 +75,7 @@ writeFileSync(
 )
 console.log(
   Object.keys(files).length +
-    ' SVGs in ' +
+    ' SVG and description files in ' +
     Math.round(performance.now() - start) +
     ' ms · ' +
     fileURLToPath(new URL('index.html', base)),
@@ -86,5 +89,5 @@ if (process.argv.includes('--check')) {
   if (changes.length) {
     console.error('Review changed SVGs before updating snapshots', changes)
     process.exitCode = 1
-  } else console.log('All SVGs match the baseline.')
+  } else console.log('All SVGs and descriptions match the baseline.')
 }

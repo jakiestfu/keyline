@@ -1,6 +1,7 @@
 import type { Binding, Board, Options, Pad, Rotation } from '@keyline/core'
 
 const theme = {
+  accessibility: { decorative: true },
   ink: '#121212',
   paper: '#faf9f5',
   labels: false,

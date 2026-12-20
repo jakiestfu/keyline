@@ -1,33 +1,60 @@
 # Controller geometry
 
-The optional mesh entry point registers a compact model pack in the current instance of the core. Import it in both server and browser entries for identical output. The playground imports it on the first use of **Rotate in 3D**. Ordinary diagrams keep the original illustration pipeline, including the faded shoulder close-ups. The mesh renderer uses one complete model for every orientation, including the front. Keyboard cases and keycaps are procedural.
+The optional mesh entry point registers a compact model pack in the current instance of the core. Import it in both server and browser entries for identical output. The playground imports it when selecting a gamepad or automatic input. The editor ZIP and CLI include the same geometry for gamepads. The close-up and orbit cameras share one triangle renderer. The static front diagram uses a simplified outline and analytic control shapes. Keyboard cases and keycaps are procedural.
 
 ## Sources and limits
 
 | Profile | Source | Motion |
 | --- | --- | --- |
-| Xbox One, Xbox 360 | Larf | 25° |
+| Xbox One | Larf | Estimated 17° with the neutral position fitted to the bumper |
+| Xbox 360 | Larf | 25° |
 | DualSense | Larf | 30° |
 | DualShock 4 | Larf | 33° |
 | Switch Pro, Joy-Con pair | Larf | 15° |
-| Xbox Series | Wesk front plate, rear shell and trigger scan, Xbox One controls | Xbox One pivot and 25° sweep fitted to the cap |
+| Xbox Series | Wesk front plate, rear shell and trigger scan, Xbox One controls | Estimated 17° around a fitted pivot |
 | DualShock 3 | Wesk shell scans, repositioned DualShock 4 controls | DualShock 4 reference |
-| SN30 Pro | Wesk shell scans, repositioned Switch Pro controls | Switch Pro reference |
+| SN30 Pro | Wesk shell scans, fitted face controls and dedicated stacked shoulder switches | Estimated 0.96 mm linear stroke |
 | Steam Deck | wallmasterr | Estimated 18° |
 | Switch Lite, Switch OLED | Fahim Jaowad and rtql8d respectively | Estimated 8° |
 | Switch 2 Pro | Dedicated shell and controls based on [Nintendo's dimensions](https://www.nintendo.com/ph/hardware/switch2/accessories/controller.html) and [control diagrams](https://en-americas-support.nintendo.com/app/answers/detail/a_id/68527/) | Illustrated digital ZL and ZR press |
 | Switch 2, Joy-Con 2 pair | Shared Joy-Con 2 shells and control positions using [Nintendo's system and controller dimensions](https://www.nintendo.com/ph/hardware/switch2/specs/index.html) | Illustrated digital ZL and ZR press |
-| Generic | Xbox One with generic legends | Xbox One reference |
+| Generic | Procedural shell, no physical reference | Illustrated 15° sweep |
 
 [Larf's 3D Controller Overlay](https://github.com/larfingshnew/3d-controller-overlay/tree/77dde7b5ceea9493af4d7ac300ba5cd0a402187d) provides individual OBJ components and animation settings under MIT. The pivot and maximum rotation in each info.txt are authoring parameters. [Wesk's scan directory](https://bitbuilt.net/wesk/3D%20Scans/) supplies the STL files under [the Unlicense](https://bitbuilt.net/forums/threads/wesks-3d-scans-license.5444/). The section extractor aligns the shells, samples forty stations per half at 32 directions each and smooths the outer envelope. The Series trigger has 18 sections of 20 points each. The scan omits the installed pivot and end stops.
 
 Handheld sources are [Steam Deck console by wallmasterr](https://sketchfab.com/3d-models/steam-deck-console-46e0c05675a7442dbe73f261436e6819), [Nintendo Switch Lite by Fahim Jaowad](https://sketchfab.com/3d-models/nintendo-switch-lite-89cffc7fc0824ab9b0c746e085e6a567) and [Nintendo Switch (OLED model) by rtql8d](https://sketchfab.com/3d-models/nintendo-switch-oled-model-9b8721e10a4f4a689fc4f72cdcee4b01), all [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The conversion separates controls, removes textures and internals, simplifies meshes and fits pivots. The two Switch handhelds use convex outer envelopes for their main case components. Keep [the notices](packages/core/MODEL-LICENSE.txt) when redistributing the mesh pack. Preserve SVG attribution metadata or credit the corresponding source separately when publishing converted images.
 
+The [SN30 Pro dimensions](https://www.8bitdo.com/sn30-pro-g-classic-or-sn30-pro-sn/) are 144 × 63.5 × 33 mm. The [17 mm thumbstick diameter](https://support.8bitdo.com/faq/sn30-pro.html) sets the front scale. The [top-edge reference](https://dragonbox.de/de-gb/funk-controller/8bitdo-sn30-pro-bluetooth-gamepad) and [back views](https://retronorthgames.com/products/8bitdo-sn30-pro) inform the relative thickness of the housing, bumper, and rear switch. The switches span about 32 mm. L2 and R2 use a short stroke along the top edge's inward normal. The switch width and travel are visual estimates.
+
 The Switch 2 models are generated directly from the same cross sections and trigger geometry used in their close-ups. The Joy-Con 2 width includes its magnetic connector. The illustrated pair includes a gap. The Switch 2 Pro rear grip buttons are surface markings. These profiles use published dimensions and visual references. Their local contours and travel are estimates.
 
 Joy-Con and Joy-Con 2 sticks use a shared illustrated profile fitted to each socket, including on Switch OLED and Switch 2 handheld. The crown and stem render separately so the cap can invert on press. Shoulder lettering uses the orthographic camera to project the baseline and the upright direction of the type onto an estimated local plane. The plane turns with the hinge on analog levers. The text anchor fits the visible portion of the cap, so the markings can shift slightly as a button moves behind the shell.
 
-The model axes are aligned and scaled to the nominal envelope in padSize. Small seams, ports, screw positions, socket rims and some controls are illustrated. The renderer uses a projected triangle depth test for occlusion and smooths the resulting polylines. Button fills use the convex outline of visible samples, which can bridge small concavities at shallow angles. These are diagram assets, unsuitable for manufacturing or checking clearance. Physical trigger distance, switch force and haptic stops cannot be inferred from the normalized input value.
+Both detailed and lightweight hardware profiles are checked against the width, height and thickness in their device definitions within 1 mm per axis. This measures the overall envelope. It cannot certify the local shape. Small seams, ports, screw positions, socket rims and some controls are illustrated. The renderer uses a projected triangle depth test for occlusion and smooths the resulting polylines. Each trigger fill follows closed contours where the cap is closer than the case. Other control fills approximate the convex outline of visible samples, which can bridge small concavities at shallow angles. These are diagram assets, unsuitable for manufacturing or checking clearance. Physical trigger distance, switch force and haptic stops cannot be inferred from the normalized input value.
+
+## Model verification
+
+Run `pnpm geometry` and `pnpm geometry --procedural` for the two contact sheets. The left-to-right comparison keeps the quarter camera fixed during a full press. The HTML pages in `artifacts/geometry/` link directly to the generated SVGs. For live rotation, choose the same profile in the editor.
+
+These are the bounds of the assembled detailed meshes at rest, rounded to 0.1 mm. The reference column uses the [device dimensions and sources in the README](README.md#geometry-and-references). The Joy-Con measurements exclude the space between the two halves. Overall scale is calibrated from those dimensions, so agreement checks the assembly and scaling code. Separate tests check pressure behavior, visibility, and legend placement.
+
+| Controller | Reference W × H × D, mm | Assembled W × H × D, mm |
+| --- | --- | --- |
+| Xbox Series | 153 × 102 × 61 | 153 × 102 × 61 |
+| Xbox One | 152.9 × 101.9 × 61 | 152.9 × 101.9 × 61 |
+| Xbox 360 | 154 × 105 × 61.3 | 154 × 105 × 61.3 |
+| DualSense | 160 × 106 × 66 | 160 × 106 × 66 |
+| DualShock 4 | 161 × 100 × 57 | 161 × 100 × 57 |
+| DualShock 3 | 157 × 94 × 62 | 157 × 94 × 62 |
+| Switch Pro | 152 × 106 × 60 | 152 × 106 × 60 |
+| Switch 2 Pro | 148 × 105 × 60.2 | 147.5 × 104.7 × 60.9 |
+| Switch 2 handheld | 272 × 116 × 30.7 | 271.5 × 115.8 × 30.5 |
+| Joy-Con 2 | 41.4 × 116 × 30.7 | 41.1 × 115.8 × 30.5 |
+| Joy-Con | 35.9 × 102 × 28.4 | 35.9 × 101.7 × 28.4 |
+| Switch Lite | 208 × 91.1 × 28.4 | 208 × 91.1 × 28.4 |
+| Switch OLED | 242 × 102 × 28.4 | 242 × 102 × 28.4 |
+| Steam Deck | 298 × 117 × 49 | 298 × 117 × 49 |
+| SN30 Pro Bluetooth | 144 × 63.5 × 33 | 144 × 63.5 × 33 |
 
 ## Rebuild the optional pack
 

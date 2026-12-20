@@ -1,147 +1,35 @@
+import { visibleContours } from './geometry/occlusion.js'
 import { shoulderLegend, triggerSlope } from './legend.js'
 import { fmt, smooth, xy, type Point, type Project } from './projection.js'
 import type { Component } from './models.js'
-import { pressure } from './shoulders.js'
-import type { Options } from './model.js'
+import { esc } from './renderers/xml.js'
+import type { Paint } from './renderers/input.js'
+import { projectPart } from './geometry/trigger.js'
 import type { KeyShape } from './boards.js'
 
-type Segment = [Point, Point]
-type Face = {
-  owner: Component
-  a: Point
-  b: Point
-  c: Point
-  det: number
-  left: number
-  top: number
-  right: number
-  bottom: number
-  max: number
-  stamp: number
-}
-const det = (a: Point, b: Point, c: Point) =>
-  (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
-const bin = (v: number) => Math.floor(v / 24)
-// Projected depth is linear across an orthographic triangle. Intersect the
-// edge with three barycentric half-planes and a fourth, the depth plane.
-// Returned spans are vector coordinates, independent of output resolution.
-function scene() {
-  const bins = new Map<number, Face[]>()
-  let stamp = 0
-  function add(a: Point, b: Point, c: Point, owner: Component) {
-    const area = det(a, b, c)
-    if (Math.abs(area) < 1e-6) return area
-    const face: Face = {
-      owner,
-      a,
-      b,
-      c,
-      det: area,
-      stamp: 0,
-      left: Math.min(a[0], b[0], c[0]),
-      right: Math.max(a[0], b[0], c[0]),
-      top: Math.min(a[1], b[1], c[1]),
-      bottom: Math.max(a[1], b[1], c[1]),
-      max: Math.max(a[2], b[2], c[2]),
-    }
-    for (let y = bin(face.top); y <= bin(face.bottom); y++)
-      for (let x = bin(face.left); x <= bin(face.right); x++) {
-        const k = y * 1024 + x
-        const list = bins.get(k)
-        if (list) list.push(face)
-        else bins.set(k, [face])
-      }
-    return area
-  }
-  function visible(p: Point, q: Point, result: Segment[], skip?: Component) {
-    const left = Math.min(p[0], q[0]),
-      right = Math.max(p[0], q[0]),
-      top = Math.min(p[1], q[1]),
-      bottom = Math.max(p[1], q[1]),
-      min = Math.min(p[2], q[2])
-    stamp++
-    let spans = [0, 1]
-    for (let y = bin(top); y <= bin(bottom); y++)
-      for (let x = bin(left); x <= bin(right); x++) {
-        const bucket = bins.get(y * 1024 + x)
-        if (!bucket) continue
-        for (const f of bucket) {
-          if (
-            skip === f.owner ||
-            f.stamp === stamp ||
-            f.max < min ||
-            f.left > right ||
-            f.right < left ||
-            f.top > bottom ||
-            f.bottom < top
-          )
-            continue
-          f.stamp = stamp
-          const { a, b, c, det: d } = f
-          const u = det(b, c, p) / d,
-            U = det(b, c, q) / d
-          if (u < 0 && U < 0) continue
-          const v = det(c, a, p) / d,
-            V = det(c, a, q) / d
-          if (v < 0 && V < 0) continue
-          const w = 1 - u - v,
-            W = 1 - U - V
-          if (w < 0 && W < 0) continue
-          const z = u * a[2] + v * b[2] + w * c[2] - p[2] - 0.045,
-            Z = U * a[2] + V * b[2] + W * c[2] - q[2] - 0.045
-          if (z < 0 && Z < 0) continue
-          const lo = Math.max(
-            0,
-            u < 0 ? u / (u - U) : 0,
-            v < 0 ? v / (v - V) : 0,
-            w < 0 ? w / (w - W) : 0,
-            z < 0 ? z / (z - Z) : 0,
-          )
-          const hi = Math.min(
-            1,
-            U < 0 ? u / (u - U) : 1,
-            V < 0 ? v / (v - V) : 1,
-            W < 0 ? w / (w - W) : 1,
-            Z < 0 ? z / (z - Z) : 1,
-          )
-          if (hi <= lo + 1e-7) continue
-          for (let i = spans.length - 2; i >= 0; i -= 2) {
-            const l = spans[i],
-              r = spans[i + 1]
-            if (l >= hi || r <= lo) continue
-            if (l < lo && r > hi) spans.splice(i, 2, l, lo, hi, r)
-            else if (l < lo) spans[i + 1] = lo
-            else if (r > hi) spans[i] = hi
-            else spans.splice(i, 2)
-          }
-          if (!spans.length) return
-        }
-      }
-    const at = (t: number): Point =>
-      t === 0
-        ? p
-        : t === 1
-          ? q
-          : [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t]
-    for (let j = 0; j < spans.length; j += 2)
-      if ((spans[j + 1] - spans[j]) * Math.max(right - left, bottom - top) > 0.07)
-        result.push([at(spans[j]), at(spans[j + 1])])
-  }
-  return { add, visible }
-}
+import { visibility, type Segment } from './geometry/visibility.js'
+import { hull, plane } from './geometry/plane.js'
 function join(lines: Segment[]) {
   const byPoint = new Map<number, Segment[]>()
   const hash = ([x, y]: Point) => Math.round(x * 8) * 100000 + Math.round(y * 8)
-  for (const l of lines)
+  // Coincident outer edges are common where two pieces meet at an axial
+  // view. A reverse duplicate would close a zero-area loop and truncate the rim.
+  const unique: Segment[] = []
+  for (const l of lines) {
+    const a = hash(l[0]),
+      b = hash(l[1])
+    if (a === b || byPoint.get(a)?.some((s) => hash(s[0]) === b || hash(s[1]) === b)) continue
+    unique.push(l)
     for (const p of l) {
       const k = hash(p),
         bucket = byPoint.get(k)
       if (bucket) bucket.push(l)
       else byPoint.set(k, [l])
     }
+  }
   const used = new Set<Segment>()
   let path = ''
-  for (const seg of lines) {
+  for (const seg of unique) {
     if (used.has(seg)) continue
     used.add(seg)
     const chain = [...seg]
@@ -156,73 +44,51 @@ function join(lines: Segment[]) {
       chain.reverse()
     }
     const loop = chain.length > 3 && hash(chain[0]) === hash(chain.at(-1)!)
-    if (chain.length === 2 && Math.hypot(chain[0][0] - chain[1][0], chain[0][1] - chain[1][1]) < 1.8)
-      continue
+    // Suppress sub-stroke specks from tangencies, including short closed loops.
+    if (loop && !chain.some((p) => Math.hypot(p[0] - chain[0][0], p[1] - chain[0][1]) >= 1.25)) continue
     if (chain.length === 2) path += 'M' + xy(chain[0]) + 'L' + xy(chain[1])
     else path += smooth(loop ? chain.slice(0, -1) : chain, loop)
   }
   return path
 }
-function hull(pts: Point[]) {
-  const list = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1])
-  const half = () => {
-    const s: Point[] = []
-    for (const p of list) {
-      // Projected points on one edge can differ by a few ulps across JS
-      // engines. Treat near-zero turns as collinear before curve smoothing.
-      while (s.length > 1 && det(s.at(-2)!, s.at(-1)!, p) <= 1e-9) s.pop()
-      s.push(p)
-    }
-    s.pop()
-    return s
-  }
-  const a = half()
-  list.reverse()
-  return a.concat(half())
+export function triggerArt(project: Project, contours: Point[][], name: string, t: number) {
+  if (!contours.length) return ''
+  const path = contours.map((c) => smooth(c, true)).join('')
+  const top = project([0, -1, 0])[2],
+    back = project([0, 0, 1])[2]
+  const slope = triggerSlope(top > back * 1.25, t)
+  const label = shoulderLegend(project, contours[0], name, 16, slope)
+  return `<path d="${path}" fill-rule="evenodd"/>` + label
 }
-const pathOf = (polygon: Point[]) => `<path d="${smooth(polygon, true)}"/>`
 export function drawModel(
   { parts, lines: details }: { parts: Component[]; lines: Point[][] },
   project: Project,
-  options: Options,
+  direction: Project,
   keys: KeyShape[],
   bound: Set<KeyShape>,
   facing: number,
   top: number,
+  paint: Pick<Paint, 'travel' | 'projected'>,
 ) {
-  const depth = scene()
+  const depth = visibility()
   const extent: Point[] = []
   const projected = parts.map((part) => {
-    const { faces, id, pivot } = part
-    const travel =
-      id === 'lt' || id === 'rt' ? pressure(id, options.triggers, options.pressed?.includes(id)) : 0
-    const t = part.sweep * travel
-    const push = part.name === 'digital' ? 6 * travel : 0
-    const c = Math.cos(t),
-      s = Math.sin(t)
-    const points = part.points.map(([x, y, z]) =>
-      project(
-        t
-          ? [
-              x,
-              pivot[1] + (y - pivot[1]) * c + (z - pivot[2]) * s,
-              pivot[2] - (y - pivot[1]) * s + (z - pivot[2]) * c,
-            ]
-          : [x, y, z - push],
-      ),
-    )
+    const { faces, id } = part
+    const { points, t } = projectPart(part, project, id === 'lt' || id === 'rt' ? paint.travel(id) : 0)
     extent.push(...points)
     const winding = []
     for (let i = 0; i < faces.length; i += 3)
       winding.push(depth.add(points[faces[i]], points[faces[i + 1]], points[faces[i + 2]], part))
     return { part, points, winding, t }
   })
+  // Retain edge-on faces at axial views. A zero-area neighbor can carry the entire rim.
   const grips = new Map<string, string>()
   const strokes = new Map<string, Segment[]>()
   for (const { part, points, winding } of projected) {
     const { id, edges } = part
     const lines = strokes.get(id) ?? []
     strokes.set(id, lines)
+    if (id === 'lt' || id === 'rt') continue
     // The handheld cases are convex envelopes. An edge-on face has no
     // projected area, so take the projected hull even at exact axial views.
     if (['console', 'leftside', 'rightside', 'envelope'].includes(part.name)) {
@@ -265,7 +131,8 @@ export function drawModel(
   let art = ''
   const controls = []
   for (const [id, lines] of strokes) {
-    if (!lines.length) continue
+    const trigger = id === 'lt' || id === 'rt'
+    if (!trigger && !lines.length) continue
     const k = keys.find((k) => k.id === id)
     const d = k ? '' : join(lines)
     const outline = `<path d="${d}" fill="none"/>`
@@ -273,9 +140,13 @@ export function drawModel(
       if (d) art += outline
       continue
     }
-    const pts = lines.flat(),
-      polygon = hull(pts)
-    if (polygon.length < 3) continue
+    const target = trigger ? projected.find((q) => q.part.id === id) : undefined
+    // Hidden spans must stay empty even when a grip splits a trigger into
+    // multiple visible regions. A convex cover would paint over the housing.
+    const contours = target ? visibleContours(target, projected) : undefined
+    const pts = contours ? contours.flat() : lines.flat()
+    const polygon = contours ? contours[0] : hull(pts)
+    if (!polygon || polygon.length < 3) continue
     const x = pts.map((v) => v[0]),
       y = pts.map((v) => v[1]),
       left = Math.min(...x),
@@ -284,40 +155,28 @@ export function drawModel(
       hi = Math.max(...y)
     const width = right - left,
       height = hi - lo
+    if (width < 4 || height < 4) continue
     visible.set(id, { ...k, x: left, y: lo, w: width, h: height })
-    if (width < 4 || height < 4) {
-      visible.delete(id)
-      continue
-    }
     const active = bound.has(k)
-    const shoulder = ['rt', 'lt', 'rb', 'lb'].includes(id)
-    const size = Math.min(16, width * 0.48, height * 0.52)
-    const show = shoulder ? top > 0.48 || (-facing > 0.6 && id.endsWith('t')) : facing > 0.37
-    const legend =
-      shoulder && show
-        ? shoulderLegend(
-            project,
-            polygon,
-            k.legend,
-            16,
-            id.endsWith('t')
-              ? triggerSlope(top > -facing * 1.25, projected.find((q) => q.part.id === id)!.t)
-              : Math.PI / 2,
-          )
-        : !shoulder && show && size > 8 && k.legend
-          ? `<text x="${fmt((left + right) / 2)}" y="${fmt((lo + hi) / 2)}" dy=".34em" font-size="${fmt(size)}" font-weight="550" stroke="none" fill="currentColor">${k.legend}</text>`
-          : ''
-    const groove = grips.get(id)
-    const fill = pathOf(polygon)
-    let rim = groove ? `<path d="${groove}" stroke-width="1.45" stroke="currentColor" fill="none"/>` : ''
-    if (groove === undefined && (id === 'ls' || id === 'rs')) {
-      const ring = projected.find((q) => q.part.id === id && q.part.name.endsWith('_ring'))
-      if (ring && facing > 0.1) {
-        const edge = hull(ring.points)
-        rim = `<path d="${smooth(edge, true)}" stroke-width="1.1" stroke="currentColor" fill="none"/>`
-      }
+    let shape: string
+    if (contours && target) shape = triggerArt(direction, contours, k.legend, target.t)
+    else {
+      const size = Math.min(16, k.w * 0.48, k.h * 0.54, width * 0.72, height * 0.72)
+      const legend =
+        id === 'rb' || id === 'lb'
+          ? top > 0.48
+            ? shoulderLegend(direction, polygon, k.legend, 16, Math.PI / 2)
+            : ''
+          : facing > 0.37 && size > 8 && k.legend
+            ? `<text transform="${plane(direction, [(left + right) / 2, (lo + hi) / 2, 0])}" dy=".34em" font-size="${fmt(size)}" font-weight="550" stroke="none" fill="currentColor">${esc(k.legend)}</text>`
+            : ''
+      const groove = grips.get(id)
+      const rim = groove
+        ? `<path d="${groove}" stroke-width="1.45" stroke="currentColor" fill="none"/>`
+        : ''
+      shape = `<path d="${smooth(polygon, true)}"/>` + rim + legend
     }
-    const control = `<g data-input="${id}" data-kind="mesh" data-opacity="1" opacity="1"${active ? ' data-bound=""' : ''} stroke-width="${active ? 2 : 1.35}">${fill}${rim}${legend}</g>`
+    const control = paint.projected(id, active, 'mesh', active ? 2 : 1.35, shape)
     controls.push({ depth: Math.max(...pts.map((p) => p[2])), control })
   }
   return {
@@ -326,6 +185,7 @@ export function drawModel(
       .map((l) => l.control)
       .join('')}</g>`,
     visible,
+    projected,
     extent,
   }
 }

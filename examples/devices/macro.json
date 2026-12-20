@@ -1,0 +1,12 @@
+{
+  "kind": "keyboard",
+  "id": "macro",
+  "name": "Macro pad",
+  "rows": [
+    ["KeyQ", "KeyW", "KeyE"],
+    ["KeyA", "KeyS", "KeyD"],
+    [["Space", 2], "Enter"]
+  ],
+  "legends": { "Enter": "↵" },
+  "names": { "Enter": "Confirm" }
+}

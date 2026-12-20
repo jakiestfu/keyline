@@ -7,7 +7,7 @@ export function CopyButton({
   compact = false,
   disabled = false,
 }: {
-  text: string
+  text: string | (() => string)
   title: string
   compact?: boolean
   disabled?: boolean
@@ -15,7 +15,7 @@ export function CopyButton({
   const [state, set] = useState('')
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(text)
+      await navigator.clipboard.writeText(typeof text === 'function' ? text() : text)
       set('Copied')
     } catch {
       set('Copy blocked')
@@ -72,7 +72,15 @@ export function Highlight({ code }: { code: string }) {
     </>
   )
 }
-export function Editor({ code, onEdit }: { code: string; onEdit?: (s: string) => void }) {
+export function Editor({
+  code,
+  onEdit,
+  invalid,
+}: {
+  code: string
+  invalid?: boolean
+  onEdit?: (s: string) => void
+}) {
   const pre = useRef<HTMLPreElement>(null),
     gutter = useRef<HTMLDivElement>(null)
   return (
@@ -84,6 +92,7 @@ export function Editor({ code, onEdit }: { code: string; onEdit?: (s: string) =>
       </div>
       <pre
         ref={pre}
+        tabIndex={onEdit ? undefined : 0}
         aria-hidden={!!onEdit}
         className={onEdit ? 'readout' : 'source'}
         onScroll={(e) => {
@@ -95,6 +104,8 @@ export function Editor({ code, onEdit }: { code: string; onEdit?: (s: string) =>
       {onEdit && (
         <textarea
           aria-label="Bindings JSON"
+          aria-invalid={invalid || undefined}
+          aria-describedby={invalid ? 'bindings-error' : undefined}
           value={code}
           wrap="off"
           spellCheck={false}
@@ -109,7 +120,7 @@ export function Editor({ code, onEdit }: { code: string; onEdit?: (s: string) =>
           }}
           onKeyDown={(e) => {
             const t = e.currentTarget
-            if (e.key === 'Tab' && !e.shiftKey) {
+            if (e.key === ']' && (e.metaKey || e.ctrlKey)) {
               e.preventDefault()
               document.execCommand('insertText', false, '  ')
             }

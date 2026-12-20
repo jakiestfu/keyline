@@ -1,3 +1,4 @@
+import { esc } from './renderers/xml.js'
 import { fmt, rad, type Project, type Point } from './projection.js'
 
 // Intersect a vertical line in label space with a projected contour.
@@ -40,8 +41,6 @@ export function shoulderLegend(
   name: string,
   size: number,
   slope: number,
-  rim?: Point[],
-  bumper?: Point[],
 ) {
   const [x0, y0] = project([0, 0, 0]),
     [x1, y1] = project([1, 0, 0]),
@@ -54,19 +53,11 @@ export function shoulderLegend(
   if (det < 0.2 || !outline.length || !name) return ''
   const align = ([x, y]: Point): Point => [(d * x - c * y) / det, (a * y - b * x) / det, 0]
   const face = outline.map(align)
-  const lipEdge = rim ? rim.map(align) : face
-  const barEdge = bumper?.map(align)
-  const xs = face.map((p) => p[0]),
-    edge = lipEdge.map((p) => p[0])
-  const left = Math.max(Math.min(...xs), Math.min(...edge))
-  const right = Math.min(Math.max(...xs), Math.max(...edge))
+  const xs = face.map((p) => p[0])
+  const left = Math.min(...xs),
+    right = Math.max(...xs)
   let mid = (left + right) / 2
-  const room = (x: number) => {
-    const [top, bottom] = span(face, x)
-    if (!rim) return [top, bottom]
-    const [lo, hi] = span(lipEdge, x)
-    return [Math.max(top, lo, barEdge ? span(barEdge, x)[1] : -Infinity), Math.min(bottom, hi)]
-  }
+  const room = (x: number) => span(face, x)
   // Weight the center toward the broad part of the visible face.
   let area = 0,
     moment = 0
@@ -97,7 +88,7 @@ export function shoulderLegend(
           [-0.47, 0, 0.47].every((v) => {
             const a = x + font * u,
               b = y + font * v
-            return inside(face, a, b) && inside(lipEdge, a, b)
+            return inside(face, a, b)
           }),
         )
       )
@@ -107,7 +98,7 @@ export function shoulderLegend(
     }
     if (anchor) {
       const matrix = [a, b, c, d].map((n) => +n.toFixed(5)).concat(fmt(anchor[0]), fmt(anchor[1]))
-      return `<text dy=".34em" font-size="${fmt(font)}" font-weight="610" transform="matrix(${matrix.join(' ')})" fill="currentColor" stroke="none">${name}</text>`
+      return `<text dy=".34em" font-size="${fmt(font)}" font-weight="610" transform="matrix(${matrix.join(' ')})" fill="currentColor" stroke="none">${esc(name)}</text>`
     }
   }
   return ''

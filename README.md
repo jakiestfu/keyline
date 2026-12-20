@@ -9,12 +9,75 @@ echo '[{"key":"e","label":"Equip"}]' | keyline > equip.svg
 
 The Bash installer supports macOS, Linux and Windows with Git Bash. It verifies the archive, tests the new executable, then installs it into `~/.local/bin`. Override the directory with `KEYLINE_INSTALL_DIR`. Add the chosen directory to your PATH. Direct downloads are under **Add to game → Command line**.
 
+## Accessibility
+
+Use **Accessibility** in the editor to copy the generated image alternative, show the action list, try controls, announce input changes or enlarge labels. The same options are available in [vanilla and Node](packages/core/README.md#accessibility) and [React](packages/react/README.md#accessibility). The game integration ZIP includes the current device’s plain text and structured descriptions.
+
+```js
+import { describeControls } from '@keyline/core'
+
+const controls = [
+  { label: 'Move', gamepad: { stick: 'left' } },
+  { label: 'Sprint', gamepad: { button: 'ls' } },
+]
+const result = describeControls(controls, { device: 'gamepad', controller: 'dualsense' })
+result.alt // DualSense. Move — Tilt left stick. Sprint — Press left stick (L3)
+```
+
+```sh
+keyline controls.json --accessibility -o controls.svg
+keyline controls.json --alt
+keyline controls.json --describe
+```
+
+The first command writes `controls.svg`, `controls.alt.txt` and `controls.accessibility.json`. It replaces existing output files. The other commands print the text or JSON alone. Set the host image’s alt property when loading an SVG as an external file. Use action records for navigable lists in game engines.
+
+Rotatable viewers include camera buttons. Focus one and use arrows to turn or Home to reset. In the JSON editor, Tab moves forward and Control or Command with ] indents.
+
 ## Development
 
 Run `pnpm install` and `pnpm dev` with Node 24 and the pinned pnpm version. Astro builds two static routes, `/` and `/editor/`. The homepage uses `@keyline/core` to render every device. Its layout and animation live in `apps/site/src/home`. React hydrates the editor only.
 
 The editor has an editable binding list, a generated source tab, device and view selectors, and a two-color preview. Choose **Add to game** for a standalone vanilla example or a React component with the exact options and bindings shown. The ZIP also includes instructions for an integration agent. All editing and exporting happens locally.
 
+Undo and redo keep the last 50 edits. Use **Add to game → Copy playground link** to share a configuration. The URL fragment includes your bindings and settings, so anyone with the link can read them. The downloaded ZIP includes a CLI-ready `controls.json`.
+
+## Identify a controller
+
+In the editor, open **Inspect controllers** in the preview toolbar and press a button on a gamepad. The inspector shows the name and ID reported by the browser, the matching diagram and the evidence for that choice. **Use Auto** follows input. Choosing a specific diagram pins the profile. Only **Copy details** copies the device report. Hardware IDs stay out of generated snippets, ZIPs and share links.
+
+```js
+import { Keyline } from '@keyline/core/detection'
+
+const current = Keyline.detect()
+const stop = Keyline.on('devicechange', (pad, { devices, status }) => {
+  console.log(pad?.name, pad?.profile, pad?.confidence, devices.length, status)
+})
+
+// Call stop() when the screen closes.
+```
+
+The [detection API](packages/core/README.md#controller-identification) also accepts a raw identifier in Node, supports custom hardware IDs and works without a diagram. A controller may report a generic driver name or emulate another model. Browser access alone cannot confirm the Bluetooth nickname, transport or physical unit.
+
+## Authoring devices
+
+[Core API and examples](packages/core/README.md) cover custom devices, input tracking, accessibility and individual package imports. To try an authored device, edit one of the [example definitions](examples/devices) and run a local preview.
+
+```sh
+pnpm device examples/devices/macro.json
+pnpm device examples/devices/arcade.json
+pnpm device dualsense
+```
+
+The preview writes SVGs and the complete input description to `artifacts/devices/<id>/`. Check the fitted crop, front, single input, rotation and trigger travel before using the definition. This command uses the same public device registration and rendering functions as an application.
+
+### How the engine fits together
+
+- `devices/` holds the catalog and per-device data. Keyboard rows supply both key codes and placement. Controller layouts consume the same button legends as the descriptions.
+- `bindings/` validates a binding list, maps it to physical inputs and selects the actions in view. `accessibility.ts` builds descriptions from these records without loading projection, mesh or SVG modules.
+- `model.ts` resolves the same bindings against geometry. `layout/` places the crop, labels and closeups. `renderers/` writes the SVG. Optional meshes are loaded explicitly.
+- `runtime/` merges readings and handles browser events. `browser.ts` coordinates the mounted viewer. The React adapter delegates to core.
+- The playground derives the preview, source and downloads from one configuration. Draft text and live device state stay local.
 
 ## Drag rotation and trigger travel
 
@@ -39,7 +102,7 @@ view.getTravel('rt') // 0.37
 view.press('rt', 0) // release
 ```
 
-Drag to orbit. Double-click to return to the preset. Use `rotation: { yaw: 32, pitch: 25 }` for a static pose with `renderSvg` or an initial offset with `rotatable`. Camera offsets are in degrees. The mounted view exposes `rotate(pose)`, `getRotation()` and a bubbling `controls-rotate` event on drag completion or reset. Fitted crops, controller prompts, inset zoom and fade apply outside rotation mode. The optional mesh import enables detailed controllers for rotation. Without it the smaller procedural models are used. Load the same entry on both sides of server rendering. Keep MODEL-LICENSE.txt with redistributed models.
+Drag to orbit. Double-click to return to the preset. Use `rotation: { yaw: 32, pitch: 25 }` for a static pose with `renderSvg` or an initial offset with `rotatable`. Camera offsets are in degrees. The mounted view exposes `rotate(pose)`, `getRotation()` and a bubbling `controls-rotate` event on drag completion or reset. Fitted crops, controller prompts, inset zoom and fade apply outside rotation mode. The optional mesh import enables detailed controllers for shoulder close-ups and rotation. Both use the smaller procedural models when the pack is absent. Load the same entry on both sides of server rendering. Keep MODEL-LICENSE.txt with redistributed models.
 
 For a detached Joy-Con, choose **Joy-Con 2 pair → Rotate in 3D → Left** or **Right** in the editor. The `joyCon` option works with `joycon` and `joycon2`. Each half has its own pivot and shows only its own bindings. Omit the option for the pair.
 
@@ -55,7 +118,7 @@ mount(key, [{ label: 'Forward', code: 'KeyW' }], {
 })
 ```
 
-For standard gamepads the renderer reads [GamepadButton.value](https://developer.mozilla.org/en-US/docs/Web/API/GamepadButton/value) at positions 6 and 7. Each visible trigger exposes `data-travel`. A bubbling `controls-travel` event reports the side (`lt` or `rt`), normalized travel from 0 to 1 and whether live input is active. The value drives the illustrated hinge. The browser does not report physical distance or degrees. Digital triggers can report only released or pressed.
+For standard gamepads the renderer reads [GamepadButton.value](https://developer.mozilla.org/en-US/docs/Web/API/GamepadButton/value) at positions 6 and 7. Each visible trigger exposes `data-travel`. A bubbling `controls-travel` event reports the side (`lt` or `rt`), normalized travel from 0 to 1 and whether live input is active. The value drives the illustrated hinge or short switch stroke. The browser does not report physical distance or degrees. Digital triggers can report only released or pressed.
 
 With `device: 'gamepad'` and `interactive: true`, a keyboard binding paired with a trigger drives it to full travel on keydown. Keyup restores any remaining analog input, then the configured resting value. Clicking the rendered trigger works the same way. Auto mode follows the last device instead. In the playground, select DualSense, enable **Rotate in 3D**, choose **Triggers → Isometric**, then hold left Shift. The travel sliders follow live input without changing the saved example.
 
@@ -153,9 +216,11 @@ The same `triggers` options work with `mount` and the React viewer. Front drawin
 
 ### Geometry and references
 
-The illustrated views share one procedural model per profile. The optional rotation mode can use more detailed triangle meshes. Their aspect ratios use `padSize` in millimeters. Joy-Con dimensions describe one half, with a presentation gap between them. The generic profile has no physical counterpart. Screen size depends on the host container.
+Each profile has a lightweight model. Importing `@keyline/core/meshes` registers [more detailed models](MESHES.md) for the same renderer. The playground loads the pack for controllers and automatic device selection. The CLI includes it. Use the same import in server and browser entries for consistent hydration. `padSize` gives width and height in millimeters. A Joy-Con size describes one half. The generic profile has no physical counterpart.
 
-The original contour curves define cross sections for the shell. An orthographic camera projects the same solid geometry into SVG for the front, flat and angled views. The front camera renders circular caps analytically and adds flat vector details for legends, bezels and seams. Each lever moves behind a fixed SVG clip path projected from the shoulder opening. The bumper covers the hinge. The renderer fits the legend to the visible portion of the lever and omits it when the surface is too narrow. A radial opacity mask fades the body around the selected lever. Geometry runs entirely in JavaScript without a canvas or WebGL. The renderer caches up to 32 camera views. Interactive pressure updates replace the moving part inside each visible view.
+The static front view uses the shell silhouette with analytic caps and vector details. Shoulder close-ups and drag rotation project the same 3D model through an orthographic camera. For a trigger, the renderer intersects projected triangles with the surrounding housing, follows the exposed edges and fills only the visible regions. It fits the text to the visible cap in the direction of the hinge. A radial mask controls the fade. The renderer caches up to 32 camera views, so changes in trigger pressure can reuse the stationary housing in a close-up. All geometry runs in JavaScript without a canvas or WebGL.
+
+Run `pnpm geometry` for an offline gallery at `artifacts/geometry/detailed/index.html` of front, top, quarter, fully pressed and rear views. Each cell links to its standalone SVG. Run `pnpm geometry --procedural` to inspect the lightweight models alongside it.
 
 The projection is mathematical. Shell curvature, seam locations and trigger travel are illustrated estimates. The drawings are unsuitable for manufacturing or physical fit checks. Dimensions and styling references include the following sources.
 
@@ -203,9 +268,10 @@ npm releases are separate. After authenticating with an account that can publish
 
 ## Verification
 
-- `pnpm check` builds all packages, runs Node and React SSR tests, and checks the SVG baseline.
-- `pnpm snapshots` compiles the libraries and runs the Node generator. Open `snapshots/index.html` or inspect the individual SVGs under `snapshots/keyboard` and `snapshots/gamepad`. Once compiled, `node scripts/snapshots.mjs` runs without pnpm, a DOM, a browser or a network connection.
-- `pnpm snapshots:check` compares SHA-256 digests against `tests/snapshots.json`. Inspect changes in the gallery, then run `pnpm snapshots:update` to accept them. This checks markup determinism. Font rasterization is outside this check.
+- `pnpm check` builds all packages, runs Node and React SSR tests, compares SVG and description snapshots, and enforces the bundle and render time limits in `scripts/bench.mjs`.
+- `pnpm snapshots` compiles the libraries and runs the Node generator. Open `snapshots/index.html` or inspect the individual SVGs and accessibility JSON under `snapshots/keyboard` and `snapshots/gamepad`. Once compiled, `node scripts/snapshots.mjs` runs without pnpm, a DOM, a browser or a network connection.
+- `pnpm snapshots:check` compares SHA-256 digests against `tests/snapshots.json`. Inspect changes in the gallery, then run `pnpm snapshots:update` to accept them. This checks SVG and semantic output determinism. Font rasterization is outside this check.
+- `pnpm browser:ci` starts the built site under its Pages path, runs the browser suites and stops the server. Run it after `pnpm check` with Playwright Chromium installed. CI runs both steps on pull requests into main and pushes to main.
 - `pnpm browser` tests the local site on port 5173 while the dev server is running. Install Playwright Chromium first if needed. Set URL to test another local address.
 - `pnpm bench` measures median Node rendering times over seven batches after warmup and prints gzipped module sizes.
 

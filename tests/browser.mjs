@@ -1,4 +1,5 @@
 import { chromium } from 'playwright'
+import { strFromU8, unzipSync } from 'fflate'
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 const browser = await chromium.launch()
@@ -75,6 +76,90 @@ try {
   }
   const key = (name) => svg.locator('[data-input="' + name + '"]')
   const pressed = async (id) => key(id).first().getAttribute('data-pressed')
+  const inspect = button('Inspect controllers')
+  await inspect.click()
+  const inspector = page.getByRole('dialog', { name: 'Connected controllers' })
+  await inspector.getByText('No controller detected').waitFor()
+  await page.evaluate(() => {
+    window.pads = [
+      null,
+      {
+        connected: true,
+        index: 1,
+        id: 'Xbox Pro (STANDARD GAMEPAD Vendor: 045e Product: 0b13)',
+        mapping: 'standard',
+        axes: [0, 0],
+        buttons: [{ value: 0 }],
+      },
+    ]
+  })
+  await inspector.getByText('Xbox Pro', { exact: true }).waitFor()
+  await inspector.getByText(/High confidence/).waitFor()
+  const details = button('Details')
+  const hardware = inspector.getByText('045e / 0b13')
+  assert.equal(await details.getAttribute('aria-expanded'), 'false')
+  assert.equal(await hardware.isVisible(), false)
+  await screen('inspector')
+  await inspector.screenshot({ path: '/tmp/input-device-inspector.png' })
+  await details.focus()
+  await page.keyboard.press('Enter')
+  assert.equal(await details.getAttribute('aria-expanded'), 'true')
+  await inspector.getByText('Vendor and product IDs').waitFor()
+  await hardware.waitFor()
+  await details.click()
+  assert.equal(await hardware.isVisible(), false)
+  await button('Copy details').click()
+  const report = JSON.parse(await page.evaluate(() => navigator.clipboard.readText()))
+  assert.equal(report.profile, 'xbox')
+  assert.equal(report.name, 'Xbox Pro')
+  assert.equal(report.connection, 'unknown')
+  await page.evaluate(() => {
+    window.pads[0] = {
+      connected: true,
+      index: 0,
+      id: 'Other <b>controller</b>',
+      mapping: '',
+      buttons: [],
+      axes: [],
+    }
+  })
+  await inspector.getByRole('heading', { name: 'Other <b>controller</b>', exact: true }).waitFor()
+  await inspector.getByText(/Live input needs/).waitFor()
+  assert.equal(await inspector.locator('b').count(), 0)
+  await page.setViewportSize({ width: 320, height: 720 })
+  await screen('inspector-mobile')
+  assert(await inspector.evaluate((el) => el.scrollWidth <= el.clientWidth))
+  await page.evaluate(() => {
+    window.pads[0] = null
+  })
+  await inspector.getByText('Live input needs', { exact: false }).waitFor({ state: 'hidden' })
+  const use = button('Use Xbox Series')
+  const sameRow = await inspector.locator('.inspector-actions').evaluate((el) => {
+    const tops = Array.from(el.querySelectorAll('button'), (b) => b.getBoundingClientRect().top)
+    return Math.max(...tops) - Math.min(...tops) < 2
+  })
+  assert(sameRow)
+  await use.click()
+  await inspector.waitFor({ state: 'hidden' })
+  await page.getByLabel('Device', { exact: true }).getByText('Xbox Series').waitFor()
+  await page.setViewportSize({ width: 1400, height: 900 })
+  await button('Code').click()
+  await button('Copy code').click()
+  const generated = await page.evaluate(() => navigator.clipboard.readText())
+  assert(
+    generated.includes('"controller": "xbox"') &&
+      !generated.includes('Xbox Pro') &&
+      !generated.includes('0b13'),
+  )
+  await button('Bindings').click()
+  await inspect.click()
+  await page.evaluate(() => {
+    window.pads = []
+  })
+  await inspector.getByText('No controller detected').waitFor()
+  await page.keyboard.press('Escape')
+  await inspector.waitFor({ state: 'hidden' })
+  assert(await inspect.evaluate((el) => el === document.activeElement))
   await choose('MacBook')
   await page.mouse.click(620, 450)
   const checkFitted = async () => {
@@ -218,31 +303,29 @@ try {
   await button('Reset triggers').click()
   await button('Close trigger settings').click()
   const trigger = svg.locator('[data-input="rt"][data-kind="lever"]')
-  const recess = trigger.locator('..')
-  const opening = await recess.getAttribute('clip-path')
-  assert.match(opening, /^url\(#pad-.*-rt\)$/)
-  const hidden = await trigger.evaluate((group) => {
-    const edge = group.parentNode.querySelector('use').href.baseVal
-    const shape = group.querySelector('path')
-    const rim = document.getElementById(edge.slice(1))
-    const { x, y, width, height } = shape.getBBox()
-    let visible = 0,
-      covered = 0
-    for (let i = x; i < x + width; i += 3)
-      for (let j = y; j < y + height; j += 3) {
-        const p = new DOMPoint(i, j)
-        if (!shape.isPointInFill(p)) continue
-        if (rim.isPointInFill(p)) visible++
-        else covered++
-      }
-    return { visible, covered }
-  })
-  assert(hidden.covered > 0 && hidden.visible > hidden.covered)
+  const cap = trigger.locator('path').first()
+  const housing = svg.locator('[data-shoulder="rt"] g[stroke-width="1.45"] path').first()
+  const viewport = () => svg.locator('[data-shoulder="rt"] svg').getAttribute('viewBox')
+  const before = await cap.getAttribute('d')
+  const fixed = await housing.getAttribute('d')
+  const crop = await viewport()
+  assert.equal(await cap.getAttribute('fill-rule'), 'evenodd')
+  assert(
+    await cap.evaluate((path) => {
+      const { x, y, width, height } = path.getBBox()
+      let visible = 0
+      for (let i = x; i < x + width; i += 3)
+        for (let j = y; j < y + height; j += 3) if (path.isPointInFill(new DOMPoint(i, j))) visible++
+      return visible > 40
+    }),
+  )
   await trigger.hover()
   await page.mouse.down()
   assert.equal(await key('rt').count(), 1)
   assert.equal(await svg.locator('[data-input="rt"][data-pressed]').count(), 1)
-  assert.equal(await recess.getAttribute('clip-path'), opening)
+  assert.notEqual(await cap.getAttribute('d'), before)
+  assert.equal(await viewport(), crop)
+  assert.equal(await housing.getAttribute('d'), fixed)
   await page.mouse.up()
   assert.equal(await pressed('rt'), null)
   await page.setViewportSize({ width: 320, height: 790 })
@@ -416,6 +499,30 @@ try {
     await screen(width === 390 ? 'mobile' : String(width))
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
   }
+  const identity = await page.evaluate(async () => {
+    const { mount, Keyline } = await import('../downloads/core.js')
+    const pad = {
+      connected: true,
+      index: 0,
+      id: 'Xbox Pro (STANDARD GAMEPAD Vendor: 057e Product: 2069)',
+      mapping: 'standard',
+      axes: [],
+      buttons: [{ value: 0 }],
+    }
+    window.pads = [pad]
+    const api = mount(document.createElement('div'), [{ label: 'Jump', gamepad: { button: 'south' } }], {
+      device: 'gamepad',
+    })
+    const profile = api.getGamepad()?.profile
+    const auto = api.getDescription().profile
+    const live = Keyline.detect()?.profile
+    window.pads = []
+    await new Promise(requestAnimationFrame)
+    const unplugged = api.getGamepad()
+    api.destroy()
+    return { profile, auto, live, unplugged }
+  })
+  assert.deepEqual(identity, { profile: 'switch2', auto: 'switch2', live: 'switch2', unplugged: null })
   const travel = await page.evaluate(async () => {
     const { mount } = await import('../downloads/core-3d.js')
     const el = document.createElement('div')
@@ -553,10 +660,54 @@ try {
     document.body.appendChild(gallery)
   })
   await screen('catalog')
+  await testSharedPlayground(page, home, button)
   assert.deepEqual(errors, [])
   console.log(
-    'Passed keyboard, pointer, editor, toggles, simulated gamepad, copy, downloads and viewport checks.',
+    'Passed keyboard, pointer, editor, simulated gamepad, history, shared link, download and viewport checks.',
   )
 } finally {
   await browser.close()
+}
+
+async function testSharedPlayground(page, home, button) {
+  const editor = new URL('editor/', home)
+  const copy = async (name) => {
+    await button(name).click()
+    return page.evaluate(() => navigator.clipboard.readText())
+  }
+  await page.goto(new URL('?controller=switch2&view=shoulders', editor).href)
+  await page.locator('astro-island:not([ssr])').waitFor({ state: 'attached' })
+  await button('Right').click()
+  await button('Left').click()
+  await button('Undo').click()
+  assert.equal(await button('Right').getAttribute('aria-pressed'), 'true')
+  await button('Redo').click()
+  assert.equal(await button('Left').getAttribute('aria-pressed'), 'true')
+
+  await button('Fitted').click()
+  await button('Rotate in 3D').click()
+  await button('Rotate right').click()
+  await button('Accessibility').click()
+  await page.getByRole('switch', { name: 'High contrast' }).click()
+  await button('Close').click()
+  await button('Add to game').click()
+  const link = await copy('Copy playground link')
+  assert(link.startsWith(editor.href + '#play='))
+  const code = await copy('Copy code')
+  const download = page.waitForEvent('download')
+  await button('Download ZIP').click()
+  const files = unzipSync(readFileSync(await (await download).path()))
+  const { controls, options } = JSON.parse(strFromU8(files['controls.json']))
+  assert.deepEqual(controls, JSON.parse(strFromU8(files['bindings.json'])))
+  assert.equal(options.controller, 'switch2')
+  assert.equal(options.rotation.yaw, 15)
+  assert.equal(options.highContrast, true)
+  assert.equal(strFromU8(files['game-controls.js']), code)
+
+  // Load from a fresh document to ensure no editor state survives the round trip.
+  await page.goto('about:blank')
+  await page.goto(link)
+  await button('Rotate right').waitFor()
+  await button('Code').click()
+  assert.equal(await copy('Copy code'), code)
 }

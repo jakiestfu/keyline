@@ -1,17 +1,29 @@
-import { renderSvg, Controls } from '../packages/core/dist/index.js'
+import { Controls, describeControls, renderSvg } from '../packages/core/dist/index.js'
 import { build } from 'esbuild'
 import { gzipSync } from 'node:zlib'
+import { readFileSync } from 'node:fs'
+
 const items = new Controls([
   { label: 'Move', codes: ['KeyW', 'KeyA', 'KeyS', 'KeyD'], gamepad: { stick: 'left' } },
   { label: 'Equip', key: 'e', gamepad: { button: 'south' } },
 ])
-for (const opts of [
-  { mode: 'single', action: '1' },
-  { mode: 'fitted' },
-  { mode: 'full' },
-  { mode: 'full', device: 'gamepad' },
+const checking = process.argv.includes('--check')
+function report(label, value, limit, unit) {
+  console.log(label, value, unit, '(budget', limit + ')')
+  if (checking && value > limit) {
+    console.error(label, 'over budget')
+    process.exitCode = 1
+  }
+}
+
+// A median and generous headroom keep shared CI workers useful for catching major regressions.
+for (const [label, run, limit] of [
+  ['keyboard single', () => renderSvg(items, { mode: 'single', action: '1' }), 0.1],
+  ['keyboard fitted', () => renderSvg(items), 0.4],
+  ['keyboard full', () => renderSvg(items, { mode: 'full' }), 0.9],
+  ['gamepad full', () => renderSvg(items, { mode: 'full', device: 'gamepad' }), 0.3],
+  ['text only', () => describeControls(items), 0.1],
 ]) {
-  const run = () => renderSvg(items, opts)
   for (let i = 0; i < 100; i++) run()
   const samples = []
   for (let round = 0; round < 7; round++) {
@@ -19,21 +31,41 @@ for (const opts of [
     for (let i = 0; i < 300; i++) run()
     samples.push((performance.now() - start) / 300)
   }
-  console.log(
-    opts.device || 'keyboard',
-    opts.mode,
-    samples.sort((a, b) => a - b)[3].toFixed(3),
-    'ms/render',
-  )
+  report(label, Number(samples.sort((a, b) => a - b)[3].toFixed(4)), limit, 'ms/call')
 }
-for (const entry of ['core', 'react']) {
-  const { outputFiles } = await build({
-    entryPoints: ['packages/' + entry + '/dist/index.js'],
+
+const { exports: entry } = JSON.parse(readFileSync('packages/core/package.json'))
+for (const [name, limit] of Object.entries({
+  '.': 44000,
+  './svg': 36500,
+  './accessibility': 7600,
+  './bindings': 6100,
+  './input': 1200,
+  './detection': 3800,
+  './devices/dualsense': 500,
+  react: 1000,
+})) {
+  const file = name === 'react' ? 'packages/react/dist/index.js' : 'packages/core/' + entry[name].import
+  const { outputFiles, metafile } = await build({
+    entryPoints: [file],
     bundle: true,
     minify: true,
     write: false,
     format: 'esm',
     packages: 'external',
+    metafile: true,
   })
-  console.log(entry, gzipSync(outputFiles[0].contents).length, 'bytes gzipped')
+  report(name === '.' ? 'core' : name, gzipSync(outputFiles[0].contents).length, limit, 'bytes gzip')
+  if (!checking || name === 'react') continue
+  for (const path of Object.keys(metafile.inputs)) {
+    const module = path.split('/dist/').pop()
+    if (
+      module === 'meshes.js' ||
+      (name !== './svg' &&
+        name !== '.' &&
+        !(name === './detection' && (module === 'detection.js' || module === 'runtime/gamepad.js')) &&
+        !/^(?:bindings\/|devices\/|entries\/|runtime\/input\.js|accessibility\.js)/.test(module))
+    )
+      throw new Error(name + ' unexpectedly imported ' + module)
+  }
 }

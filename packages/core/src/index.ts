@@ -4,3 +4,19 @@ export { pads, padSize, buttons, extraButtons, family, type Pad, type Button } f
 export { renderSvg } from './svg.js'
 export { mount, platformLayout, type InputProfile, type TriggerTravel } from './browser.js'
 export { triggerPresets, type TriggerOptions, type TriggerId } from './shoulders.js'
+export {
+  describeControls,
+  type AccessibilityOptions,
+  type ActionDescription,
+  type InputDescription,
+  type ControlsDescription,
+} from './entries/accessibility.js'
+export { renderViewer, type ControlInput } from './companion.js'
+export {
+  createInputState,
+  type InputState,
+  type InputSource,
+  type InputReading,
+} from './runtime/input.js'
+export { resolveBindings, type ResolvedGroup } from './bindings/resolve.js'
+export * from './detection.js'

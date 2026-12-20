@@ -17,6 +17,146 @@
     "./meshes": {
       "types": "./dist/meshes.d.ts",
       "import": "./dist/meshes.js"
+    },
+    "./accessibility": {
+      "types": "./dist/entries/accessibility.d.ts",
+      "import": "./dist/entries/accessibility.js"
+    },
+    "./svg": {
+      "types": "./dist/entries/svg.d.ts",
+      "import": "./dist/entries/svg.js"
+    },
+    "./bindings": {
+      "types": "./dist/bindings/index.d.ts",
+      "import": "./dist/bindings/index.js"
+    },
+    "./detection": {
+      "types": "./dist/detection.d.ts",
+      "import": "./dist/detection.js"
+    },
+    "./input": {
+      "types": "./dist/runtime/input.d.ts",
+      "import": "./dist/runtime/input.js"
+    },
+    "./devices": {
+      "types": "./dist/devices/registry.d.ts",
+      "import": "./dist/devices/registry.js"
+    },
+    "./devices/60": {
+      "types": "./dist/devices/keyboards/60.d.ts",
+      "import": "./dist/devices/keyboards/60.js"
+    },
+    "./devices/65": {
+      "types": "./dist/devices/keyboards/65.d.ts",
+      "import": "./dist/devices/keyboards/65.js"
+    },
+    "./devices/75": {
+      "types": "./dist/devices/keyboards/75.d.ts",
+      "import": "./dist/devices/keyboards/75.js"
+    },
+    "./devices/96": {
+      "types": "./dist/devices/keyboards/96.d.ts",
+      "import": "./dist/devices/keyboards/96.js"
+    },
+    "./devices/ansi": {
+      "types": "./dist/devices/keyboards/ansi.d.ts",
+      "import": "./dist/devices/keyboards/ansi.js"
+    },
+    "./devices/iso-tkl": {
+      "types": "./dist/devices/keyboards/iso-tkl.d.ts",
+      "import": "./dist/devices/keyboards/iso-tkl.js"
+    },
+    "./devices/iso": {
+      "types": "./dist/devices/keyboards/iso.d.ts",
+      "import": "./dist/devices/keyboards/iso.js"
+    },
+    "./devices/macbook": {
+      "types": "./dist/devices/keyboards/macbook.d.ts",
+      "import": "./dist/devices/keyboards/macbook.js"
+    },
+    "./devices/magic-wide": {
+      "types": "./dist/devices/keyboards/magic-wide.d.ts",
+      "import": "./dist/devices/keyboards/magic-wide.js"
+    },
+    "./devices/magic": {
+      "types": "./dist/devices/keyboards/magic.d.ts",
+      "import": "./dist/devices/keyboards/magic.js"
+    },
+    "./devices/ortho": {
+      "types": "./dist/devices/keyboards/ortho.d.ts",
+      "import": "./dist/devices/keyboards/ortho.js"
+    },
+    "./devices/split": {
+      "types": "./dist/devices/keyboards/split.d.ts",
+      "import": "./dist/devices/keyboards/split.js"
+    },
+    "./devices/tkl": {
+      "types": "./dist/devices/keyboards/tkl.d.ts",
+      "import": "./dist/devices/keyboards/tkl.js"
+    },
+    "./devices/deck": {
+      "types": "./dist/devices/gamepads/deck.d.ts",
+      "import": "./dist/devices/gamepads/deck.js"
+    },
+    "./devices/dualsense": {
+      "types": "./dist/devices/gamepads/dualsense.d.ts",
+      "import": "./dist/devices/gamepads/dualsense.js"
+    },
+    "./devices/dualshock": {
+      "types": "./dist/devices/gamepads/dualshock.d.ts",
+      "import": "./dist/devices/gamepads/dualshock.js"
+    },
+    "./devices/dualshock3": {
+      "types": "./dist/devices/gamepads/dualshock3.d.ts",
+      "import": "./dist/devices/gamepads/dualshock3.js"
+    },
+    "./devices/joycon": {
+      "types": "./dist/devices/gamepads/joycon.d.ts",
+      "import": "./dist/devices/gamepads/joycon.js"
+    },
+    "./devices/joycon2": {
+      "types": "./dist/devices/gamepads/joycon2.d.ts",
+      "import": "./dist/devices/gamepads/joycon2.js"
+    },
+    "./devices/sn30": {
+      "types": "./dist/devices/gamepads/sn30.d.ts",
+      "import": "./dist/devices/gamepads/sn30.js"
+    },
+    "./devices/standard": {
+      "types": "./dist/devices/gamepads/standard.d.ts",
+      "import": "./dist/devices/gamepads/standard.js"
+    },
+    "./devices/switch": {
+      "types": "./dist/devices/gamepads/switch.d.ts",
+      "import": "./dist/devices/gamepads/switch.js"
+    },
+    "./devices/switch2": {
+      "types": "./dist/devices/gamepads/switch2.d.ts",
+      "import": "./dist/devices/gamepads/switch2.js"
+    },
+    "./devices/switch2Handheld": {
+      "types": "./dist/devices/gamepads/switch2Handheld.d.ts",
+      "import": "./dist/devices/gamepads/switch2Handheld.js"
+    },
+    "./devices/switchLite": {
+      "types": "./dist/devices/gamepads/switchLite.d.ts",
+      "import": "./dist/devices/gamepads/switchLite.js"
+    },
+    "./devices/switchOLED": {
+      "types": "./dist/devices/gamepads/switchOLED.d.ts",
+      "import": "./dist/devices/gamepads/switchOLED.js"
+    },
+    "./devices/xbox": {
+      "types": "./dist/devices/gamepads/xbox.d.ts",
+      "import": "./dist/devices/gamepads/xbox.js"
+    },
+    "./devices/xbox360": {
+      "types": "./dist/devices/gamepads/xbox360.d.ts",
+      "import": "./dist/devices/gamepads/xbox360.js"
+    },
+    "./devices/xboxOne": {
+      "types": "./dist/devices/gamepads/xboxOne.d.ts",
+      "import": "./dist/devices/gamepads/xboxOne.js"
     }
   },
   "homepage": "https://jakiestfu.github.io/keyline/",

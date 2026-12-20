@@ -1,0 +1,83 @@
+import type { KeyShape } from '../boards.js'
+import type { Options } from '../model.js'
+import { fmt } from '../projection.js'
+import { pressure } from '../bindings/triggers.js'
+import { extent } from '../layout/callouts.js'
+import { esc } from './xml.js'
+
+export const text = (x: number, y: number, s: string, size: number, bold = 500) =>
+  `<text x="${fmt(x)}" y="${fmt(y)}" dy=".34em" font-size="${fmt(size)}" font-weight="${bold}" fill="currentColor" stroke="none">${esc(s)}</text>`
+
+export function keyFace(k: KeyShape, bound: boolean) {
+  if (k.art != null) return k.art
+  const { w, h, kind, id } = k,
+    x = w / 2,
+    y = h / 2,
+    pad = !!kind
+  const r = kind === 'pill' ? y : kind === 'pad' ? 5 : kind === 'trigger' ? 10 : Math.min(8, h / 4)
+  const gap = pad ? 0 : 2.8
+  const shape =
+    k.shape === 'iso'
+      ? '<path d="M11 3H67Q75 3 75 11V93Q75 101 67 101H24Q16 101 16 93V51H11Q3 51 3 43V11Q3 3 11 3Z"/>'
+      : kind === 'circle' || kind === 'stick'
+        ? `<circle cx="${x}" cy="${y}" r="${x}"/>` +
+          (kind === 'stick' ? `<circle cx="${x}" cy="${y}" r="${x - 5}" stroke-width="1"/>` : '')
+        : `<rect x="${gap}" y="${gap}" width="${fmt(w - gap * 2)}" height="${fmt(h - gap * 2)}" rx="${r}"/>`
+  const font = Math.min(h * 0.5, pad ? 17 : 19, (w - 2 * gap - 7) / extent(k.legend, 1))
+  const name = kind === 'stick' ? (id === 'ls' ? 'L' : 'R') : k.legend
+
+  return shape + text(x, y, name, font, bound ? 580 : 450)
+}
+
+function paint(s: string) {
+  if (!/^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$|^[a-z]+$/i.test(s))
+    throw Error('Use a hex or named color.')
+  return s
+}
+
+export type Paint = ReturnType<typeof createPaint>
+
+// Construct the input's appearance once, when emitting its opening tag.
+// Projected controls retain the published data attribute order.
+export function createPaint(options: Options) {
+  const ink = paint(options.ink ?? '#17181a')
+  const paper = paint(options.paper ?? '#ffffff')
+  const weight =
+    options.highContrast || options.strokeWidth
+      ? Math.min(5, Math.max(0.5, Number(options.strokeWidth) || 2))
+      : 0
+  const down = options.pressed
+  function travel(id: 'lt' | 'rt') {
+    return pressure(id, options.triggers, down?.includes(id))
+  }
+  function group(
+    id: string,
+    bound: boolean,
+    kind: string | undefined,
+    stroke: number,
+    art: string,
+    transform = '',
+    opacity = 1,
+    projected = false,
+  ) {
+    const value = options.device === 'gamepad' && (id === 'lt' || id === 'rt') ? travel(id) : undefined
+    const active = value || down?.includes(id)
+    const width = weight ? fmt(weight + (bound ? 0.6 : 0)) : stroke
+    const tag = bound ? ' data-bound=""' : ''
+    const type = kind ? ' data-kind="' + kind + '"' : ''
+    const state = active
+      ? ' opacity="1" data-pressed="" fill="' + ink + '" color="' + paper + '"'
+      : ' opacity="' + opacity + '"'
+    const pressureTag = value === undefined ? '' : ` data-travel="${value}"`
+    const attrs = type + transform + ` data-opacity="${opacity}"` + state
+    return `<g data-input="${esc(id)}"${pressureTag}${projected ? attrs + tag : tag + attrs} stroke-width="${width}">${art}</g>`
+  }
+  function key(k: KeyShape, bound: boolean, opacity = 1) {
+    const transform = ' transform="translate(' + fmt(k.x) + ' ' + fmt(k.y) + ')"'
+    return group(k.id, bound, k.kind, bound ? 1.65 : 1.05, keyFace(k, bound), transform, opacity)
+  }
+  function projected(id: string, bound: boolean, kind: string, stroke: number, art: string) {
+    return group(id, bound, kind, stroke, art, '', 1, true)
+  }
+  return { ink, paper, travel, key, group, projected }
+}

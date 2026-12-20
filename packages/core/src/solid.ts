@@ -1,28 +1,9 @@
+import { sn30Switch } from './geometry/sn30.js'
 import { joySticks, thumbstick } from './thumbstick.js'
 import type { Pad } from './pads.js'
 import type { KeyShape } from './boards.js'
 import { loft, type Point, type Project, type Section } from './projection.js'
-type Profile = readonly [width: number, reach: number, lip: number, sweep: number, taper: number]
-// Local drawing units and illustrative hinge sweep, independent of the viewing angles.
-// Short digital shoulders translate into the shell instead of pivoting like analog levers.
-export const profiles: Record<Pad, Profile> = {
-  xbox: [72, 83, 19, 16, 10],
-  xboxOne: [74, 86, 17, 15, 9],
-  xbox360: [60, 90, 25, 17, 14],
-  dualsense: [94, 75, 12, 14, 6],
-  dualshock: [90, 78, 16, 15, 7],
-  dualshock3: [95, 67, 5, 12, 4],
-  switch: [102, 62, 8, 0, 9],
-  switch2: [97, 64, 8, 0, 7],
-  switch2Handheld: [98, 63, 6, 0, 10],
-  joycon2: [98, 63, 6, 0, 10],
-  joycon: [86, 56, 7, 0, 13],
-  switchLite: [84, 55, 6, 0, 11],
-  switchOLED: [86, 56, 7, 0, 13],
-  sn30: [106, 49, 5, 0, 2],
-  deck: [78, 79, 16, 15, 8],
-  standard: [82, 80, 16, 15, 9],
-}
+import { gamepads } from './devices/catalog.js'
 // Closed XY profile in front-view coordinates. Subsequent points are line,
 // quadratic or cubic Bezier segments, according to the number of coordinates.
 export type Contour = number[][]
@@ -60,14 +41,14 @@ function depthProfile(p: Pad, r: number): Depth[] {
   }
   if (p === 'sn30')
     return [
-      [0, -38, 39],
-      [235, -39, 40],
+      [0, -45, 49],
+      [235, -45, 49],
       [280, -36, 37],
       [299, -19, 25],
       [300, 1, 2],
     ]
-  const ps = p.startsWith('dual'),
-    z = ps ? 56 : p.startsWith('switch') ? 61 : 68
+  const ps = gamepads[p].style === 'sony',
+    z = ps ? 56 : gamepads[p].style === 'nintendo' ? 61 : 68
   const grips: Partial<Record<Pad, Depth[]>> = {
     dualsense: [
       [115, -73, 64],
@@ -258,9 +239,13 @@ export function createSolid(
   // into the palm rest without moving the XY outline seen from the front.
   const shoulder = keys.find((k) => k.id === 'lb')!
   const centerX = r - shoulder.x - shoulder.w / 2
-  const [span, reach, lip] = profiles[pad]
+  const [span, reach, lip] = gamepads[pad].shoulder
   // The tablet and magnetic rails have a uniform depth behind the controls.
-  for (const mesh of pad === 'switch2Handheld' || pad === 'joycon2' ? hulls.slice(0, 2) : hulls)
+  for (const mesh of pad === 'sn30'
+    ? []
+    : pad === 'switch2Handheld' || pad === 'joycon2'
+      ? hulls.slice(0, 2)
+      : hulls)
     for (const ring of mesh) {
       const dx = Math.abs(Math.abs(ring[0][0]) - centerX)
       const blend = Math.min(1, Math.max(0, (span * 0.48 + 57 - dx) / 57))
@@ -279,6 +264,7 @@ export function createSolid(
   const bumper = (id: 'lb' | 'rb') => {
     const k = keys.find((k) => k.id === id)!
     const side = id === 'lb' ? 1 : -1
+    if (pad === 'sn30') return sn30Switch(side, false)
     const b = k.w / 2
     const center = r - k.x - b
     // The outer edge rolls down to meet the grip. The upper edge is tangent
@@ -304,7 +290,8 @@ export function createSolid(
       const x = r - k.x - k.w / 2,
         y = k.y + k.h / 2
       const face = depths(depth, x)[1]
-      const height = k.kind === 'stick' ? (handheld ? 34 : 56) : k.kind === 'circle' ? 12 : 7
+      const height =
+        k.kind === 'stick' ? (pad === 'sn30' ? 41.5 : handheld ? 34 : 56) : k.kind === 'circle' ? 12 : 7
       const center: Point = [x, y, face - height]
       return {
         id: k.id,

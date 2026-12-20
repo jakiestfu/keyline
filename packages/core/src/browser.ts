@@ -1,48 +1,89 @@
-import { renderSvg } from './svg.js'
-import { pressure, shoulder, type TriggerId } from './shoulders.js'
-import { buttons, extraButtons, family, type Pad } from './pads.js'
+import { companion } from './companion.js'
+import { renderInlineFrame } from './svg.js'
+import { pressure, type TriggerId } from './shoulders.js'
+import type { Pad } from './devices/catalog.js'
+import { identifyGamepad, type GamepadIdentity } from './devices/identify.js'
+import { createInputState, type InputReading, type InputSource } from './runtime/input.js'
+import { gamepadSelection, sampleGamepad, watchGamepads } from './runtime/gamepad.js'
+import { drawing } from './runtime/drawing.js'
+import { keyboardInput } from './runtime/keyboard.js'
+import { pointerInput } from './runtime/pointer.js'
 import type { Board, Legends } from './boards.js'
-import { resolve, Controls, type Options, type Source, type Rotation } from './model.js'
+import type { Options, Source, Rotation } from './model.js'
 
 export type InputProfile =
   | { device: 'keyboard'; layout?: Board }
   | { device: 'gamepad'; controller?: Pad }
-const pairedButtons = ['lt', 'rt', 'lb', 'rb', ...extraButtons] as const
-type PairedButton = (typeof pairedButtons)[number]
-function paired(id: string | null): id is PairedButton {
-  return pairedButtons.some((button) => button === id)
-}
 export type TriggerTravel = { id: TriggerId; value: number; active: boolean }
-type Press = { id: string; value: number; x?: number; y?: number }
 export function platformLayout(platform: string): Board {
   return /Mac|iPhone|iPad/i.test(platform) ? 'macbook' : 'ansi'
 }
-function editable(target: EventTarget | null) {
-  return !!(target as HTMLElement | null)?.closest?.(
-    'textarea,input,select,[contenteditable=true],[role=textbox],[role=dialog]',
+function tracksGamepads({ device = 'keyboard', interactive, controller }: Options) {
+  return (
+    device === 'auto' || (device === 'gamepad' && (interactive || !controller || controller === 'auto'))
   )
 }
 export function mount(root: HTMLElement, source: Source, options: Options = {}) {
   const win = root.ownerDocument.defaultView!
   const nav = win.navigator
+  const contrast = win.matchMedia?.('(prefers-contrast: more), (forced-colors: active)')
   let { interactive = false, device = 'keyboard' } = options
   let live = true,
-    frame = 0,
-    active = -1,
     last: InputProfile = { device: 'keyboard' }
   let legends: Legends = {}
-  let guessed: Pad = 'standard'
-  const held = new Map<string, Press>()
-  const pointers = new Map<number, string>()
-  let shown: Pad = 'standard'
-  const nodes = new Map<string, SVGGElement[]>()
-  const profiles = new Map<number, number[]>()
+  let selectedPad: GamepadIdentity | null = null
+  const input = createInputState(update)
+  const held = input.held
+  const gamepads = gamepadSelection()
+  const keyboard = keyboardInput(input, () => {
+    if (last.device !== 'keyboard') use({ device: 'keyboard' })
+  })
+  const surface = drawing(root)
   let events = new AbortController()
   let rotation = options.rotation
-  let drag:
-    | { id: number; x: number; y: number; start: Rotation; moving: boolean; scale: number }
-    | undefined
+  const pointer = pointerInput(
+    root,
+    input,
+    () => rotation,
+    (pose, dragging) => {
+      rotation = pose
+      if (dragging) queueDraw()
+      else draw()
+    },
+    commit,
+  )
   let redraw = 0
+  const previewing = new Map<string, { timer: number; move: boolean }>()
+  const ui = companion(root, pointer.turn, (inputs) => {
+    // Never replace a physical reading or its peak with a simulated press.
+    if (inputs.some((input) => held.has(input.id))) return
+    for (const { id, gesture } of inputs) {
+      const move = gesture === 'move'
+      const old = previewing.get(id)
+      if (old) {
+        win.clearTimeout(old.timer)
+        if (old.move !== move) ui.feedback(id, 0, 'preview', 0, 0, old.move)
+      }
+      const timer = win.setTimeout(() => stopPreview(id), 550)
+      previewing.set(id, { timer, move })
+      surface.paint({ id, value: 1, x: move ? 1 : 0 })
+      ui.feedback(id, 1, 'preview', move ? 1 : 0, 0, move)
+      if (options.rotatable || rotation || options.joyCon) queueDraw()
+    }
+  })
+  function stopPreview(id: string) {
+    const preview = previewing.get(id)
+    if (!preview) return
+    win.clearTimeout(preview.timer)
+    previewing.delete(id)
+    if (!live) return
+    surface.paint(held.get(id) ?? { id, value: 0 })
+    ui.feedback(id, 0, 'preview', 0, 0, preview.move)
+    if (options.rotatable || rotation || options.joyCon) queueDraw()
+  }
+  function cancelPreviews() {
+    for (const id of previewing.keys()) stopPreview(id)
+  }
   function queueDraw() {
     if (!redraw)
       redraw = win.requestAnimationFrame(() => {
@@ -56,46 +97,15 @@ export function mount(root: HTMLElement, source: Source, options: Options = {}) 
     draw()
   }
   function commit() {
+    if (rotation) ui.position(rotation)
     root.dispatchEvent(new win.CustomEvent('controls-rotate', { bubbles: true, detail: rotation }))
   }
-  function reset() {
-    if (!options.rotatable) return
-    rotate({ yaw: 0, pitch: 0 })
-    commit()
-  }
-  const keyPresses = new Set<string>()
-  const analog = { lt: 0, rt: 0, lb: 0, rb: 0, c: 0, capture: 0 }
-  const manual = { ...analog }
-  const digital = new Map<PairedButton, { ids: string[]; chord: boolean }[]>()
   function pairKeys() {
-    digital.clear()
-    if (!interactive || device !== 'gamepad') return
-    for (const binding of source instanceof Controls ? source.bindings : source) {
-      const id = binding.gamepad && 'button' in binding.gamepad ? binding.gamepad.button : null
-      if (!paired(id)) continue
-      const keyboard = resolve([binding], {
-        ...options,
-        device: 'keyboard',
-        action: undefined,
-        mode: 'full',
-        legends: { ...legends, ...options.legends },
-        layout: options.layout === 'auto' ? platformLayout(nav.platform) : options.layout,
-      })
-      const group = keyboard.groups[0]
-      if (!group?.keys.length || group.missing.length) continue
-      const entries = digital.get(id) ?? []
-      entries.push({ ids: group.keys.map((k) => k.id), chord: 'chord' in binding })
-      digital.set(id, entries)
-    }
-  }
-  function syncButton(id: PairedButton) {
-    const full =
-      digital
-        .get(id)
-        ?.some(({ ids, chord }) =>
-          chord ? ids.every((k) => keyPresses.has(k)) : ids.some((k) => keyPresses.has(k)),
-        ) || Array.from(pointers.values()).includes(id)
-    update(id, full ? 1 : manual[id] || analog[id])
+    keyboard.bind(source, {
+      ...options,
+      legends: { ...legends, ...options.legends },
+      layout: options.layout === 'auto' ? platformLayout(nav.platform) : options.layout,
+    })
   }
   function travel(id: TriggerId) {
     return held.get(id)?.value ?? pressure(id, options.triggers, options.pressed?.includes(id))
@@ -109,70 +119,44 @@ export function mount(root: HTMLElement, source: Source, options: Options = {}) 
     const controller =
       options.controller && options.controller !== 'auto'
         ? options.controller
-        : (last.device === 'gamepad' && last.controller) || guessed
-    shown = controller
-    const html = renderSvg(source, {
-      ...options,
-      rotation,
-      ...((rotation || options.rotatable || options.joyCon) && current() === 'gamepad'
-        ? {
-            triggers: {
-              ...options.triggers,
-              travel: {
-                lt: held.get('lt')?.value ?? options.triggers?.travel?.lt,
-                rt: held.get('rt')?.value ?? options.triggers?.travel?.rt,
+        : (last.device === 'gamepad' && last.controller) || selectedPad?.profile || 'standard'
+    const { svg, description } = renderInlineFrame(
+      source,
+      {
+        ...options,
+        highContrast: options.highContrast ?? contrast?.matches,
+        rotation,
+        ...((rotation || options.rotatable || options.joyCon) && current() === 'gamepad'
+          ? {
+              triggers: {
+                ...options.triggers,
+                travel: {
+                  lt: previewing.has('lt') ? 1 : (held.get('lt')?.value ?? options.triggers?.travel?.lt),
+                  rt: previewing.has('rt') ? 1 : (held.get('rt')?.value ?? options.triggers?.travel?.rt),
+                },
               },
-            },
-          }
-        : {}),
-      layout,
-      controller,
-      device: current(),
-      legends: { ...legends, ...options.legends },
-    })
-    root.innerHTML = html
-    nodes.clear()
-    root.querySelectorAll<SVGGElement>('[data-input]').forEach((n) => {
-      const id = n.dataset.input!
-      const entries = nodes.get(id)
-      if (entries) entries.push(n)
-      else nodes.set(id, [n])
-    })
-    for (const state of held.values()) paint(state)
+            }
+          : {}),
+        layout,
+        controller,
+        device: current(),
+        legends: { ...legends, ...options.legends },
+      },
+      options,
+    )
+    surface.replace(svg, controller, options)
+    ui.sync(description, options, held)
+    for (const state of held.values()) surface.paint(state)
+    for (const [id, { move }] of previewing) surface.paint({ id, value: 1, x: move ? 1 : 0 })
   }
-  function paint({ id, value, x = 0, y = 0 }: Press) {
-    const targets = nodes.get(id)
-    if (!targets) return
-    if (id === 'lt' || id === 'rt')
-      value = value || pressure(id, options.triggers, options.pressed?.includes(id))
-    for (const el of targets) {
-      if (id === 'lt' || id === 'rt') el.dataset.travel = String(value)
-      if (value > 0 || options.pressed?.includes(id)) {
-        el.setAttribute('fill', options.ink ?? '#17181a')
-        el.setAttribute('color', options.paper ?? '#ffffff')
-        el.setAttribute('opacity', '1')
-        el.dataset.pressed = ''
-      } else {
-        el.removeAttribute('fill')
-        el.removeAttribute('color')
-        el.setAttribute('opacity', el.dataset.opacity ?? '1')
-        delete el.dataset.pressed
-      }
-      if (el.dataset.kind === 'lever') {
-        const focus = el.closest<SVGGElement>('[data-shoulder]')!.dataset.shoulder as TriggerId
-        const part = shoulder(shown, focus, options.triggers ?? {}).pair.find((p) => p.id === id)!
-        el.innerHTML = value ? part.lever(value) : part.idle
-      }
-      if (el.dataset.kind === 'stick') el.style.translate = x * 8 + 'px ' + y * 8 + 'px'
-    }
-  }
-  function update(id: string, value: number, x = 0, y = 0) {
-    const prev = held.get(id)
-    if ((!prev && !value) || (prev && prev.value === value && prev.x === x && prev.y === y)) return
-    const state = { id, value, x, y }
-    if (value) held.set(id, state)
-    else held.delete(id)
-    paint(state)
+  function update(state: InputReading, prev: InputReading | undefined, origin: InputSource) {
+    if (!live) return
+    const { id, value, x, y } = state
+    stopPreview(id)
+    surface.paint(state)
+    if (value !== (prev?.value ?? 0)) ui.feedback(id, value, origin)
+    if (x !== (prev?.x ?? 0) || y !== (prev?.y ?? 0))
+      ui.feedback(id, Math.min(1, Math.hypot(x, y)), origin, x, y, true)
     if (id === 'lt' || id === 'rt') {
       if (options.rotatable || rotation || options.joyCon) queueDraw()
       root.dispatchEvent(
@@ -184,14 +168,13 @@ export function mount(root: HTMLElement, source: Source, options: Options = {}) 
     }
   }
   function clear() {
-    if (drag && root.hasPointerCapture(drag.id)) root.releasePointerCapture(drag.id)
-    drag = undefined
-    keyPresses.clear()
-    for (const id of pairedButtons) manual[id] = analog[id] = 0
-    for (const id of held.keys()) update(id, 0)
-    pointers.clear()
+    cancelPreviews()
+    keyboard.clear()
+    input.clear()
+    pointer.clear()
   }
   function use(profile: InputProfile) {
+    if (!live) return
     const switchDevice = current() !== profile.device
     last = profile
     if (
@@ -202,141 +185,28 @@ export function mount(root: HTMLElement, source: Source, options: Options = {}) 
       draw()
     }
   }
-  function keyboard(e: KeyboardEvent) {
-    if (device === 'gamepad') {
-      if (!digital.size || (e.type === 'keydown' && (e.repeat || e.isComposing || editable(e.target))))
-        return
-      if (e.type === 'keydown') keyPresses.add(e.code)
-      else keyPresses.delete(e.code)
-      for (const id of digital.keys()) syncButton(id)
-      return
+  function poll(devices: readonly (Gamepad | null)[]) {
+    const { pad, changed, used } = gamepads.select(devices, device === 'gamepad')
+    if (changed) {
+      input.clear('gamepad')
+      selectedPad = pad ? identifyGamepad(pad) : null
     }
-    if (e.type === 'keyup') {
-      update(e.code, 0)
-      if (e.key === 'Meta') clear()
-      return
+    if (device === 'auto' && used && current() !== 'gamepad') use({ device: 'gamepad' })
+    else if (changed && current() === 'gamepad') {
+      if (!pad && device === 'auto') use({ device: 'keyboard' })
+      else draw()
     }
-    if (e.repeat || e.isComposing || editable(e.target)) return
-    if (last.device !== 'keyboard') use({ device: 'keyboard' })
-    if (interactive) update(e.code, 1)
-  }
-  function down(e: PointerEvent) {
-    if (options.rotatable && e.button === 0 && !drag) {
-      const { width, height } = root.getBoundingClientRect()
-      drag = {
-        id: e.pointerId,
-        x: e.clientX,
-        y: e.clientY,
-        start: rotation ?? { yaw: 0, pitch: 0 },
-        moving: false,
-        scale: 210 / Math.max(160, Math.min(width, height)),
-      }
-      root.setPointerCapture(e.pointerId)
-    }
-    if (!interactive) return
-    const id = (e.target as Element).closest<SVGGElement>('[data-input]')?.dataset.input
-    if (!id) return
-    pointers.set(e.pointerId, id)
-    update(id, 1)
-  }
-  function move(e: PointerEvent) {
-    if (!drag || e.pointerId !== drag.id) return
-    const dx = e.clientX - drag.x,
-      dy = e.clientY - drag.y
-    if (!drag.moving && Math.hypot(dx, dy) < 4) return
-    if (!drag.moving) release(e)
-    drag.moving = true
-    const deg = (v: number) => (Math.round(v * 100) / 100) % 360
-    rotation = {
-      yaw: deg(drag.start.yaw + dx * drag.scale),
-      pitch: deg(drag.start.pitch + dy * drag.scale),
-    }
-    queueDraw()
-  }
-  function up(e: PointerEvent) {
-    if (drag?.id === e.pointerId) {
-      const moving = drag.moving
-      drag = undefined
-      if (root.hasPointerCapture(e.pointerId)) root.releasePointerCapture(e.pointerId)
-      if (moving) commit()
-    }
-    release(e)
-  }
-  function release(e: PointerEvent) {
-    const id = pointers.get(e.pointerId)
-    if (id) {
-      pointers.delete(e.pointerId)
-      if (paired(id)) syncButton(id)
-      else if (![...pointers.values()].includes(id)) update(id, 0)
-    }
-  }
-  function poll() {
-    frame = win.requestAnimationFrame(poll)
-    if (root.ownerDocument.hidden) return
-    let devices
-    try {
-      devices = nav.getGamepads()
-    } catch {
-      win.cancelAnimationFrame(frame)
-      return
-    }
-    let choice: Gamepad | undefined
-    for (const pad of devices) {
-      if (!pad || !pad.connected || pad.mapping !== 'standard') continue
-      const prior = profiles.get(pad.index) ?? []
-      let pressed = false
-      for (let i = 0; i < buttons.length + 4; i++) {
-        const v =
-          i < buttons.length ? (pad.buttons[i]?.value ?? 0) : Math.abs(pad.axes[i - buttons.length] ?? 0)
-        if (v > 0.35 && !prior[i]) {
-          pressed = true
-          prior[i] = 1
-        } else if (v < 0.23) prior[i] = 0
-      }
-      profiles.set(pad.index, prior)
-      if (pressed || (active === -1 && device === 'gamepad' && !choice)) choice = pad
-    }
-    for (const i of profiles.keys()) if (!devices[i]) profiles.delete(i)
-    if (choice && (choice.index !== active || current() !== 'gamepad')) {
-      const next = family(choice.id)
-      const changed = next !== guessed
-      guessed = next
-      active = choice.index
-      clear()
-      if (device === 'auto' && current() !== 'gamepad') use({ device: 'gamepad' })
-      else if (changed) draw()
-    }
-    const pad = devices[active]
-    if (!pad && active !== -1) {
-      active = -1
-      guessed = 'standard'
-      if (current() === 'gamepad') {
-        clear()
-        if (device === 'auto') use({ device: 'keyboard' })
-        else draw()
-      }
-    }
-    if (!pad || current() !== 'gamepad' || !interactive) return
-    for (let i = 0; i < buttons.length; i++) {
-      const id = buttons[i]
-      const v = pad.buttons[i]?.value ?? 0
-      if (paired(id)) {
-        analog[id] = Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0
-        syncButton(id)
-        continue
-      }
-      if (pointers.size && Array.from(pointers.values()).includes(id)) continue
-      if (id === 'ls' || id === 'rs') {
-        const axis = id === 'ls' ? 0 : 2,
-          x = pad.axes[axis] || 0,
-          y = pad.axes[axis + 1] || 0
-        const moving = Math.hypot(x, y) > 0.16
-        update(id, moving ? 1 : v, moving ? x : 0, moving ? y : 0)
-      } else update(id, v > 0.04 ? v : 0)
-    }
+    if (pad && interactive && current() === 'gamepad') sampleGamepad(input, pad)
   }
   function listen() {
     const signal = events.signal
+    contrast?.addEventListener(
+      'change',
+      () => {
+        if (options.highContrast == null) draw()
+      },
+      { signal },
+    )
     if (options.language === 'auto') {
       const api = (nav as Navigator & { keyboard?: { getLayoutMap(): Promise<Map<string, string>> } })
         .keyboard
@@ -351,28 +221,15 @@ export function mount(root: HTMLElement, source: Source, options: Options = {}) 
         })
         .catch(() => {})
     }
-    if (options.rotatable) {
-      root.addEventListener('pointermove', move, { signal })
-      root.addEventListener('lostpointercapture', up, { signal })
-      root.addEventListener('dblclick', reset, { signal })
-    }
+    pointer.listen(options, signal)
     if (interactive || options.rotatable || device === 'auto') {
-      win.addEventListener('keydown', keyboard, { signal })
-      win.addEventListener('keyup', keyboard, { signal })
+      win.addEventListener('keydown', keyboard.handle, { signal })
+      win.addEventListener('keyup', keyboard.handle, { signal })
       win.addEventListener('blur', clear, { signal })
-      if (interactive || options.rotatable) {
-        root.addEventListener('pointerdown', down, { signal })
-        win.addEventListener('pointerup', up, { signal })
-        win.addEventListener('pointercancel', up, { signal })
-      }
     }
-    if (
-      device !== 'keyboard' &&
-      typeof nav.getGamepads === 'function' &&
-      (interactive || device === 'auto' || !options.controller || options.controller === 'auto')
-    )
-      poll()
+    if (tracksGamepads(options)) watchGamepads(root.ownerDocument, signal, poll)
   }
+  root.replaceChildren()
   pairKeys()
   draw()
   listen()
@@ -388,12 +245,11 @@ export function mount(root: HTMLElement, source: Source, options: Options = {}) 
       if (rebind) {
         events.abort()
         events = new AbortController()
-        win.cancelAnimationFrame(frame)
         if (config.language !== options.language) legends = {}
         if (!config.interactive || config.device !== options.device) clear()
-        if (config.device !== options.device) {
-          active = -1
-          profiles.clear()
+        if (config.device !== options.device || !tracksGamepads(config)) {
+          gamepads.reset()
+          selectedPad = null
           last = { device: 'keyboard' }
         }
       }
@@ -405,40 +261,43 @@ export function mount(root: HTMLElement, source: Source, options: Options = {}) 
         config.controller !== options.controller
       ) {
         rotation = config.rotation
-        drag = undefined
+        pointer.clear()
       }
+      if (next !== source || config !== options) cancelPreviews()
       source = next
       options = config
       interactive = config.interactive ?? false
       device = config.device ?? 'keyboard'
       pairKeys()
-      if (keyPresses.size) {
-        for (const id of pairedButtons) syncButton(id)
-      }
       draw()
       if (rebind) listen()
     },
     use,
     rotate,
+    getDescription: ui.description,
+    getGamepad: () => selectedPad,
     getTravel: travel,
     getRotation: () => ({ ...(rotation ?? { yaw: 0, pitch: 0 }) }),
-    press(id: string, value = 1) {
-      const v = Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 0
-      if (paired(id)) {
-        manual[id] = v
-        syncButton(id)
-      } else update(id, v)
+    press: (id: string, value = 1) => {
+      if (live) input.press(id, value)
+    },
+    release: (id: string) => {
+      if (live) input.release(id)
+    },
+    move: (id: 'ls' | 'rs', x: number, y: number) => {
+      if (live) input.move(id, x, y)
     },
     clear,
     destroy() {
+      if (!live) return
       live = false
+      selectedPad = null
       events.abort()
-      win.cancelAnimationFrame(frame)
+      clear()
+      ui.destroy()
       win.cancelAnimationFrame(redraw)
-      if (drag && root.hasPointerCapture(drag.id)) root.releasePointerCapture(drag.id)
       root.replaceChildren()
-      nodes.clear()
-      held.clear()
+      surface.clear()
     },
   }
 }

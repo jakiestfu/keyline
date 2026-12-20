@@ -83,13 +83,16 @@ test('character maps, physical locations, independent labels, chords and alterna
   )
   assert.deepEqual(bound(fr), ['KeyW', 'KeyZ'])
   assert.match(fr, /Up — Z/)
-  assert.match(renderSvg([{ keys: ['w', 'a'], label: 'Move' }], { mode: 'single' }), /Move — W A/)
+  assert.match(renderSvg([{ keys: ['w', 'a'], label: 'Move' }], { mode: 'single' }), /Move — W, A/)
   assert.match(
     renderSvg([{ chord: ['ShiftLeft', 'KeyE'], label: 'Drop' }], { mode: 'single' }),
-    /shift \+ E/,
+    /Left Shift, E together/,
   )
-  assert.match(renderSvg([{ anyOf: [{ key: 'e' }, { code: 'Enter' }], label: 'Pick' }]), /E or enter/)
-  assert.match(renderSvg([{ code: 'Numpad2', label: 'Look' }], { layout: '60' }), /Look · Numpad2/)
+  assert.match(renderSvg([{ anyOf: [{ key: 'e' }, { code: 'Enter' }], label: 'Pick' }]), /E or Enter/)
+  assert.match(
+    renderSvg([{ code: 'Numpad2', label: 'Look' }], { layout: '60' }),
+    /Look · Keypad 2 · unavailable on this device/,
+  )
   assert.deepEqual(bound(renderSvg(sample, { mode: 'single', action: 'equip' })), ['KeyE'])
   assert.deepEqual(
     bound(
@@ -278,7 +281,7 @@ test('a single face action keeps its accessible name while angled-only is select
     action: 'equip',
     triggers: { display: 'only' },
   })
-  assert.match(svg, /aria-label="Equip — A"/)
+  assert.match(svg, /aria-label="Equip — A button"/)
 })
 
 test('front, flat and rear use the same solids and keep travel inside a stable crop', async () => {
@@ -318,7 +321,7 @@ test('front, flat and rear use the same solids and keep travel inside a stable c
   }
 })
 
-test('camera presets keep both focused trigger legends inside stationary recesses', async () => {
+test('camera presets project a closed cap and readable legend on each focused trigger', async () => {
   const { angles, shoulder } = await import('../packages/core/dist/shoulders.js')
   const anglesSeen = new Set()
   for (const [key, preset] of Object.entries(triggerPresets)) {
@@ -330,9 +333,13 @@ test('camera presets keep both focused trigger legends inside stationary recesse
       for (const side of ['lt', 'rt']) {
         const { pair } = shoulder(pad, side, preset)
         const focus = pair[0]
-        assert.match(focus.opening, /^M.*Z$/)
         for (const pressure of [0, 0.5, 1]) {
           const art = focus.lever(pressure)
+          assert.match(
+            art,
+            /^<path d="M[^"]+Z" fill-rule="evenodd"/,
+            [pad, side, key, pressure].join(' '),
+          )
           if (key !== 'side') assert.match(art, /<text /, [pad, side, key, pressure].join(' '))
           assert.doesNotMatch(art, /NaN|Infinity|d=""/)
         }
@@ -524,7 +531,7 @@ test('trigger and bumper text uses both projected axes and follows the lever hin
         return m[1].split(' ').map(Number)
       }
       for (const view of ['flat', 'quarter', 'iso']) {
-        const { project } = frame('joycon2', side, triggerPresets[view])
+        const { project } = frame(side, triggerPresets[view])
         const [a, b] = project([1, 0, 0])
         const [c, d] = project([0, 0, 1])
         const top = [a, b, c, d].map((v) => +v.toFixed(5) || 0)

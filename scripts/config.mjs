@@ -40,6 +40,10 @@ if (changed) {
   for (const file of [
     'packages/react/src/index.ts',
     'apps/site/src/main.tsx',
+    'apps/site/src/playground.ts',
+    'apps/site/src/use-playground.ts',
+    'apps/site/src/preview.tsx',
+    'apps/site/src/inspector.tsx',
     'apps/site/src/home/Orbit.astro',
     'apps/site/src/home/devices.ts',
     'apps/site/src/home/motion.ts',
@@ -54,8 +58,8 @@ if (changed) {
     fs.writeFileSync(
       file,
       source
-        .replaceAll(core.name + '/meshes', pkg + '/meshes')
         .replaceAll(core.name + '/react', react)
+        .replaceAll(core.name + '/', pkg + '/')
         .replace(/(["'])([^"'\n]+)\1/g, (all, q, id) => (names.has(id) ? q + names.get(id) + q : all)),
     )
   }

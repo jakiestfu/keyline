@@ -111,10 +111,12 @@ export function Select({
 export function Dialog({
   title,
   trigger,
+  className,
   children,
 }: {
   title: string
   trigger: React.ReactElement
+  className?: string
   children: React.ReactNode
 }) {
   return (
@@ -124,7 +126,10 @@ export function Dialog({
         <D.Overlay className="fixed inset-0 z-40 bg-black/35 backdrop-blur-[2px]" />
         <D.Content
           aria-describedby={undefined}
-          className="modal fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 bg-background border shadow-xl rounded-2xl p-6"
+          className={cn(
+            'modal fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 bg-background border shadow-xl rounded-2xl p-6',
+            className,
+          )}
         >
           <div className="flex items-center justify-between gap-3 mb-5">
             <D.Title className="font-semibold text-lg tracking-tight">{title}</D.Title>
