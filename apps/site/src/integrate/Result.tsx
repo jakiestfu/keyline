@@ -4,6 +4,9 @@ import {
   generateFiles,
   integration,
   initialProfile,
+  nativeProfiles,
+  isEngine,
+  packConfig,
   plan,
   profileOptions,
   profiles,
@@ -18,8 +21,8 @@ import { Preview, Diagram } from './Preview'
 import project from '../../../../project.json'
 
 async function download(p: Plan) {
-  const { zip, strToU8 } = await import('fflate')
-  if (p.recipe === 'svg' && p.jobs.some((job) => job.options.device === 'gamepad'))
+  const { zip, strToU8, unzipSync } = await import('fflate')
+  if ((p.native || p.recipe === 'svg') && p.jobs.some((job) => job.options.device === 'gamepad'))
     await import('@keyline/core/meshes')
   const { files, modules, directory } = generateFiles(p, project)
   const entries: Record<string, Uint8Array> = {}
@@ -31,15 +34,39 @@ async function download(p: Plan) {
       const response = await fetch('../downloads/' + path)
       if (!response.ok || response.headers.get('content-type')?.includes('text/html'))
         throw Error('Module unavailable')
-      entries[directory + name] = new Uint8Array(await response.arrayBuffer())
+      const data = new Uint8Array(await response.arrayBuffer())
+      if (p.native && name === 'adapter.zip') Object.assign(entries, unzipSync(data))
+      else entries[directory + name] = data
     }),
   )
+  if (isEngine(p.recipe) && !p.detection) {
+    const [{ browserPack, destinations }, { default: url }] = await Promise.all([
+      import('@keyline/pack'),
+      import('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url'),
+    ])
+    const font = await fetch(url)
+    if (!font.ok) throw Error('Font unavailable')
+    const blob = await font.blob()
+    const source = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onload = () => resolve(String(reader.result))
+      reader.onerror = () => reject(reader.error)
+      reader.readAsDataURL(blob)
+    })
+    const assets = await browserPack(packConfig(p), source)
+    for (const [name, data] of Object.entries(assets)) entries[destinations[p.recipe] + name] = data
+  }
   const bytes = await new Promise<Uint8Array>((resolve, reject) =>
     zip(entries, { level: 6 }, (error, result) => (error ? reject(error) : resolve(result))),
   )
   const link = document.createElement('a')
   link.href = URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: 'application/zip' }))
-  link.download = project.command + '-' + p.recipe + '.zip'
+  link.download =
+    [
+      project.command,
+      p.recipe,
+      ...(p.native ? [p.detection ? 'detection' : p.prompt ? 'prompts' : 'diagrams'] : []),
+    ].join('-') + '.zip'
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 1000)
 }
@@ -112,10 +139,9 @@ export function Result({
     show('')
   }
   const p = useMemo(() => plan(answers, setup), [answers, setup])
-  const batch = p.when !== 'runtime'
-  const detect = p.recipe === 'detect'
-  const prompt = answers.goal === 'prompt'
+  const { batch, detection: detect, prompt } = p
   const primary = initialProfile(setup)
+  const nativeKind = detect ? 'Detection' : prompt ? 'Action prompts' : 'Control diagrams'
   const ids = Object.fromEntries(setup.bindings.map((b, i) => [b.id ?? String(i), b.label]))
   const current = setup.options.action ?? actionIds(setup.bindings)[0]
   const result = useMemo(() => (batch && !p.jobs.length ? null : integration(p, project)), [p, batch])
@@ -134,8 +160,8 @@ export function Result({
     try {
       await download(p)
       show('Downloaded')
-    } catch {
-      show('Download failed. Try again.')
+    } catch (error) {
+      show(p.native && error instanceof Error ? error.message : 'Download failed. Try again.')
     } finally {
       wait(false)
     }
@@ -148,13 +174,18 @@ export function Result({
           <button onClick={restart}>Start over</button>
         </div>
         <h1 tabIndex={-1}>{titles[p.recipe]}</h1>
+        {p.native && (
+          <p className="native-summary">
+            {nativeKind} · {p.recipe === 'unity' ? 'Unity 6 preview' : 'Godot 4'}
+          </p>
+        )}
         <div className="settings">
           {batch && (
             <>
               <Multi
                 label="Devices"
                 items={profiles}
-                selected={setup.profiles ?? [primary]}
+                selected={setup.profiles ?? (p.native ? nativeProfiles(setup) : [primary])}
                 change={(profiles) => update({ profiles })}
                 preview={peek}
               />
@@ -223,7 +254,7 @@ export function Result({
               )}
             </>
           )}
-          {!detect && p.when !== 'now' && (
+          {!p.native && !detect && p.when !== 'now' && (
             <label>
               {settings.source.title}
               <select
@@ -252,7 +283,7 @@ export function Result({
             <div className="views">
               {['Instructions', 'Code', 'AI prompt'].map((t) => (
                 <button key={t} aria-pressed={t === tab} onClick={() => switchTab(t)}>
-                  {t}
+                  {p.native && t === 'Code' ? result.entry : t}
                 </button>
               ))}
             </div>
@@ -268,10 +299,22 @@ export function Result({
             <details className="summary">
               <summary>Setup details</summary>
               <p>{p.summary.join(' · ')}</p>
+              {p.native && !detect && (
+                <p>
+                  Rebuild instructions are in README.md.{' '}
+                  <a href="../docs/#godot-and-unity" data-astro-reload>
+                    Native guide
+                  </a>
+                </p>
+              )}
               {!detect && (
                 <p>
-                  {p.bindings.length} bindings · {sample?.options.mode ?? p.view.mode} ·{' '}
-                  {p.view.labels ? 'Labels' : 'No labels'} · <a href={editHref}>Edit controls</a>
+                  {p.native && prompt
+                    ? new Set(p.jobs.map((job) => job.options.action)).size
+                    : p.bindings.length}{' '}
+                  bindings · {sample?.options.mode ?? p.view.mode} ·{' '}
+                  {p.view.labels && !(p.native && prompt) ? 'Labels' : 'No labels'} ·{' '}
+                  <a href={editHref}>Edit controls</a>
                 </p>
               )}
             </details>
@@ -303,11 +346,11 @@ export function Result({
           result && (
             <Diagram
               bindings={p.bindings}
-              options={opts}
+              options={p.native && prompt ? { ...opts, labels: false, interactive: true } : opts}
               caption={
                 batch
                   ? p.jobs.length +
-                    ' SVG' +
+                    (p.native ? (prompt ? ' prompt' : ' diagram') : ' SVG') +
                     (p.jobs.length === 1 ? '' : 's') +
                     ' · ' +
                     profiles[profile ?? initialProfile({ bindings: p.bindings, options: opts })]

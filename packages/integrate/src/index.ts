@@ -1,17 +1,20 @@
 import { describeControls, renderSvg } from '@keyline/core'
-import { titles } from './questions.js'
+import { isEngine, titles } from './questions.js'
 import { recipe, type Project } from './recipes.js'
 import type { Plan } from './plan.js'
 
 export * from './questions.js'
 export * from './plan.js'
+import { engineIntegration } from './native.js'
+export { packConfig, nativeActionId } from './native.js'
 export type { Project }
 
 const json = (value: unknown) => JSON.stringify(value, null, 2) + '\n'
 
 /** Generate instructions and a file manifest without rendering a batch of SVGs. */
 export function integration(p: Plan, project: Project) {
-  if (p.when !== 'runtime' && !p.jobs.length) throw new Error('Choose a compatible device and action.')
+  if (p.batch && !p.jobs.length) throw new Error('Choose a compatible device and action.')
+  if (isEngine(p.recipe)) return engineIntegration(p, project, p.recipe)
   const { entry, files, steps } = recipe(p, project)
   const modules: Record<string, string> = {}
   const detect = p.recipe === 'detect'
@@ -81,7 +84,7 @@ export function generateFiles(p: Plan, project: Project) {
       files[base + '.alt.txt'] = description.alt + '\n'
       files[base + '.accessibility.json'] = json(description)
     }
-  } else if (p.when === 'runtime' && p.recipe !== 'detect') {
+  } else if (!p.native && p.when === 'runtime' && p.recipe !== 'detect') {
     const description = describeControls(p.bindings, p.view)
     files['controls.alt.txt'] = description.alt + '\n'
     files['controls.accessibility.json'] = json(description)

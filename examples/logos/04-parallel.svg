@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="currentColor">
+  <title>Parallel</title>
+  <rect x="2" y="5" width="10" height="54" rx="5"/>
+  <path d="M37 5H49L27 32L49 59H37L17.5 35Q15 32 17.5 29Z"/>
+  <path d="M55 5H61Q64 5 62 7.5L42 32L62 56.5Q64 59 61 59H55L33 32Z"/>
+</svg>

@@ -1,6 +1,6 @@
 import { chromium } from 'playwright'
 import { strFromU8, unzipSync } from 'fflate'
-import { readFileSync } from 'node:fs'
+import { readFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 
 const home = process.env.URL || 'http://localhost:5173/'
@@ -21,7 +21,13 @@ try {
   const download = async () => {
     const ready = page.waitForEvent('download')
     await button('Download ZIP').click()
-    return unzipSync(readFileSync(await (await ready).path()))
+    const archive = await ready
+    const bytes = readFileSync(await archive.path())
+    if (process.env.NATIVE_ARCHIVES && /-(godot|unity)-/.test(archive.suggestedFilename())) {
+      mkdirSync(process.env.NATIVE_ARCHIVES, { recursive: true })
+      writeFileSync(process.env.NATIVE_ARCHIVES + '/' + archive.suggestedFilename(), bytes)
+    }
+    return unzipSync(bytes)
   }
   const setup = (files) => JSON.parse(strFromU8(files['integration.json']))
   const restart = () => button('Start over').click()
@@ -37,7 +43,7 @@ try {
   await choice('detect').hover()
   await page.getByText('Example match', { exact: false }).waitFor()
   await pick('detect')
-  assert(await choice('unity').locator('input').isDisabled())
+  assert(await choice('unity').locator('input').isEnabled())
   await pick('web', 'js')
   const detection = await download()
   assert.equal(setup(detection).answers.goal, 'detect')
@@ -77,6 +83,45 @@ try {
   await page.getByRole('combobox', { name: 'Device' }).selectOption('switch2')
   await page.locator('figcaption').filter({ hasText: 'Switch 2 Pro' }).waitFor()
   await restart()
+  for (const engine of ['godot', 'unity']) {
+    const godot = engine === 'godot'
+    const root = godot ? 'addons/keyline/' : 'Packages/com.keyline.controls/Runtime/Resources/Keyline/'
+    await pick('detect', engine)
+    const devices = await download()
+    assert(devices[godot ? 'Detect.gd' : 'Detect.cs'] && devices['README.md'])
+    assert(!devices['pack.json'] && !devices['tools/rebuild.mjs'])
+    assert(JSON.parse(strFromU8(devices[root + 'keyline.json'])).rules.length > 10)
+    assert(!Object.keys(devices).some((k) => k.endsWith('.png')))
+    await restart()
+    for (const goal of ['live', 'prompt', 'diagram']) {
+      const script = godot
+        ? root + (goal === 'diagram' ? 'keyline_diagram.gd' : 'keyline_prompt.gd')
+        : 'Packages/com.keyline.controls/Runtime/' +
+          (goal === 'diagram' ? 'KeylineDiagram.cs' : 'KeylinePrompt.cs')
+      if (goal === 'live') {
+        await pick('live')
+        await choice(engine).hover()
+        await page.getByText(/Idle and pressed/).waitFor()
+        await pick(engine)
+      } else {
+        const build = godot === (goal === 'diagram')
+        await pick(goal, build ? 'build' : 'runtime', engine)
+      }
+      const bundle = await download()
+      assert(bundle[script] && bundle['tools/rebuild.mjs'])
+      assert.match(strFromU8(bundle['README.md']), /node rebuild.mjs/)
+      assert(!bundle['adapter.zip'] && !bundle['core.js'])
+      const pack = JSON.parse(strFromU8(bundle[root + 'keyline.json']))
+      assert.equal(pack.version, 1)
+      assert(pack.profiles.some((p) => p.id === 'switch2'))
+      assert(pack.profiles.some((p) => p.keyboard))
+      for (const name of pack.pages) assert.equal(bundle[root + name + '.png'][0], 137)
+      if (goal === 'diagram') assert(pack.profiles.every((p) => p.diagram >= 0))
+      else assert(pack.profiles[0].actions.some((a) => a.id === 'equip' && a.pressed !== a.idle))
+      assert.equal(JSON.parse(strFromU8(bundle['pack.json'])).mode, goal === 'live' ? 'prompt' : goal)
+      await restart()
+    }
+  }
   await page.setViewportSize({ width: 320, height: 690 })
   await pick('prompt', 'now')
   await page.locator('summary').filter({ hasText: 'Actions' }).click()

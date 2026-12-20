@@ -1,0 +1,4 @@
+{
+  "name": "Keyline.Runtime",
+  "references": ["Unity.InputSystem", "UnityEngine.UI"]
+}

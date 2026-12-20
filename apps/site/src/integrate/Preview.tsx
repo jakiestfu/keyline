@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Viewer } from '@keyline/react'
 import { Keyline, type Pad, type Binding, type Options, type mount, pads } from '@keyline/core'
-import { type Answers, type Setup, timing } from '@keyline/integrate'
+import { isEngine, type Answers, type Setup, timing } from '@keyline/integrate'
 
 const pad: Binding[] = [
   { label: 'Move', gamepad: { stick: 'left' } },
@@ -125,6 +125,28 @@ export function Preview({ answers: a, setup, hint }: { answers: Answers; setup: 
         caption="Try your keyboard or gamepad"
       />
     )
+  if (goal === 'live' && isEngine(a.platform))
+    return (
+      <figure>
+        <div className="artwork collection">
+          {[false, true].map((down) => (
+            <Viewer
+              key={String(down)}
+              controls={pad}
+              device="gamepad"
+              controller="switch2"
+              mode="single"
+              action="1"
+              labels={false}
+              pressed={down ? ['south'] : []}
+              ink="#121212"
+              paper="#faf9f5"
+            />
+          ))}
+        </div>
+        <figcaption>{hint} · Idle and pressed</figcaption>
+      </figure>
+    )
   if (goal === 'live' || a.input === 'manual' || a.input === 'both')
     return (
       <figure>
@@ -151,6 +173,7 @@ export function Preview({ answers: a, setup, hint }: { answers: Answers; setup: 
     interactive: false,
     rotatable: false,
     accessibility: undefined,
+    ...(isEngine(a.platform) && prompt ? { labels: false } : {}),
     mode: prompt ? 'single' : options.mode === 'single' ? 'fitted' : options.mode,
     action: prompt ? action : undefined,
     ...(variant && options.device !== 'gamepad'
@@ -172,7 +195,9 @@ export function Preview({ answers: a, setup, hint }: { answers: Answers; setup: 
           <Viewer controls={bindings} {...view} device="keyboard" layout="macbook" />
           <Viewer controls={bindings} {...view} device="gamepad" controller="switch2" />
         </div>
-        <figcaption>{hint ?? 'Build time'} · Two SVG files</figcaption>
+        <figcaption>
+          {hint ?? 'Build time'} · {isEngine(a.platform) ? 'Texture atlas' : 'Two SVG files'}
+        </figcaption>
       </figure>
     )
   }

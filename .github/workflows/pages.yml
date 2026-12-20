@@ -30,6 +30,16 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
       - run: pnpm exec playwright install --only-shell chromium
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '8.0.x'
+      - name: Test native packs, Godot export and C# lookup
+        run: |
+          archive=Godot_v4.2.2-stable_macos.universal.zip
+          curl --fail --location --retry 3 "https://github.com/godotengine/godot/releases/download/4.2.2-stable/$archive" -o "$RUNNER_TEMP/$archive"
+          echo "72dc2e7ae0984adcd3ebc0598fc0e1bedd30a3d918c393908f3f4ce8f97f36e084bbe15c999014fb2dcce8e9fe03929fef7c033a9952f6c8ec08925ea5558f2b  $RUNNER_TEMP/$archive" | shasum -a 512 -c -
+          ditto -x -k "$RUNNER_TEMP/$archive" "$RUNNER_TEMP/keyline-godot"
+          GODOT="$RUNNER_TEMP/keyline-godot/Godot.app/Contents/MacOS/Godot" DOTNET=dotnet node tests/engines/run.mjs
       - run: node scripts/og.mjs
       - run: node scripts/browser-ci.mjs
       - name: Build and test CLI archives for Pages

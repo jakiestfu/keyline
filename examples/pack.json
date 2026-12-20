@@ -1,0 +1,14 @@
+{
+  "profiles": ["ansi", "xbox", "dualsense", "switch2", "standard"],
+  "controls": [
+    { "id": "equip", "label": "Equip", "code": "KeyE", "gamepad": { "button": "south" } },
+    {
+      "id": "move",
+      "label": "Move",
+      "codes": ["KeyW", "KeyA", "KeyS", "KeyD"],
+      "gamepad": { "stick": "left" }
+    },
+    { "id": "fire", "label": "Fire", "code": "Space", "gamepad": { "button": "rt" } }
+  ],
+  "include": ["KeyF", "west"]
+}

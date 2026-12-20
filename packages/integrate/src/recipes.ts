@@ -112,6 +112,9 @@ export function recipe(p: Plan, project: Project) {
   const files: Record<string, string> = {}
   let entry: string
   switch (p.recipe) {
+    case 'godot':
+    case 'unity':
+      throw Error('Use the native integration recipe')
     case 'svg':
       entry = 'example.html'
       files[entry] =

@@ -480,3 +480,10 @@
     }
   }
 }
+
+.native-summary {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 6px 0 16px;
+}

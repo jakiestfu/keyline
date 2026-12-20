@@ -208,6 +208,44 @@ td {
 td:first-child {
   min-width: 120px;
 }
+.matrix {
+  overflow-x: auto;
+  scroll-padding-inline-start: 132px;
+}
+.matrix [role="img"] {
+  font-size: 18px;
+  line-height: 1;
+}
+.matrix [aria-label="Unavailable"] {
+  color: var(--muted);
+}
+.matrix table {
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.matrix th,
+.matrix td {
+  padding: 10px 8px;
+  vertical-align: middle;
+  overflow-wrap: normal;
+  white-space: nowrap;
+}
+.matrix tr > :first-child {
+  position: sticky;
+  left: 0;
+  padding-left: 0;
+  background: var(--paper);
+  border-right: 1px solid var(--line);
+  text-align: left;
+  white-space: normal;
+  min-width: 124px;
+}
+.matrix tbody th {
+  font-weight: 500;
+}
 @media (max-width: 860px) {
   :root {
     --top: 60px;

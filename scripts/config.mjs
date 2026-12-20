@@ -1,13 +1,14 @@
 import fs from 'node:fs'
 const read = (file) => JSON.parse(fs.readFileSync(file))
-const { name, package: pkg, react, integrate, command, homepage } = read('project.json')
+const { name, package: pkg, react, integrate, pack, command, homepage } = read('project.json')
 const valid = /^(?:@[a-z0-9-]+\/)?[a-z0-9-]+$/
 if (
   !name.trim() ||
   !valid.test(pkg) ||
   !valid.test(react) ||
   !valid.test(integrate) ||
-  new Set([pkg, react, integrate]).size !== 3 ||
+  !valid.test(pack) ||
+  new Set([pkg, react, integrate, pack]).size !== 4 ||
   !/^[a-z0-9][a-z0-9-]*$/.test(command) ||
   !/^https:\/\/[a-z0-9./-]+\/$/.test(homepage)
 )
@@ -16,6 +17,7 @@ const core = read('packages/core/package.json')
 const adapter = read('packages/react/package.json')
 const wizard = read('packages/integrate/package.json')
 const names = new Map([
+  [read('packages/pack/package.json').name, pack],
   [wizard.name, integrate],
   [core.name, pkg],
   [adapter.name, react],
@@ -23,6 +25,7 @@ const names = new Map([
 const changed = [...names].some(([from, to]) => from !== to)
 for (const file of [
   'packages/core/package.json',
+  'packages/pack/package.json',
   'packages/react/package.json',
   'packages/integrate/package.json',
   'apps/site/package.json',
@@ -44,7 +47,7 @@ for (const file of [
 if (changed) {
   for (const file of [
     'packages/react/src/index.ts',
-    ...['packages/integrate/src', 'apps/site/src/integrate'].flatMap((dir) =>
+    ...['packages/pack/src', 'packages/integrate/src', 'apps/site/src/integrate'].flatMap((dir) =>
       fs
         .readdirSync(dir)
         .filter((file) => /\.tsx?$/.test(file))

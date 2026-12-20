@@ -20,6 +20,25 @@ export default async function Guide() {
         if (depth === 2) sections.push({ id, text })
         return `<h${depth} id="${id}">${text}</h${depth}>`
       },
+      table({ header, rows }) {
+        if (sections.at(-1)?.id !== 'feature-matrix') return false
+        const cell = (item) => {
+          const text = this.parser.parseInline(item.tokens)
+          if (text !== '☑' && text !== '☐') return text
+          const label = text === '☑' ? 'Supported' : 'Unavailable'
+          return `<span role="img" aria-label="${label}">${text}</span>`
+        }
+        const columns = header.map((item) => `<th scope="col">${cell(item)}</th>`).join('')
+        const body = rows
+          .map(([feature, ...values]) => {
+            const cells = values.map((item) => `<td>${cell(item)}</td>`).join('')
+            return `<tr><th scope="row">${cell(feature)}</th>${cells}</tr>`
+          })
+          .join('')
+        return `<div class="matrix" role="region" aria-labelledby="feature-matrix" tabindex="0">
+          <table><thead><tr>${columns}</tr></thead><tbody>${body}</tbody></table>
+        </div>`
+      },
       link(token) {
         if (token.href.startsWith('./'))
           token.href = project.repository + '/blob/main/' + token.href.slice(2)

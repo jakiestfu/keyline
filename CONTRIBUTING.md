@@ -73,3 +73,7 @@ npm releases are separate. After authenticating with an account that can publish
 Edit `project.json` to change the display name or package identifier. Run `pnpm configure`, then `pnpm install` to relink the packages and `pnpm build` to regenerate artifacts. The React package name, CLI command and Pages URL are configured independently in the same file. Restart the local server after changing configuration. Use `pnpm libs` and `pnpm bundle` to refresh library builds and downloadable browser modules after core changes.
 
 [Original research](PLAN.md) records the initial proposal. [The guide](docs.md) describes the implemented packages.
+
+## Native packs
+
+Run `pnpm test:engines` after installing Playwright Chromium to compare the downloaded rebuild tool with the Node compiler. Set `GODOT` to the Godot 4 executable and `DOTNET` to the .NET 8 SDK executable to run both native fixture suites. Godot checks viewport input in the imported project and its exported PCK. The C# suite tests the pack reader independently of the Unity editor. Set `NATIVE_ARCHIVES` to an output directory when running `pnpm browser:ci` to keep the actual wizard ZIPs for editor testing. See [pack configuration](packages/pack/README.md).

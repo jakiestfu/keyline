@@ -45,11 +45,27 @@ test('all branches resolve in five steps or fewer and reject unavailable choices
     }
   }
   visit({})
-  assert.deepEqual([...recipes].sort(), ['ci', 'cli', 'detect', 'node', 'react', 'svg', 'vanilla'])
+  assert.deepEqual([...recipes].sort(), [
+    'ci',
+    'cli',
+    'detect',
+    'godot',
+    'node',
+    'react',
+    'svg',
+    'unity',
+    'vanilla',
+  ])
   const live = { goal: 'live', platform: 'web', framework: 'react', input: 'manual' }
   assert.deepEqual(answer(live, 'goal', 'prompt'), { goal: 'prompt' })
   assert.equal(resolve({ ...live, timing: 'now' }).when, 'runtime')
-  assert.throws(() => resolve({ ...live, platform: 'unity' }))
+  assert.equal(resolve({ ...live, platform: 'unity' }).recipe, 'unity')
+  for (const platform of ['godot', 'unity']) {
+    const detect = generateFiles(plan({ goal: 'detect', platform }, setup), project)
+    assert.equal(detect.modules['adapter.zip'], platform + '-detection.zip')
+    assert(!JSON.stringify(detect.files).includes('KeyW'))
+    assert.equal(plan({ goal: 'live', platform }, setup).prompt, true)
+  }
   assert.throws(() => resolve({ goal: 'live' }))
 })
 

@@ -23,7 +23,8 @@
     "clsx": "catalog:",
     "tailwind-merge": "catalog:",
     "@keyline/integrate": "workspace:*",
-    "@shadcn/react": "catalog:"
+    "@shadcn/react": "catalog:",
+    "@keyline/pack": "workspace:*"
   },
   "devDependencies": {
     "@types/react": "catalog:",

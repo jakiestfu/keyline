@@ -1,6 +1,6 @@
-import { identifyGamepad, type GamepadIdentity } from './devices/identify.js'
+import { families, identifyGamepad, type GamepadIdentity } from './devices/identify.js'
 import { gamepadSelection, readGamepads, watchGamepads, type GamepadAccess } from './runtime/gamepad.js'
-import type { Pad } from './devices/catalog.js'
+import { detected, type Pad } from './devices/catalog.js'
 
 export { identifyGamepad, type GamepadInfo, type GamepadIdentity } from './devices/identify.js'
 export type { GamepadAccess } from './runtime/gamepad.js'
@@ -86,3 +86,19 @@ export function on(
 }
 
 export const Keyline = { identifyGamepad, detect, detectAll, on } as const
+
+// Preserve detection priority for native hosts. Only ship data for the selected profiles.
+export function detectionRules(profiles: readonly string[]) {
+  const rules = detected
+    .filter((d) => profiles.includes(d.id))
+    .map((d) => ({
+      profile: d.id as string,
+      vendor: '',
+      hardware: [...(d.hardwareIds ?? [])],
+      pattern: d.match?.source ?? '',
+    }))
+  for (const { profile, vendor, match } of families) {
+    if (profiles.includes(profile)) rules.push({ profile, vendor, hardware: [], pattern: match.source })
+  }
+  return rules
+}

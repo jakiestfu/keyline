@@ -5,7 +5,7 @@
   "packageManager": "pnpm@12.9.1",
   "scripts": {
     "build": "pnpm libs && pnpm bundle && pnpm --dir apps/site build && pnpm --dir apps/docs build && node scripts/docs.mjs",
-    "libs": "node scripts/config.mjs && tsc -b packages/core packages/react packages/integrate",
+    "libs": "node scripts/config.mjs && tsc -b packages/core packages/react packages/integrate packages/pack",
     "bundle": "node scripts/bundle.mjs",
     "dev": "pnpm libs && pnpm bundle && pnpm --parallel --filter playground --filter docs run dev",
     "test": "pnpm libs && node --test tests/*.test.mjs",
@@ -24,7 +24,9 @@
     "configure": "node scripts/config.mjs",
     "geometry": "pnpm libs && node scripts/geometry.mjs",
     "device": "pnpm libs && node scripts/device.mjs",
-    "browser:ci": "node scripts/browser-ci.mjs"
+    "browser:ci": "node scripts/browser-ci.mjs",
+    "pack:build": "pnpm libs && node packages/pack/dist/cli.js",
+    "test:engines": "pnpm libs && pnpm bundle && node tests/engines/run.mjs"
   },
   "devDependencies": {
     "fflate": "catalog:",

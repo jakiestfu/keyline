@@ -1,6 +1,6 @@
 # Documentation
 
-Turn keyboard and gamepad bindings into accessible SVGs. Try the [editor](https://jakiestfu.github.io/keyline/editor/) or start with code.
+Turn keyboard and gamepad bindings into accessible SVGs or game UI. Try the [editor](https://jakiestfu.github.io/keyline/editor/) or start with code.
 
 ## Quick start
 
@@ -23,6 +23,28 @@ const controls = [
 
 const svg = renderSvg(controls, { layout: 'macbook' })
 ```
+
+## Feature matrix
+
+☑ Supported · ☐ Unavailable · Text indicates the format or limits.
+
+| Feature | [Browser](#browser) | [React](#react) | [Node.js](#quick-start) | [CLI](#command-line) | [Godot 4](#godot-4) | [Unity 6](#unity-6-preview) |
+| --- | --- | --- | --- | --- | --- | --- |
+| Artwork | SVG | SVG | SVG | SVG | PNG atlas | PNG atlas |
+| Action prompts | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| Full and fitted diagrams | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| Trigger close-ups | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| Accessible text | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| Press feedback | Live | Live | Static | Static | Prompts | Prompts |
+| Automatic device switching | ☑ | ☑ | ☐ | ☐ | ☑ | ☑ |
+| Controller identification | ☑ | ☑ | From ID | ☐ | ☑ | ☑ |
+| Binding changes | Live | Live | Render again | Rebuild | Prompts | Prompts |
+| Analog stick and trigger motion | ☑ | ☑ | ☐ | ☐ | ☐ | ☐ |
+| Drag to rotate | ☑ | ☑ | ☐ | ☐ | ☐ | ☐ |
+
+React renders static SVG until mount. The CLI works the same on macOS, Windows and Linux (x64 and ARM64).
+
+The [wizard](https://jakiestfu.github.io/keyline/integrate/) and [Node.js pack builder](#rebuild-artwork) generate the PNG atlases. Godot and Unity prompts use packed sprites or fall back to text after rebinding. Rebuild fixed diagrams when bindings change. Unity 6 is in preview. Unreal Engine has no native add-on yet.
 
 ## Bindings
 
@@ -175,3 +197,47 @@ When your game handles input, use `input: 'manual'` and forward events with `pre
 For a quick export, choose **Add to game** in the editor to download the current bindings, source, accessible descriptions and CLI input. A shared playground link includes your bindings and settings. Anyone with the link can read them.
 
 For custom hardware, [register a device](./packages/core/README.md#device-definitions) or try the [example definitions](./CONTRIBUTING.md#authoring-devices).
+
+## Godot and Unity
+
+Open [Add to game](https://jakiestfu.github.io/keyline/integrate/), choose a goal, then select **Godot** or **Unity**. For prompts and diagrams, choose **At build time** or **During play** to reach the engine picker. **Just once** downloads standalone SVGs.
+
+| Goal | What ships |
+| --- | --- |
+| Action prompts | One control or group per action, with idle and pressed sprites |
+| Control diagrams | Fixed views with labels, fitted fades and trigger close-ups |
+| Interactive controls | Native button prompts with press and release feedback |
+| Device detection | A controller lookup and an example script, without textures |
+
+The ZIP works without Node in your game. Use the action IDs from your game in the editor, for example `equip`. One artwork pack can cover many devices.
+
+### Godot 4
+
+1. Copy `addons/keyline` into the project. Include `addons/keyline/keyline.json` in the export preset’s non-resource filter and export the PNG resources.
+2. Add and size a `KeylinePrompt` or `KeylineDiagram` node. For a prompt, set **Action** to the matching InputMap action.
+3. Call `refresh()` after changing InputMap. Use the `description_changed` signal for accessible text.
+
+For detection, call `KeylineDevices.controller(device)` with a connected joypad ID.
+
+### Unity 6 preview
+
+1. Copy `Packages/com.keyline.controls` into a Unity 6 project using uGUI and the Input System.
+2. Add `KeylinePrompt` or `KeylineDiagram` under a Canvas and assign **Player Input**. For prompts, set **Action Id** and assign the matching **Action** reference.
+3. Enable the actions in your game. Use `DescriptionChanged` for accessible text.
+
+For detection, call `Keyline.KeylineDevices.Identify(pad)` with a connected Gamepad.
+
+### Rebuild artwork
+
+Edit `pack.json` in the extracted ZIP. Set `mode` to `both` for prompts and diagrams together. Add spare inputs such as `"include": ["KeyF", "west"]` for rebinding. Missing sprites fall back to text. Rebuild diagrams when bindings change.
+
+Run these commands from the extracted folder with Node 24, then copy the updated native folder into your game.
+
+```sh
+cd tools
+npm install
+npx playwright install --only-shell chromium
+node rebuild.mjs
+```
+
+Continuous stick motion, analog travel and free rotation are available in the web viewer. See the [pack reference](./packages/pack/README.md) for custom input and automated builds.

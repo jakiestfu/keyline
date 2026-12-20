@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="currentColor">
+  <title>Keystroke</title>
+  <path fill-rule="evenodd" d="M19 5H45Q55 5 55.8 15L57 34Q57.6 44 47 44H17Q6.4 44 7 34L8.2 15Q9 5 19 5ZM21 13V36H27.5V27.5H30L37 36H45L34.8 24L44.5 13H36.7L29.7 21.6H27.5V13Z"/>
+  <path d="M5 42Q8.2 48 17 48H47Q55.8 48 59 42L60.7 49Q62.6 59 51 59H13Q1.4 59 3.3 49Z"/>
+</svg>

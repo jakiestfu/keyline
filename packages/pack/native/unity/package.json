@@ -1,0 +1,11 @@
+{
+  "name": "com.keyline.controls",
+  "displayName": "Keyline",
+  "version": "0.1.0",
+  "unity": "6000.0",
+  "description": "Control prompts and diagrams for Unity UI and the Input System.",
+  "dependencies": {
+    "com.unity.inputsystem": "1.14.0",
+    "com.unity.ugui": "2.0.0"
+  }
+}

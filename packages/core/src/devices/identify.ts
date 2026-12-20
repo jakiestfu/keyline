@@ -52,6 +52,12 @@ function parse(info: GamepadInfo) {
   return { name, vendorId, productId }
 }
 
+export const families = [
+  { match: /xbox|xinput/i, vendor: '045e', profile: 'xbox' },
+  { match: /playstation/i, vendor: '054c', profile: 'dualshock' },
+  { match: /nintendo|switch/i, vendor: '057e', profile: 'switch' },
+] as const
+
 type Selection = Pick<GamepadIdentity, 'profile' | 'match' | 'confidence'>
 function select(
   id: string,
@@ -68,14 +74,7 @@ function select(
   const known = detected.find((d) => d.match?.test(id))
   if (known) return { profile: known.id as Pad, match: 'name', confidence: 'medium' }
   // XInput and generic brand strings indicate a layout, not a model.
-  const profile =
-    /xbox|xinput/i.test(name) || vendorId === '045e'
-      ? 'xbox'
-      : /playstation/i.test(name) || vendorId === '054c'
-        ? 'dualshock'
-        : /nintendo|switch/i.test(name) || vendorId === '057e'
-          ? 'switch'
-          : undefined
+  const profile = families.find((f) => f.match.test(name) || f.vendor === vendorId)?.profile
   return profile
     ? { profile, match: 'family', confidence: 'low' }
     : { profile: 'standard', match: 'fallback', confidence: 'none' }

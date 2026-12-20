@@ -1,0 +1,42 @@
+{
+  "name": "@keyline/pack",
+  "version": "0.1.0",
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "native"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./node": {
+      "types": "./dist/node.d.ts",
+      "import": "./dist/node.js"
+    }
+  },
+  "dependencies": {
+    "@keyline/core": "workspace:*",
+    "@keyline/integrate": "workspace:*",
+    "@fontsource-variable/inter": "catalog:",
+    "playwright": "catalog:"
+  },
+  "homepage": "https://jakiestfu.github.io/keyline/",
+  "publishConfig": {
+    "access": "public"
+  },
+  "description": "Build native control atlases for Godot and Unity.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jakiestfu/keyline.git",
+    "directory": "packages/pack"
+  },
+  "bin": {
+    "keyline-pack": "./dist/cli.js"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:"
+  }
+}

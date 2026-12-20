@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="6">
+  <title>Binding</title>
+  <rect x="4" y="24" width="16" height="16" rx="4"/>
+  <path d="M20 32C35 32 26 13 43 13M20 32C35 32 26 51 43 51"/>
+  <circle cx="51" cy="13" r="8.5"/>
+  <circle cx="51" cy="51" r="8.5"/>
+</svg>

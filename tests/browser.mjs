@@ -692,6 +692,7 @@ try {
   for (const [width, label] of [
     [1280, 'Device detection'],
     [320, 'Bindings'],
+    [320, 'Feature matrix'],
   ]) {
     await page.setViewportSize({ width, height: 720 })
     if (width === 320) await nav.locator('summary').click()
@@ -706,6 +707,16 @@ try {
     assert(top >= 100 && top < 155, 'Heading clears the sticky navigation')
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
   }
+  const matrix = page.getByRole('region', { name: 'Feature matrix' })
+  assert.deepEqual(await matrix.getByRole('columnheader').allTextContents(), [
+    'Feature', 'Browser', 'React', 'Node.js', 'CLI', 'Godot 4', 'Unity 6',
+  ])
+  const rotation = matrix.getByRole('row', { name: /Drag to rotate/ })
+  assert.equal(await rotation.getByRole('img', { name: 'Supported' }).count(), 2)
+  assert.equal(await rotation.getByRole('img', { name: 'Unavailable' }).count(), 4)
+  await matrix.focus()
+  await page.keyboard.press('ArrowRight')
+  await page.waitForFunction(() => document.querySelector('.matrix').scrollLeft > 0)
   await openEditor()
   await page.waitForURL(new URL('editor/', home).href)
   assert.deepEqual(errors, [])

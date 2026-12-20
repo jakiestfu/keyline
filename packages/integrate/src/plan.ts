@@ -7,7 +7,7 @@ import {
   type Pad,
   type Options,
 } from '@keyline/core'
-import { flow, resolve, settings, type Answers } from './questions.js'
+import { flow, isEngine, resolve, settings, type Answers } from './questions.js'
 
 export type Setup = {
   bindings: readonly Binding[]
@@ -39,7 +39,7 @@ export function initialProfile({ bindings, options }: Setup) {
   return options.layout && options.layout !== 'auto' ? options.layout : 'ansi'
 }
 
-function jobsFor(setup: Setup, prompt: boolean) {
+export function jobsFor(setup: Setup, prompt: boolean) {
   const { bindings, options } = setup
   const ids = actionIds(bindings)
   const selected = setup.actions ?? (options.action != null ? [options.action] : ids)
@@ -75,11 +75,26 @@ function jobsFor(setup: Setup, prompt: boolean) {
   return jobs
 }
 
+export function nativeProfiles(setup: Setup) {
+  return [
+    ...new Set([
+      initialProfile(setup),
+      ...(setup.bindings.some((b) => b.gamepad) ? ['xbox', 'dualsense', 'switch2', 'standard'] : []),
+      ...(setup.options.device === 'gamepad' &&
+      setup.bindings.some((b) => Object.keys(b).some((k) => !['gamepad', 'id', 'label'].includes(k)))
+        ? ['ansi']
+        : []),
+    ]),
+  ]
+}
+
 export function plan(answers: Answers, setup: Setup) {
   const { answers: a, when, recipe } = resolve(answers)
+  const native = isEngine(recipe)
+  if (native && !setup.profiles) setup = { ...setup, profiles: nativeProfiles(setup) }
   const { bindings, options } = setup
-  const prompt = a.goal === 'prompt'
-  const detection = recipe === 'detect'
+  const prompt = a.goal === 'prompt' || (native && a.goal === 'live')
+  const detection = a.goal === 'detect'
   if (setup.source && !settings.source.choices.some((c) => c.value === setup.source))
     throw Error('Unknown binding source')
   if (setup.device && !settings.device.choices.some((c) => c.value === setup.device))
@@ -87,7 +102,7 @@ export function plan(answers: Answers, setup: Setup) {
   const source = when === 'now' || detection ? 'editor' : (setup.source ?? 'editor')
   if (source === 'player' && when !== 'runtime')
     throw new Error('Player settings require runtime rendering.')
-  const live = when === 'runtime' && !detection
+  const live = when === 'runtime' && !detection && !native
   const device = live
     ? (setup.device ?? (a.input === 'manual' ? 'game' : options.device === 'auto' ? 'auto' : 'fixed'))
     : 'fixed'
@@ -109,17 +124,33 @@ export function plan(answers: Answers, setup: Setup) {
     view.input = a.input === 'manual' ? 'manual' : 'automatic'
     if (a.goal === 'live') view.interactive = true
   }
-  const jobs = when !== 'runtime' ? jobsFor(setup, prompt) : []
+  const batch = !detection && (native || when !== 'runtime')
+  const jobs = batch ? jobsFor(setup, prompt) : []
   const requested =
     (setup.profiles?.length ?? 1) *
     (prompt ? (setup.actions?.length ?? (options.action ? 1 : bindings.length)) : 1)
-  const skipped = when === 'runtime' ? 0 : requested - jobs.length
+  const skipped = !batch ? 0 : requested - jobs.length
   const summary = flow(a).map(
     (q) => q.choices.find((c) => c.value === a[q.name as keyof Answers])!.label,
   )
   if (live) summary.push(settings.device.choices.find((c) => c.value === device)!.label)
-  if (!detection && when !== 'now')
+  if (!native && !detection && when !== 'now')
     summary.push(settings.source.choices.find((c) => c.value === source)!.label)
-  return { answers: a, summary, recipe, when, source, device, bindings, view, jobs, skipped } as const
+  return {
+    native,
+    batch,
+    prompt,
+    detection,
+    answers: a,
+    summary,
+    recipe,
+    when,
+    source,
+    device,
+    bindings,
+    view,
+    jobs,
+    skipped,
+  } as const
 }
 export type Plan = ReturnType<typeof plan>

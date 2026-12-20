@@ -6,5 +6,6 @@
   "react": "@keyline/react",
   "repository": "https://github.com/jakiestfu/keyline",
   "homepage": "https://jakiestfu.github.io/keyline/",
-  "integrate": "@keyline/integrate"
+  "integrate": "@keyline/integrate",
+  "pack": "@keyline/pack"
 }

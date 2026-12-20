@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="currentColor">
+  <title>Arcade</title>
+  <path fill-rule="evenodd" d="M17.5 14H46.5C53 14 56 18 58 25L62 44C64.1 55 55.8 59 49 52L41 43H23L15 52C8.2 59 -.1 55 2 44L6 25C8 18 11 14 17.5 14ZM15.5 21V26.5H10V31.5H15.5V37H20.5V31.5H26V26.5H20.5V21ZM46 20a3 3 0 1 0 0 6a3 3 0 1 0 0-6ZM46 32a3 3 0 1 0 0 6a3 3 0 1 0 0-6ZM40 26a3 3 0 1 0 0 6a3 3 0 1 0 0-6ZM52 26a3 3 0 1 0 0 6a3 3 0 1 0 0-6Z"/>
+  <rect x="10" y="6" width="15" height="5" rx="2.5"/>
+  <rect x="39" y="6" width="15" height="5" rx="2.5"/>
+</svg>

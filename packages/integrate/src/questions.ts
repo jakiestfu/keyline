@@ -11,12 +11,10 @@ export type Question = {
   choices: readonly Choice[]
 }
 
-const engines = ['Unity', 'Godot', 'Unreal Engine'].map((label) => ({
-  value: label.split(' ')[0].toLowerCase(),
-  label,
-  description: 'Coming soon',
-  disabled: true,
-}))
+export const engines = ['godot', 'unity'] as const
+export function isEngine(value?: string): value is (typeof engines)[number] {
+  return value === 'godot' || value === 'unity'
+}
 
 export const questions = {
   goal: {
@@ -31,7 +29,7 @@ export const questions = {
       {
         value: 'prompt',
         label: 'Action prompts',
-        description: 'Show one hint at a time, like E to equip.',
+        description: 'Show a key or button for an action, like E to equip.',
       },
       {
         value: 'live',
@@ -49,7 +47,11 @@ export const questions = {
     name: 'timing',
     title: 'When should it update?',
     choices: [
-      { value: 'now', label: 'Just once', description: 'Download finished SVGs to use anywhere.' },
+      {
+        value: 'now',
+        label: 'Just once',
+        description: 'Download standalone SVGs. For engine packages, choose build or play.',
+      },
       {
         value: 'build',
         label: 'At build time',
@@ -67,7 +69,9 @@ export const questions = {
     title: 'Where will it run?',
     choices: [
       { value: 'web', label: 'Web', description: 'A browser game, app or website.' },
-      ...engines,
+      { value: 'godot', label: 'Godot', description: 'Godot 4 controls with InputMap and GDScript.' },
+      { value: 'unity', label: 'Unity', description: 'Unity 6 UI with the Input System. Preview.' },
+      { value: 'unreal', label: 'Unreal Engine', description: 'Coming soon', disabled: true },
       {
         value: 'other',
         label: 'Other build system',
@@ -161,14 +165,18 @@ export function flow(a: Answers): Question[] {
   if (a.goal === 'diagram' || a.goal === 'prompt') steps.push(q.timing)
   const when = timing(a)
   if (!when || when === 'now') return steps
-  steps.push(
-    when === 'build'
-      ? q.platform
-      : {
-          ...q.platform,
-          choices: q.platform.choices.filter((c) => c.value !== 'other'),
-        },
-  )
+  steps.push({
+    ...q.platform,
+    choices: q.platform.choices
+      .filter((c) => when === 'build' || c.value !== 'other')
+      .map((c) =>
+        isEngine(c.value) && a.goal === 'live'
+          ? { ...c, description: 'Press and release prompts. Analog motion is web only.' }
+          : isEngine(c.value) && a.goal === 'detect'
+            ? { ...c, description: 'Identify connected gamepads locally. No artwork required.' }
+            : c,
+      ),
+  })
   if (a.platform !== 'web') return steps
   if (when === 'build') steps.push(q.build)
   else {
@@ -198,8 +206,9 @@ export function resolve(a: Answers) {
     valid = answer(valid, question.name, value)
   }
   const when = timing(valid)!
-  const recipe =
-    when === 'now'
+  const recipe = isEngine(valid.platform)
+    ? valid.platform
+    : when === 'now'
       ? 'svg'
       : when === 'build'
         ? (valid.build ?? 'cli')
@@ -212,6 +221,8 @@ export function resolve(a: Answers) {
 }
 
 export const titles = {
+  godot: 'Godot add-on',
+  unity: 'Unity package',
   svg: 'SVG assets',
   cli: 'Standalone CLI',
   node: 'Node.js build',
