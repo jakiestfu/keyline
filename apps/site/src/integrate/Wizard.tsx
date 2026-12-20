@@ -22,7 +22,7 @@ function QuestionStep({
   choose: (value: string) => void
 }) {
   const [pending, set] = useState(selected)
-  const pointer = useRef(false)
+  const autoAdvance = useRef(false)
   return (
     <Q.Root
       items={[question]}
@@ -32,23 +32,31 @@ function QuestionStep({
         if (pending) choose(pending)
       }}
       onKeyDownCapture={() => {
-        pointer.current = false
+        autoAdvance.current = false
       }}
     >
       <Q.Item name={question.name} required>
         <Q.Title>{question.title}</Q.Title>
-        <Q.Choices className="choices" onPointerLeave={() => preview(pending)}>
+        <Q.Choices
+          className="choices"
+          onPointerLeave={(event) => {
+            if (event.pointerType !== 'touch') preview(pending)
+          }}
+        >
           {question.choices.map((c) => (
             <Q.Choice
               key={c.value}
               value={c.value}
               checked={pending === c.value}
               disabled={c.disabled}
-              onPointerDown={() => {
-                pointer.current = true
+              onPointerDown={(event) => {
+                // A touchscreen can share a desktop with a hover-capable mouse.
+                autoAdvance.current =
+                  event.pointerType === 'mouse' &&
+                  matchMedia('(min-width: 851px) and (any-hover: hover)').matches
               }}
-              onPointerEnter={() => {
-                if (!c.disabled) preview(c.value)
+              onPointerEnter={(event) => {
+                if (event.pointerType !== 'touch' && !c.disabled) preview(c.value)
               }}
               onFocus={() => preview(c.value)}
               onChange={() => {
@@ -58,7 +66,7 @@ function QuestionStep({
             >
               <Q.ChoiceInput
                 onClick={() => {
-                  if (pointer.current) choose(c.value)
+                  if (autoAdvance.current) choose(c.value)
                 }}
               />
               <Q.ChoiceLabel>
@@ -69,7 +77,7 @@ function QuestionStep({
           ))}
         </Q.Choices>
       </Q.Item>
-      <Q.Submit className="primary advance" data-ready={!!pending}>
+      <Q.Submit className="primary advance" disabled={!pending} data-ready={!!pending}>
         Continue
       </Q.Submit>
     </Q.Root>

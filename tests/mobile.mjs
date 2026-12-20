@@ -103,6 +103,41 @@ try {
   )
   assert.equal(await svg.innerHTML(), finalArt, 'Resting artwork matches a fresh full-detail render')
   console.log('Mobile layout, keyboard clearance, touch inertia and rotation history passed.')
+
+  await page.goto(new URL('integrate/', home).href)
+  await page.locator('astro-island:not([ssr])').waitFor({ state: 'attached' })
+  assert.equal(
+    await page.evaluate(() => getComputedStyle(document.scrollingElement).overscrollBehavior),
+    'none',
+  )
+  const next = page.getByRole('button', { name: 'Continue' })
+  const pick = async (value) => {
+    const input = page.locator('input[value="' + value + '"]')
+    await page.locator('label').filter({ has: input }).tap()
+    assert(await input.isChecked())
+    assert(await next.isEnabled())
+  }
+  assert(await next.isDisabled())
+  await pick('prompt')
+  await page.locator('.artwork.isolated').waitFor()
+  await pick('detect')
+  await page.locator('.artwork.detected').waitFor()
+  await pick('prompt')
+  await next.tap()
+  await pick('build')
+  await page.locator('.artwork.collection').waitFor()
+  await next.tap()
+  assert(await page.locator('input[value="unreal"]').isDisabled())
+  await page.getByRole('button', { name: 'Back' }).tap()
+  assert(await page.locator('input[value="build"]').isChecked())
+  await pick('now')
+  await next.tap()
+  await page.getByRole('button', { name: 'Download ZIP' }).waitFor()
+  await page.setViewportSize({ width: 1024, height: 768 })
+  await page.getByRole('button', { name: 'Start over' }).tap()
+  await pick('detect')
+  await page.locator('.artwork.detected').waitFor()
+  console.log('Touch selection updates the preview and waits for Continue, including after Back.')
 } finally {
   await browser.close()
 }

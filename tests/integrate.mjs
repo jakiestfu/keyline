@@ -123,7 +123,11 @@ try {
     }
   }
   await page.setViewportSize({ width: 320, height: 690 })
-  await pick('prompt', 'now')
+  for (const id of ['prompt', 'now']) {
+    await pick(id)
+    assert(await choice(id).locator('input').isChecked())
+    await button('Continue').click()
+  }
   await page.locator('summary').filter({ hasText: 'Actions' }).click()
   await page.locator('.multi[open]').getByText('Clear').click()
   await page.getByRole('checkbox', { name: 'Equip' }).check()

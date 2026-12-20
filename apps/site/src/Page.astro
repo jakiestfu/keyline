@@ -39,3 +39,9 @@ const socialImage = socialImageFor(project)
   </head>
   <body transition:animate={fade({duration: "360ms"})}><slot /></body>
 </html>
+
+<style is:global>
+  html, body {
+    overscroll-behavior: none;
+  }
+</style>

@@ -1,3 +1,7 @@
+html,
+body {
+  overscroll-behavior: none;
+}
 :root {
   --paper: #faf9f5;
   --ink: #121212;
