@@ -12,5 +12,8 @@ export default defineConfig({
   integrations: [react()],
   devToolbar: { enabled: false },
   build: { assets: 'assets' },
-  vite: { plugins: [tailwind()] },
+  vite: {
+    plugins: [tailwind()],
+    server: { proxy: { '/docs': { target: 'http://localhost:5174', ws: true } } },
+  },
 })

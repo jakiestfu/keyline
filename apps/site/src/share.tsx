@@ -199,6 +199,9 @@ export function Guide() {
       }
     >
       <div className="guide-body">
+        <a className="underline" href={import.meta.env.BASE_URL + 'docs/'} data-astro-reload>
+          Documentation
+        </a>
         <h3>Bind actions</h3>
         <p>
           Edit the JSON array. Use <code>key</code> for a character, <code>code</code> for a physical

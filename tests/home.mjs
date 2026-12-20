@@ -11,7 +11,7 @@ assert.deepEqual(
   readdirSync(site, { recursive: true })
     .filter((path) => path.endsWith('.html'))
     .sort(),
-  ['editor' + sep + 'index.html', 'index.html'],
+  ['docs' + sep + 'index.html', 'editor' + sep + 'index.html', 'index.html'],
 )
 let home = readFileSync(site + '/index.html', 'utf8')
 for (const [name, { bindings, options }] of Object.entries(devices)) {
@@ -29,4 +29,11 @@ for (const [name, { bindings, options }] of Object.entries(devices)) {
 }
 assert.doesNotMatch(home, /<(?:img|svg|canvas|picture)\b/)
 assert.match(readFileSync(site + '/editor/index.html', 'utf8'), /class="drawing"><svg/)
-console.log('Two static pages. All homepage graphics match Keyline output.')
+const docs = readFileSync(site + '/docs/index.html', 'utf8')
+for (const [, title] of readFileSync('docs.md', 'utf8').matchAll(/^## (.+)$/gm)) {
+  const id = title.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+  assert(docs.includes(`href="#${id}"`) && docs.includes(`id="${id}"`), title)
+}
+assert.match(docs, /<h1[^>]*>Documentation<\/h1>/)
+assert.match(home, /href="\.\/docs\/"/)
+console.log('Three static pages. All homepage graphics match Keyline output.')

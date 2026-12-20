@@ -159,7 +159,8 @@ try {
   await inspector.getByText('No controller detected').waitFor()
   await page.keyboard.press('Escape')
   await inspector.waitFor({ state: 'hidden' })
-  assert(await inspect.evaluate((el) => el === document.activeElement))
+  // Radix restores focus on the next task after the dialog unmounts.
+  await inspect.and(page.locator(':focus')).waitFor()
   await choose('MacBook')
   await page.mouse.click(620, 450)
   const checkFitted = async () => {
@@ -661,6 +662,29 @@ try {
   })
   await screen('catalog')
   await testSharedPlayground(page, home, button)
+  await page.goto(home)
+  await page.getByRole('link', { name: 'Documentation' }).click()
+  await page.waitForURL(new URL('docs/', home).href)
+  const nav = page.getByRole('navigation', { name: 'On this page' })
+  for (const [width, label] of [
+    [1280, 'Device detection'],
+    [320, 'Bindings'],
+  ]) {
+    await page.setViewportSize({ width, height: 720 })
+    if (width === 320) await nav.locator('summary').click()
+    await nav.getByRole('link', { name: label }).click()
+    await nav
+      .locator('[aria-current="location"]')
+      .filter({ hasText: label })
+      .first()
+      .waitFor({ state: 'attached' })
+    const section = page.getByRole('heading', { name: label })
+    const top = (await section.boundingBox()).y
+    assert(top >= 100 && top < 155, 'Heading clears the sticky navigation')
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  }
+  await openEditor()
+  await page.waitForURL(new URL('editor/', home).href)
   assert.deepEqual(errors, [])
   console.log(
     'Passed keyboard, pointer, editor, simulated gamepad, history, shared link, download and viewport checks.',

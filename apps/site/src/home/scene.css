@@ -23,8 +23,25 @@ body {
   overflow: hidden;
 }
 .intro {
+  position: relative;
   text-align: center;
   z-index: 1;
+}
+.docs-link {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: clamp(10px, 2.3vh, 22px);
+  font-size: 14px;
+  font-weight: 510;
+  letter-spacing: -0.025em;
+  text-decoration: none;
+  color: inherit;
+}
+.docs-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 .intro h1 {
   font-size: clamp(80px, min(11.6vw, 19vh), 220px);
@@ -394,7 +411,8 @@ body {
   }
   .command {
     --x: 48%;
-    --y: 74%;
+    --y: 81%;
+    --size: 10vw;
   }
 }
 @media (prefers-reduced-motion: reduce) {

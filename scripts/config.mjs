@@ -22,6 +22,7 @@ for (const file of [
   'packages/core/package.json',
   'packages/react/package.json',
   'apps/site/package.json',
+  'apps/docs/package.json',
 ]) {
   const manifest = read(file)
   manifest.name = names.get(manifest.name) ?? manifest.name
@@ -49,7 +50,10 @@ if (changed) {
     'apps/site/src/home/motion.ts',
     'apps/site/src/share.tsx',
     'apps/site/src/triggers.tsx',
+    'apps/docs/app/page.jsx',
     'README.md',
+    'docs.md',
+    'CONTRIBUTING.md',
     'packages/core/README.md',
     'packages/react/README.md',
     'PLAN.md',

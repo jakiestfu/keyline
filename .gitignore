@@ -7,3 +7,6 @@ apps/site/public/downloads
 /artifacts/
 
 apps/site/.astro/
+apps/docs/.next/
+apps/docs/out/
+apps/docs/AGENTS.md
