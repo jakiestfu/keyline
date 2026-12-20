@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { AlertCircle, RotateCcw, Undo2, Redo2 } from 'lucide-react'
-import project from '../../../project.json'
+import project from './project.ts'
 import { Button } from './components/ui'
 import { Editor, CopyButton } from './editor'
 import { Preview } from './preview'

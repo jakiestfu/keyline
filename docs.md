@@ -4,16 +4,16 @@ Turn keyboard and gamepad bindings into accessible SVGs or game UI. Try the [edi
 
 ## Quick start
 
-Download the ES module next to your script. The [workspace packages](./packages/core/README.md) are available from source.
+Install the [core package](./packages/core/README.md) for Node.js or a browser app with a bundler.
 
 ```sh
-curl -fsSLO https://jakiestfu.github.io/keyline/downloads/core.js
+npm install @keyline/core
 ```
 
 `renderSvg` returns a string in Node or the browser. Pass an array of actions or a reusable `Controls` instance.
 
 ```js
-import { renderSvg } from './core.js'
+import { renderSvg } from '@keyline/core'
 
 const controls = [
   { id: 'move', label: 'Move', codes: ['KeyW', 'KeyA', 'KeyS', 'KeyD'],
@@ -69,7 +69,7 @@ Each action has a label and a keyboard binding, a gamepad binding or both. Use s
 Add `<div id="controls"></div>` and mount the bindings from [Quick start](#quick-start). Auto follows the last keyboard or standard gamepad input. Interactive mode inverts pressed controls.
 
 ```js
-import { mount } from './core.js'
+import { mount } from '@keyline/core'
 
 const view = mount(document.querySelector('#controls'), controls, {
   device: 'auto',
@@ -85,14 +85,14 @@ Use `view.update(controls, options)` to replace bindings and settings. To pin a 
 
 ## React
 
-Save the adapter next to `core.js` in a project with React 18 or later. The viewer renders on the server and starts listening after mount. Pass a new array when bindings change.
+Install the adapter in a React 18 or later project. The viewer renders on the server and starts listening after mount. Pass a new array when bindings change.
 
 ```sh
-curl -fsSLO https://jakiestfu.github.io/keyline/downloads/react.js
+npm install @keyline/react
 ```
 
 ```jsx
-import { Viewer } from './react.js'
+import { Viewer } from '@keyline/react'
 
 export function EquipHint({ controls }) {
   return <Viewer controls={controls} mode="single" action="equip" interactive />
@@ -132,7 +132,7 @@ Use `switch2Handheld` for the console or `joycon2` for the detached pair. Set `j
 Open **Inspect controllers** in the editor and press a gamepad button. **Use Auto** follows input. Selecting a diagram pins it.
 
 ```js
-import { Keyline } from './core.js'
+import { Keyline } from '@keyline/core'
 
 const current = Keyline.detect()
 const stop = Keyline.on('devicechange', (pad, { devices, status }) => {
@@ -150,7 +150,7 @@ Trigger bindings add a quarter-angle close-up. Set `display: 'only'` to show jus
 Flick on a touchscreen to keep rotating. Touch again to stop. With reduced motion enabled, rotation stops when you lift your finger.
 
 ```js
-import { renderSvg, triggerPresets } from './core.js'
+import { renderSvg, triggerPresets } from '@keyline/core'
 
 const svg = renderSvg([{ label: 'Fire', gamepad: { button: 'rt' } }], {
   device: 'gamepad',
@@ -169,14 +169,14 @@ Choose `flat`, `low`, `quarter`, `high`, `side`, `iso`, `rearQuarter` or `rear` 
 
 Listen for `controls-travel` on the root element. Its detail includes `id`, `value` and `active`. Travel runs from 0 to 1. Digital triggers report only the endpoints.
 
-For detailed models, save [core-3d.js](https://jakiestfu.github.io/keyline/downloads/core-3d.js) as `core.js` on both server and client and retain the [model license](./packages/core/MODEL-LICENSE.txt) when redistributing them.
+For detailed models, add `import '@keyline/core/meshes'` before rendering on the server and client. Retain the [model license](./packages/core/MODEL-LICENSE.txt) when redistributing them.
 
 ## Accessibility
 
 Inline SVGs include an accessible name. For external images, use the generated alternative as the image’s `alt` text. Use the action list for navigable game menus.
 
 ```js
-import { describeControls } from './core.js'
+import { describeControls } from '@keyline/core'
 
 const { alt, actions } = describeControls(controls, { layout: 'macbook' })
 ```
@@ -185,19 +185,39 @@ Pass `accessibility: { text: true, tester: true, announcements: 'actions' }` to 
 
 ## Command line
 
-Install on macOS, Linux or Windows with Git Bash. The installer verifies the [archive checksum](https://jakiestfu.github.io/keyline/cli/SHA256SUMS). Add `~/.local/bin` to your PATH or set `KEYLINE_INSTALL_DIR` before installing.
+Install on macOS, Linux or Windows with Git Bash. The installer verifies the [archive checksum](https://jakiestfu.github.io/keyline/cli/SHA256SUMS). It installs to `~/.local/bin` and adds the directory to your Bash or Zsh startup files if needed. Set `KEYLINE_INSTALL_DIR` for a custom location or `KEYLINE_NO_MODIFY_PATH=1` to manage PATH yourself.
 
 ```sh
 curl -fsSL https://jakiestfu.github.io/keyline/install.sh | bash
+```
+
+Open a new terminal or run the export printed by the installer. For CI, call `"$HOME/.local/bin/keyline"` directly in the install step.
+
+```sh
 echo '[{"key":"e","label":"Equip"}]' | keyline > equip.svg
 keyline controls.json --accessibility -o controls.svg
 ```
 
 Pass a binding array or a [JSON object with controls and options](./scripts/cli/example.json). The last command writes the SVG, alt text and accessibility JSON, replacing existing output files. Use `--alt` or `--describe` to print just the description.
 
+To uninstall, use the same install directory. The script checks the installed binary and removes only the PATH lines it added. Open a new terminal afterward.
+
+```sh
+curl -fsSL https://jakiestfu.github.io/keyline/uninstall.sh | bash
+```
+
 ## Game integration
 
-Use the [integration wizard](https://jakiestfu.github.io/keyline/integrate/) for diagrams, action prompts or interactive controls. Choose **Add to game → Integration wizard** from the editor to carry over your bindings and style. For runtime web previews with browser input, choose **Device → Auto · last input** to follow the player's hardware.
+Choose a path in the [integration wizard](https://jakiestfu.github.io/keyline/integrate/) or go straight to the tool you need.
+
+| When | Use | What happens |
+| --- | --- | --- |
+| Now | [Editor](https://jakiestfu.github.io/keyline/editor/) | Edit a diagram and download the SVG. |
+| Build time | [CLI](#command-line) | Generate SVGs from your action map before packaging, regardless of engine. |
+| Runtime on the web | [JavaScript](#browser) or [React](#react) | Import `mount` or `Viewer` to render live SVGs. |
+| Runtime in a game engine | [Godot or Unity](#godot-and-unity) | The native component selects prebuilt textures during play. |
+
+Build and runtime integrations can start directly from your game’s bindings. In the editor, **Add to game → Integration wizard** carries the current example into the guide.
 
 When your game handles input, use `input: 'manual'` and forward events with `press`, `release` and `move`. In React, pass a `viewerRef` created with `useRef(null)` and access its current viewer after mount. Clear held input on blur.
 
@@ -207,15 +227,14 @@ For custom hardware, [register a device](./packages/core/README.md#device-defini
 
 ## Godot and Unity
 
-Open [Add to game](https://jakiestfu.github.io/keyline/integrate/), choose a goal, then select **Godot** or **Unity**. For prompts and diagrams, choose **At build time** or **During play** to reach the engine picker. **Just once** downloads standalone SVGs.
+Choose **At runtime** in [Add to game](https://jakiestfu.github.io/keyline/integrate/), then **Godot 4** or **Unity 6** and the UI you need.
 
-| Goal | What ships |
-| --- | --- |
-| Action prompts | One control or group per action, with idle and pressed sprites |
-| Control diagrams | Fixed views with labels, fitted fades and trigger close-ups |
-| Interactive controls | Native button prompts with press and release feedback |
+| UI | Component | What changes during play |
+| --- | --- | --- |
+| Action prompts | `KeylinePrompt` | The active device, action and pressed state select a sprite. |
+| Control diagrams | `KeylineDiagram` | The active device selects a fixed diagram. Rebuild when its layout changes. |
 
-The ZIP works without Node in your game. Use the action IDs from your game in the editor, for example `equip`. One artwork pack can cover many devices.
+Download the ZIP for a working starter. It includes the adapter, a JSON manifest and PNG texture pages. Use the included art immediately or [rebuild it](#rebuild-artwork) from your own action map. Use stable action IDs such as `equip`. Neither Node nor an SVG renderer runs inside your game.
 
 ### Godot 4
 
@@ -228,7 +247,7 @@ For detection, call `KeylineDevices.controller(device)` with a connected joypad 
 ### Unity 6 preview
 
 1. Copy `Packages/com.keyline.controls` into a Unity 6 project using uGUI and the Input System.
-2. Add `KeylinePrompt` or `KeylineDiagram` under a Canvas and assign **Player Input**. For prompts, set **Action Id** and assign the matching **Action** reference.
+2. Add `KeylinePrompt` or `KeylineDiagram` to a child of a Canvas. Assign your `PlayerInput` component to **Player**. For prompts, set **Action Id** and assign the matching **Action** reference.
 3. Enable the actions in your game. Use `DescriptionChanged` for accessible text.
 
 For detection, call `Keyline.KeylineDevices.Identify(pad)` with a connected Gamepad.

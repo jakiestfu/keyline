@@ -56,7 +56,7 @@ try {
   assert.match(await page.locator('pre.source').textContent(), /"tester": true/)
   await button('Add to game').click()
   const download = page.waitForEvent('download')
-  await button('Download ZIP').click()
+  await button('Download JS example').click()
   const files = unzipSync(readFileSync(await (await download).path()))
   const description = JSON.parse(Buffer.from(files['controls.accessibility.json']).toString())
   assert.equal(Buffer.from(files['controls.alt.txt']).toString().trim(), description.alt)

@@ -1,6 +1,20 @@
 # Integration wizard
 
-The website and agent instructions use one decision tree. This package runs in Node and the browser without React.
+The wizard starts with timing. **Now** opens the editor. **At build time** recommends the standalone CLI for any engine. **At runtime** asks for JavaScript, React, Godot or Unity. Only Godot and Unity need a choice between prompts and diagrams.
+
+Use `guideSteps(answers)` to read the questions, `choose(answers, name, value)` to make a choice and `recommend(answers, project)` for the steps, code and AI prompt. Pass the workspace project configuration as `project`. Handle `timing === 'now'` by linking to the editor.
+
+```js
+import { choose, recommend } from '@keyline/integrate'
+
+const runtime = choose({}, 'timing', 'runtime')
+const react = choose(runtime, 'runtime', 'react')
+const { steps, prompt } = recommend(react, project)
+```
+
+## Programmatic exports
+
+The lower-level API also supports explicit input policies, Node scripts, GitHub Actions and batch exports.
 
 ```js
 import { answer, flow, plan, integration, generateFiles } from '@keyline/integrate'

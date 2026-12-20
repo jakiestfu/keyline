@@ -91,3 +91,4 @@ export function generateFiles(p: Plan, project: Project) {
   }
   return { files, modules, directory: p.recipe === 'ci' ? project.command + '/' : '' }
 }
+export * from './guide.js'

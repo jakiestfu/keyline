@@ -8,6 +8,10 @@ import { pathToFileURL } from 'node:url'
 import { transformSync } from 'esbuild'
 import project from '../project.json' with { type: 'json' }
 import {
+  choose,
+  guideSteps,
+  recommend,
+  webExample,
   answer,
   flow,
   plan,
@@ -19,6 +23,73 @@ import { derive, initial } from '../apps/site/src/playground.ts'
 import { renderSvg } from '../packages/core/dist/index.js'
 
 const setup = { bindings: initial.bindings, options: derive(initial).options }
+
+test('the guide chooses a tool before asking any platform questions', () => {
+  const steps = (a) => guideSteps(a).map((q) => q.name)
+  const now = choose({}, 'timing', 'now')
+  const build = choose({}, 'timing', 'build')
+  const runtime = choose({}, 'timing', 'runtime')
+  assert.deepEqual(steps(now), ['timing'])
+  assert.deepEqual(steps(build), ['timing'])
+  assert.deepEqual(steps(runtime), ['timing', 'runtime'])
+  assert.throws(() => choose(build, 'runtime', 'js'))
+  assert.throws(() => recommend(runtime, project))
+  const cli = recommend(build, project)
+  const input = JSON.parse(cli.steps[1].code)
+  assert(renderSvg(input).includes('Equip'))
+  assert(cli.steps[2].code.startsWith(project.command + ' controls.json'))
+  assert(!cli.prompt.includes('npm install'))
+  for (const engine of ['godot', 'unity']) {
+    const game = choose(runtime, 'runtime', engine)
+    assert.deepEqual(steps(game), ['timing', 'runtime', 'goal'])
+    for (const goal of ['prompt', 'diagram']) {
+      const a = choose(game, 'goal', goal)
+      const result = recommend(a, project)
+      assert.equal(result.native.prompt, goal === 'prompt')
+      assert.equal(generateFiles(result.native, project).files['INTEGRATE.md'], result.prompt)
+      assert.match(result.prompt, /prebuilt PNG/)
+      assert.deepEqual(choose(a, 'timing', 'build'), build)
+      assert.deepEqual(choose(a, 'runtime', 'js'), { ...runtime, runtime: 'js' })
+    }
+  }
+})
+
+test('runtime recommendations share npm imports and copyable examples with the editor', () => {
+  for (const lang of ['js', 'react']) {
+    const a = { timing: 'runtime', runtime: lang }
+    const name = lang === 'js' ? project.package : project.react
+    const result = recommend(a, project)
+    assert.equal(guideSteps(a).length, 2)
+    assert.equal(result.steps[0].code, 'npm install ' + name)
+    assert(result.steps[1].code.includes("from '" + name + "'"))
+    for (const step of result.steps) assert(result.prompt.includes(step.code))
+    assert.doesNotMatch(result.steps[1].code, /\b(?:const|var|let)\s|\.\.\./)
+    assert.doesNotMatch(result.steps[1].text ?? '', /save as|name the/i)
+    assert.match(
+      result.steps[1].code,
+      lang === 'react' ? /device="auto" interactive/ : /mount\(document\./,
+    )
+    const view = derive({ ...initial, lang })
+    assert.equal(recommend(a, project, setup).steps[1].code, view.code)
+    const sample = {
+      bindings: [{ key: 'e', label: '</script> "a,b:c"' }],
+      options: {
+        device: 'gamepad',
+        interactive: false,
+        action: 'jump"</script>',
+        rotation: { yaw: 24 },
+      },
+    }
+    const { code, install } = webExample(lang, sample, project)
+    assert(!code.includes('</script>'))
+    assert(code.includes(project.package + '/meshes'))
+    assert(install.includes(project.package))
+    transformSync(code, { loader: 'jsx' })
+    const local = webExample(lang, sample, project, true).code
+    assert(!local.includes('@keyline/'))
+    transformSync(local, { loader: 'jsx' })
+  }
+})
 
 test('all branches resolve in five steps or fewer and reject unavailable choices', () => {
   const recipes = new Set()

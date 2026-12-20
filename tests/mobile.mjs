@@ -10,6 +10,7 @@ try {
   })
   page.setDefaultTimeout(8000)
   const home = process.env.URL || 'http://127.0.0.1:5173/'
+  await testHomepage(page, home)
   await page.goto(new URL('editor/?controller=switch2', home).href)
   await page.getByRole('button', { name: 'Shoulders', exact: true }).waitFor()
   await page.evaluate(() => document.fonts.ready)
@@ -111,7 +112,7 @@ try {
     await page.evaluate(() => getComputedStyle(document.scrollingElement).overscrollBehavior),
     'none',
   )
-  const next = page.getByRole('button', { name: 'Continue' })
+  const next = page.locator('.advance')
   const pick = async (value) => {
     const input = page.locator('input[value="' + value + '"]')
     await page.locator('label').filter({ has: input }).tap()
@@ -121,27 +122,110 @@ try {
   assert(await next.isDisabled())
   const bottom = await next.evaluate((el) => el.getBoundingClientRect().bottom)
   assert(bottom <= 844 && bottom >= 810)
-  await pick('prompt')
-  await page.locator('.artwork.isolated').waitFor()
-  await pick('live')
-  await page.getByText(/Live input/).waitFor()
-  assert.equal(await next.evaluate((el) => el.getBoundingClientRect().bottom), bottom)
-  await pick('prompt')
-  await next.tap()
   await pick('build')
   await page.locator('.artwork.collection').waitFor()
+  await pick('runtime')
+  await page.getByText(/Live input/).waitFor()
+  assert.equal(await next.evaluate((el) => el.getBoundingClientRect().bottom), bottom)
   await next.tap()
-  assert(await page.locator('input[value="unreal"]').isDisabled())
+  await pick('godot')
+  await page.getByText(/Idle and pressed/).waitFor()
+  await next.tap()
+  await pick('diagram')
+  await page.getByText('One diagram per device').waitFor()
   await page.getByRole('button', { name: 'Back' }).tap()
-  assert(await page.locator('input[value="build"]').isChecked())
-  await pick('now')
+  assert(await page.locator('input[value="godot"]').isChecked())
+  await pick('react')
   await next.tap()
-  await page.getByRole('button', { name: 'Download ZIP' }).waitFor()
+  await page.getByRole('heading', { name: 'React viewer' }).waitFor()
+  assert(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight))
+  const example = page.locator('summary').filter({ hasText: 'React example' })
+  const top = await example.evaluate((el) => el.getBoundingClientRect().top)
+  await example.tap()
+  await page.getByRole('button', { name: 'Copy GameControls.jsx' }).waitFor()
+  assert.equal(await example.evaluate((el) => el.getBoundingClientRect().top), top)
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  await example.tap()
   await page.setViewportSize({ width: 1024, height: 768 })
   await page.getByRole('button', { name: 'Start over' }).tap()
-  await pick('live')
-  await page.getByText(/Live input/).waitFor()
+  await pick('now')
+  assert.equal(await next.innerText(), 'Open editor')
+  await next.tap()
+  await page.waitForURL('**/editor/')
   console.log('Touch selection updates the preview and waits for Continue, including after Back.')
 } finally {
   await browser.close()
+}
+
+async function testHomepage(page, home) {
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' })
+  await page.goto(home)
+  const theme = page.getByRole('button', { name: 'Dark mode' })
+  await theme.waitFor()
+  const palette = (dark) =>
+    page.waitForFunction(
+      (dark) =>
+        document.querySelector('.theme-toggle').getAttribute('aria-pressed') === String(dark) &&
+        getComputedStyle(document.querySelector('.art svg')).stroke ===
+          (dark ? 'rgb(250, 249, 245)' : 'rgb(18, 18, 18)'),
+      dark,
+    )
+  await palette(true)
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
+  await palette(false)
+  await theme.tap()
+  await page.reload()
+  await palette(true)
+  await theme.tap()
+  await palette(false)
+  assert(
+    await page.evaluate(() => {
+      const footer = document.querySelector('footer')
+      return (
+        document.querySelector('.scene').offsetHeight >= innerHeight &&
+        Math.abs(footer.getBoundingClientRect().bottom - document.documentElement.scrollHeight) < 1 &&
+        getComputedStyle(footer).backgroundColor ===
+          getComputedStyle(document.documentElement).backgroundColor &&
+        [...document.links].every((link) =>
+          getComputedStyle(link).textDecorationLine.includes('underline'),
+        )
+      )
+    }),
+  )
+  const session = await page.context().newCDPSession(page)
+  async function swipe(svg, dx, dy) {
+    const box = await svg.boundingBox()
+    const touch = (type, t = 0) =>
+      session.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints:
+          type === 'touchEnd'
+            ? []
+            : [{ x: box.x + box.width / 2 + t * dx, y: box.y + box.height / 2 + t * dy }],
+      })
+    await touch('touchStart')
+    for (const t of [0.05, 0.1, 0.16, 0.28, 0.4, 0.6, 0.8, 1]) await touch('touchMove', t)
+    // Lift after the gesture stops, so the next measurement excludes momentum.
+    await page.waitForTimeout(140)
+    await touch('touchEnd')
+  }
+  await swipe(page.locator('.pro svg'), 4, -160)
+  await page.waitForFunction(() => scrollY > 75)
+  const demo = page.locator('[data-feature="angles"]')
+  await demo.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+  await demo.getByRole('button', { name: 'Rotate right' }).waitFor()
+  const model = demo.locator('.sample svg')
+  const pose = () => model.evaluate((el) => [el.dataset.yaw, el.dataset.pitch])
+  const initial = await pose()
+  const top = await page.evaluate(() => scrollY)
+  await swipe(model, 7, -138)
+  await page.waitForFunction((start) => scrollY > start + 65, top)
+  assert.deepEqual(await pose(), initial, 'Vertical swipes must scroll without tilting the model')
+  await demo.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+  await swipe(model, 95, 3)
+  assert.notEqual((await pose())[0], initial[0])
+  assert.equal(await page.evaluate(() => scrollY), top)
+  await session.detach()
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' })
+  console.log('Home theme, full viewport, scroll and horizontal model rotation passed.')
 }

@@ -1,9 +1,11 @@
 import { useState } from 'react'
+import { recommend, webExample } from '@keyline/integrate'
 import { ArrowUpRight, BookOpen, Download, Plus } from 'lucide-react'
 import type { Options, ControlsDescription } from '@keyline/core'
 import { Dialog, Button, Select } from './components/ui'
 import { CopyButton, Highlight } from './editor'
-import project from '../../../project.json'
+import { SourceLink } from './SourceLink'
+import project from './project.ts'
 import { shareLink, type Config, type View } from './playground'
 
 function save(blob: Blob, filename: string) {
@@ -96,20 +98,11 @@ export function Share({
   description: ControlsDescription
 }) {
   const { lang, bindings } = config
-  const { options, code, json } = view
+  const { options, code, install, json } = view
   const [status, setStatus] = useState('')
   const js = lang === 'js'
-  const instructions =
-    'Integrate ' +
-    project.name +
-    ' into this game. Use the local ' +
-    (js ? 'core.js module' : 'core.js and react.js modules') +
-    ' from the downloaded folder. Place them beside the integration, preserving the relative imports. Inspect this project for its existing input map, theme and controls screen first. Use the app’s actual bindings when available, keeping the sample data as a fallback. Match its font and two contrasting colors. Keep the diagram responsive and readable, with a text alternative. Use controls.alt.txt or controls.accessibility.json for the exported profile. On remap or device switch, refresh instructions from describeControls or controls-description. Keep camera controls keyboard accessible. Do not register gameplay actions or duplicate the game’s input handler. ' +
-    (js
-      ? 'Create a #controls container before mounting and call destroy when removed.'
-      : 'Render the component in a client boundary and check hydration.') +
-    ' Verify keyboard, controller fallback and small screens. Start with this code.\n\n' +
-    code
+  const instructions = () =>
+    recommend({ timing: 'runtime', runtime: lang }, project, { bindings, options }).prompt
   async function download() {
     setStatus('Preparing…')
     try {
@@ -129,7 +122,9 @@ export function Share({
       files['controls.accessibility.json'] = strToU8(JSON.stringify(description, null, 2) + '\n')
       files['bindings.json'] = strToU8(json)
       files['controls.json'] = strToU8(JSON.stringify({ controls: bindings, options }, null, 2) + '\n')
-      files[js ? 'game-controls.js' : 'GameControls.jsx'] = strToU8(code)
+      files[js ? 'game-controls.js' : 'GameControls.jsx'] = strToU8(
+        webExample(lang, { bindings, options }, project, true).code,
+      )
       if (js)
         files['index.html'] = strToU8(
           '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Game controls</title><style>body{display:grid;place-items:center;min-height:100dvh;margin:0;background:' +
@@ -139,7 +134,7 @@ export function Share({
             '}#controls{width:min(90vw,720px);text-align:center}</style><div id="controls"></div><script type="module" src="./game-controls.js"></script></html>',
         )
       files['INTEGRATE.md'] = strToU8(
-        instructions.split('Start with this code.')[0] +
+        'Keep the included modules beside the example. ' +
           (js
             ? 'Serve this folder with a local HTTP server to try index.html. Import game-controls.js after the #controls element exists.'
             : 'Import GameControls.jsx into the appropriate view in your existing React project.') +
@@ -174,23 +169,29 @@ export function Share({
             Integration wizard
           </a>
           <Language lang={lang} set={set} />
-          <Button size="sm" onClick={download} disabled={status === 'Preparing…'}>
-            <Download />
-            {status || 'Download ZIP'}
-          </Button>
         </div>
         <p className="text-sm text-muted-foreground">
-          {js
-            ? 'Serve the folder to try index.html, or put core.js and game-controls.js beside your game and add <div id="controls"></div> before loading game-controls.js as a module.'
-            : 'Copy the folder into your React app and render <GameControls /> from GameControls.jsx. The ZIP includes this example and both modules.'}
+          <code>{install}</code>
+          {js && <span className="block">Mounts on the element with id="controls".</span>}
         </p>
-        <pre className="snippet">
+        <pre
+          className="snippet whitespace-pre-wrap [overflow-wrap:anywhere]"
+          tabIndex={0}
+          aria-label="Example code"
+        >
           <Highlight code={code} />
         </pre>
-        <div className="flex justify-between flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2">
           <CopyButton title="Copy code" text={code} />
           <CopyButton title="Copy playground link" text={() => shareLink(config, location.href)} />
           <CopyButton title="Copy agent instructions" text={instructions} />
+        </div>
+        <div className="flex flex-wrap items-center gap-4">
+          <Button size="sm" onClick={download} disabled={status === 'Preparing…'}>
+            <Download />
+            {status || (js ? 'Download JS example' : 'Download React example')}
+          </Button>
+          <SourceLink platform={lang} />
         </div>
         <CliDownloads />
       </div>

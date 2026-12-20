@@ -24,7 +24,11 @@ const installer = readFileSync('scripts/cli/install.sh', 'utf8')
   .replace('__COMMAND__', command)
   .replace('__BASE__', homepage + 'cli')
   .replace('# __ARCHIVES__', choices.join('\n    '))
-writeFileSync(site + '/install.sh', installer, { mode: 0o755 })
+for (const operation of ['install', 'uninstall']) {
+  writeFileSync(site + '/' + operation + '.sh', installer.replace('__OPERATION__', operation), {
+    mode: 0o755,
+  })
+}
 writeFileSync(target + '/SHA256SUMS', sums)
 writeFileSync(target + '/example.json', readFileSync('scripts/cli/example.json'))
 writeFileSync(site + '/.nojekyll', '')

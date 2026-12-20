@@ -1,7 +1,27 @@
+/* The page canvas continues the footer beneath Safari's translucent toolbar. */
+html[data-home],
+html[data-home] body {
+  background: #121212;
+}
+html[data-home] {
+  --paper: #faf9f5;
+  --ink: #121212;
+  --muted: #5d5b55;
+  --soft: #edebe5;
+  --line: #dedbd3;
+  color-scheme: light;
+}
+html[data-home].dark {
+  --paper: #121212;
+  --ink: #faf9f5;
+  --muted: #c1bfb9;
+  --soft: #282826;
+  --line: #383834;
+  color-scheme: dark;
+}
 body {
   margin: 0;
-  background: #faf9f5;
-  color: #121212;
+  color: var(--ink);
   font-family: 'Inter Variable', sans-serif;
   -webkit-font-smoothing: antialiased;
 }
@@ -11,9 +31,48 @@ body {
   place-items: center;
   isolation: isolate;
   height: 100vh;
-  height: 100svh;
+  /* Reserve the full display even while the address bar is expanded. */
+  height: 100lvh;
+  background: var(--paper);
   min-height: 350px;
   overflow: hidden;
+}
+.theme-toggle:not([hidden]) {
+  position: absolute;
+  z-index: 2;
+  top: calc(env(safe-area-inset-top) + clamp(8px, 1.6vw, 26px));
+  right: calc(env(safe-area-inset-right) + clamp(8px, 1.6vw, 26px));
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.theme-toggle:hover {
+  background: var(--soft);
+}
+.theme-toggle[aria-pressed='false'] svg:last-child,
+.theme-toggle[aria-pressed='true'] svg:first-child {
+  display: none;
+}
+.dark .intro img {
+  filter: invert(1);
+}
+html[data-home] a {
+  text-decoration: underline;
+  text-underline-offset: 0.23em;
+  text-decoration-thickness: 1px;
+}
+html[data-home] a:hover {
+  text-decoration-thickness: 2px;
+}
+.scene :focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 4px;
 }
 .intro {
   position: relative;
@@ -33,12 +92,7 @@ body {
   font-size: 14px;
   font-weight: 510;
   letter-spacing: -0.025em;
-  text-decoration: none;
   color: inherit;
-}
-.resources a:hover {
-  text-decoration: underline;
-  text-underline-offset: 4px;
 }
 .intro h1 {
   display: flex;
@@ -77,17 +131,16 @@ body {
   display: grid;
   place-items: center;
   height: var(--button-height);
-  background: #121212;
-  color: #faf9f5;
+  background: var(--ink);
+  color: var(--paper);
   border-radius: var(--outer) 10px 10px var(--outer);
   font-size: 16px;
   font-weight: 550;
   letter-spacing: -0.025em;
-  text-decoration: none;
   transition: transform 0.22s;
 }
 .outline {
-  color: #121212;
+  color: var(--ink);
   background: transparent;
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
@@ -100,17 +153,12 @@ body {
 .launch:active {
   transform: scale(0.97);
 }
-.launch:focus-visible {
-  outline: 2px solid;
-  outline-offset: 5px;
-  outline-color: #121212;
-}
 
 .art {
   position: absolute;
   inset: 0;
   margin: auto;
-  color: #121212;
+  color: var(--ink);
   pointer-events: none;
   user-select: none;
 }
@@ -127,6 +175,7 @@ body {
   pointer-events: auto;
 }
 .sway > svg {
+  touch-action: auto !important;
   width: 100%;
   height: auto;
   display: block;
@@ -144,8 +193,36 @@ body {
 .keyboard [data-pressed] {
   translate: 0 4%;
 }
-.sway:hover {
-  animation-play-state: paused;
+/* Invert the two inks at paint time, including live presses, without rebuilding
+   the meshes or resetting a rotated demo. */
+.dark main [fill='#121212'] {
+  fill: var(--ink);
+}
+.dark main [fill='#faf9f5'] {
+  fill: var(--paper);
+}
+.dark main [stroke='#121212'] {
+  stroke: var(--ink);
+}
+.dark main [stroke='#faf9f5'] {
+  stroke: var(--paper);
+}
+.dark main [color='#121212'] {
+  color: var(--ink);
+}
+.dark main [color='#faf9f5'] {
+  color: var(--paper);
+}
+
+@media (hover: hover) {
+  .sway:hover {
+    animation-play-state: paused;
+  }
+}
+@media (pointer: coarse) {
+  .sway {
+    pointer-events: none;
+  }
 }
 .dual {
   --x: 17%;

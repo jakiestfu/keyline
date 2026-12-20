@@ -27,7 +27,7 @@ export function engineIntegration(p: Plan, project: Project, engine: 'godot' | '
   const godot = engine === 'godot'
   const install = godot
     ? 'Copy addons/keyline into your Godot 4 project. Include addons/keyline/keyline.json in the export preset’s non-resource filter.'
-    : 'Copy Packages/com.keyline.controls into a Unity 6 project with the Input System enabled.'
+    : 'Copy Packages/com.keyline.controls into a Unity 6 project with uGUI and the Input System enabled.'
   if (p.detection) {
     const entry = godot ? 'Detect.gd' : 'Detect.cs'
     const code = godot
@@ -99,15 +99,18 @@ public sealed class Detect : MonoBehaviour
   const label = godot ? 'Godot' : 'Unity'
   const first = pack.actions?.[0] ?? pack.controls[0].id
   const steps = [
-    install,
+    'Extract the ZIP. ' + install,
     godot
       ? 'Add a ' + component + ' node and size it in the Inspector.'
-      : 'Add ' + component + ' to a UI Canvas and assign Player Input.',
+      : 'Add ' +
+        component +
+        ' to a child of a Canvas. Assign your PlayerInput to Player and enable your actions.',
     prompt
       ? godot
-        ? 'Set Action to an InputMap action such as ' + first + '. Call refresh() after rebinding.'
-        : 'Set Action Id to ' + first + ' and assign the matching Input Action reference.'
-      : 'Match the IDs in pack.json to your game’s actions. Rebuild when the layout changes.',
+        ? 'Set Action to an InputMap action such as “' + first + '”. Call refresh() after rebinding.'
+        : 'Set Action Id to “' + first + '” and set Action to the matching input action.'
+      : 'Check that the action IDs in pack.json match the names in your game.',
+    'To change bindings or artwork, edit pack.json and rebuild using README.md.',
   ]
   const build = [
     '## Rebuild',
@@ -141,6 +144,7 @@ public sealed class Detect : MonoBehaviour
       ' using the game’s existing input actions. ' +
       p.summary.join(' · ') +
       '.',
+    'This integration displays prebuilt PNG sprites. Generate the artwork before shipping. Never run the pack builder in the game.',
     'Use the included ' +
       component +
       ' and pack. If missing, extract ' +

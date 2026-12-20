@@ -1,3 +1,5 @@
+import { webExample } from '@keyline/integrate'
+import project from './project.ts'
 import {
   boards,
   pads,
@@ -119,17 +121,6 @@ export function format(list: readonly Binding[]) {
     '\n]'
   )
 }
-function snippet(bindings: string, opts: Options, lang: Config['lang']) {
-  const data =
-    'const bindings = ' + bindings + '\n\nconst options = ' + JSON.stringify(opts, null, 2) + '\n\n'
-  return lang === 'react'
-    ? '"use client"\nimport { Viewer } from "./react.js"\n\n' +
-        data +
-        'export default function GameControls() {\n  return <Viewer controls={bindings} {...options} />\n}'
-    : 'import { mount } from "./core.js"\n\n' +
-        data +
-        'const view = mount(\n  document.querySelector("#controls"),\n  bindings, options\n)\n\n// On teardown, call view.destroy()'
-}
 
 export function derive(config: Config) {
   const { bindings, device, rotatable, mode, triggers, action, dark, text, tester, speak } = config
@@ -191,8 +182,8 @@ export function derive(config: Config) {
     if (speak) options.accessibility.announcements = 'actions'
   }
   const json = format(bindings)
-  const code = snippet(json, options, config.lang)
-  return { options, json, code, pad, detachable, single, shoulders, side, ids, active }
+  const { code, install } = webExample(config.lang, { bindings, options }, project)
+  return { options, json, code, install, pad, detachable, single, shoulders, side, ids, active }
 }
 
 export type View = ReturnType<typeof derive>

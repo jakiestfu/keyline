@@ -5,10 +5,8 @@ The adapter accepts the same bindings and options as the vanilla library. It ren
 ```jsx
 import { Viewer } from '@keyline/react'
 
-const controls = [{key:'e',label:'Equip'}]
-
 export default function Hint() {
-  return <Viewer controls={controls} mode="single" interactive />
+  return <Viewer controls={[{ key: 'e', label: 'Equip' }]} mode="single" interactive />
 }
 ```
 
@@ -20,7 +18,7 @@ For detailed controllers import `@keyline/core/meshes` in both server and client
 
 ```jsx
 <Viewer
-  controls={controls}
+  controls={[{ key: 'e', label: 'Equip' }]}
   interactive
   rotatable
   accessibility={{ text: true, tester: true, announcements: 'actions' }}

@@ -51,7 +51,7 @@ for (const [name, { bindings, options }] of Object.entries(devices)) {
 }
 for (const feature of homeFeatures(initial)) {
   const { config, actions, id } = feature
-  assert(home.includes('href="' + featureLink(feature, config).replaceAll('&', '&amp;') + '"'), id)
+  assert(home.includes('href="' + featureLink(config).replaceAll('&', '&amp;') + '"'), id)
   for (const action of actions ?? [config.action]) {
     const options = derive({ ...config, action }).options
     const svg = renderSvg(config.bindings, options)
@@ -62,10 +62,15 @@ for (const feature of homeFeatures(initial)) {
 }
 const footer = home.match(/<footer[^>]*>([\s\S]+?)<\/footer>/)?.[1]
 assert(footer?.includes('href="' + project.repository + '"'))
-for (const path of ['LICENSE', 'CONTRIBUTING.md#authoring-devices', 'packages/core/MODEL-LICENSE.txt']) {
-  assert(footer.includes(project.repository + '/blob/main/' + path))
-  assert(readFileSync(path.split('#')[0]).length)
-}
+assert(footer.includes(project.repository + '/blob/main/LICENSE'))
+assert(footer.includes('./docs/#quick-start') && footer.includes('./docs/#feature-matrix'))
+assert.deepEqual(
+  [...home.matchAll(/data-feature="([^"]+)"/g)].map((m) => m[1]),
+  ['angles', 'prompts', 'layouts', 'views'],
+)
+assert.match(home, /viewport-fit=cover/)
+// Only the theme control uses icons. All diagrams have already been matched.
+home = home.replace(/<button class="theme-toggle"[^>]*>[\s\S]*?<\/button>/, '')
 const [mark] = home.match(/<img\b[^>]*>/g) ?? []
 assert(mark?.includes(`src="${new URL('mark.svg', project.homepage).pathname}"`))
 assert(mark.includes('alt=""'))
@@ -79,7 +84,7 @@ for (const [, title] of readFileSync('docs.md', 'utf8').matchAll(/^## (.+)$/gm))
 assert.match(docs, /<h1[^>]*>Documentation<\/h1>/)
 assert.match(home, /href="\.\/docs\/"/)
 assert.match(home, /href="\.\/integrate\/"/)
-assert.match(readFileSync(site + '/integrate/index.html', 'utf8'), /What are you building/)
+assert.match(readFileSync(site + '/integrate/index.html', 'utf8'), /When do you need the graphics/)
 console.log(
   'Four static pages with social previews. All hero and feature diagrams match Keyline output.',
 )

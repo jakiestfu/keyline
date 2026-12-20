@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { prefersDark, saveAppearance } from './appearance'
 import { Controls, pads, platformLayout, type Rotation } from '@keyline/core'
 import { initial, closeup, derive, history, step, fromLink, type Change } from './playground'
 
@@ -46,7 +47,7 @@ export function usePlayground() {
         ...initial,
         device: controller ? requested : platformLayout(navigator.platform),
         triggers: controller && link.get('view') === 'shoulders' ? closeup({}) : {},
-        dark: localStorage.getItem('appearance') === 'dark',
+        dark: prefersDark(),
       }
       if (settings.device === 'auto' || Object.hasOwn(pads, settings.device))
         await import('@keyline/core/meshes')
@@ -65,8 +66,7 @@ export function usePlayground() {
   useEffect(() => {
     document.documentElement.classList.toggle('dark', config.dark)
     // Opening a link should not replace the visitor's saved theme.
-    if (state.past.length || state.future.length)
-      localStorage.setItem('appearance', config.dark ? 'dark' : 'light')
+    if (state.past.length || state.future.length) saveAppearance(config.dark)
   }, [config.dark])
   useEffect(() => {
     const rotate = (e: Event) => change({ rotation: (e as CustomEvent<Rotation>).detail })

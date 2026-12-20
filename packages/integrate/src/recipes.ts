@@ -145,7 +145,7 @@ for file in inputs/*.json; do
   ${command} "$file" --accessibility -o "assets/$name.svg"
 done`
       steps.push(
-        `Install the CLI with curl -fsSL ${homepage}install.sh | bash and add ~/.local/bin to PATH.`,
+        `Install the CLI with curl -fsSL ${homepage}install.sh | bash and open a new terminal.`,
         'Run bash build.sh before packaging your game. Each file in inputs/ defines one SVG and its accessible descriptions.',
       )
       break

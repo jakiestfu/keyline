@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Viewer } from '@keyline/react'
-import { type Binding, type Options, type mount, pads } from '@keyline/core'
-import { isEngine, type Answers, type Setup, timing } from '@keyline/integrate'
+import { type Binding, type mount } from '@keyline/core'
+import { isEngine, type GuideAnswers, type Setup, example } from '@keyline/integrate'
 
 const pad: Binding[] = [
   { label: 'Move', gamepad: { stick: 'left' } },
@@ -9,7 +9,7 @@ const pad: Binding[] = [
   { label: 'Equip', key: 'e', gamepad: { button: 'west' } },
 ]
 
-function LivePad({ input }: { input?: string }) {
+function LivePad() {
   const ref = useRef<ReturnType<typeof mount> | null>(null)
   useEffect(() => {
     const view = ref.current
@@ -28,7 +28,7 @@ function LivePad({ input }: { input?: string }) {
       clearInterval(timer)
       view.clear()
     }
-  }, [input])
+  }, [])
   return (
     <Viewer
       viewerRef={ref}
@@ -36,7 +36,6 @@ function LivePad({ input }: { input?: string }) {
       device="gamepad"
       controller="switch2"
       interactive
-      input={input === 'manual' ? 'manual' : 'automatic'}
       ink="#121212"
       paper="#faf9f5"
     />
@@ -72,27 +71,47 @@ export function Diagram({ bindings, options, caption }: Setup & { caption: strin
   )
 }
 
-export function Preview({ answers: a, setup, hint }: { answers: Answers; setup: Setup; hint?: string }) {
-  const [frame, setFrame] = useState(false)
-  const when = timing(a)
-  const { bindings, options } = setup
-  const goal = a.goal ?? 'diagram'
-  const cycling =
-    when === 'runtime' &&
-    goal !== 'live' &&
-    !a.input &&
-    bindings.some(
-      (b) => b.gamepad && Object.keys(b).some((k) => !['label', 'id', 'gamepad'].includes(k)),
+export function Preview({ answers, setup }: { answers: GuideAnswers; setup?: Setup }) {
+  if (answers.timing === 'build') {
+    return (
+      <figure>
+        <div className="artwork collection">
+          <Viewer
+            controls={example.bindings}
+            device="keyboard"
+            labels={false}
+            ink="#121212"
+            paper="#faf9f5"
+          />
+          <Viewer
+            controls={example.bindings}
+            device="gamepad"
+            controller="switch2"
+            labels={false}
+            ink="#121212"
+            paper="#faf9f5"
+          />
+        </div>
+        <figcaption>Generate SVGs with the CLI</figcaption>
+      </figure>
     )
-  useEffect(() => {
-    if (!cycling || matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const id = setInterval(() => setFrame((v) => !v), 2400)
-    return () => {
-      clearInterval(id)
-      setFrame(false)
+  }
+  if (isEngine(answers.runtime)) {
+    if (answers.goal === 'diagram') {
+      return (
+        <Diagram
+          bindings={pad}
+          options={{
+            device: 'gamepad',
+            controller: 'switch2',
+            mode: 'full',
+            ink: '#121212',
+            paper: '#faf9f5',
+          }}
+          caption="One diagram per device"
+        />
+      )
     }
-  }, [cycling])
-  if (goal === 'live' && isEngine(a.platform))
     return (
       <figure>
         <div className="artwork collection isolated">
@@ -111,90 +130,39 @@ export function Preview({ answers: a, setup, hint }: { answers: Answers; setup: 
             />
           ))}
         </div>
-        <figcaption>{hint} · Idle and pressed</figcaption>
+        <figcaption>Idle and pressed sprites</figcaption>
       </figure>
     )
-  if (goal === 'live' && a.input !== 'automatic')
+  }
+  if (answers.timing === 'runtime') {
     return (
       <figure>
         <div className="artwork">
-          <LivePad input={a.input} />
+          <LivePad />
         </div>
         <figcaption>
-          {a.input === 'both'
-            ? 'Try E or Space alongside the game input'
-            : a.input === 'manual'
-              ? 'Game input'
-              : (hint ?? 'Live input')}{' '}
-          · {pads.switch2}
-        </figcaption>
-      </figure>
-    )
-  const prompt = goal === 'prompt'
-  const selected = options.action ?? bindings.find((b) => 'key' in b || 'code' in b) ?? bindings[0]
-  const action =
-    typeof selected === 'string' ? selected : (selected?.id ?? String(bindings.indexOf(selected)))
-  const variant = cycling && frame
-  const view: Options = {
-    ...options,
-    interactive: false,
-    rotatable: false,
-    accessibility: undefined,
-    ...(isEngine(a.platform) && prompt ? { labels: false } : {}),
-    mode: prompt ? 'single' : options.mode === 'single' ? 'fitted' : options.mode,
-    action: prompt ? action : undefined,
-    ...(variant && options.device !== 'gamepad'
-      ? { device: 'gamepad', controller: 'xbox' }
-      : variant
-        ? { device: 'keyboard', layout: 'macbook' }
-        : {}),
-  }
-  if (a.input) {
-    const automatic = a.input !== 'manual'
-    return (
-      <Diagram
-        bindings={bindings}
-        options={{
-          ...view,
-          interactive: true,
-          input: automatic ? 'automatic' : 'manual',
-          ...(automatic ? { device: 'auto', layout: 'auto', controller: 'auto' } : {}),
-        }}
-        caption={automatic ? 'Try your keyboard or gamepad' : 'Game input'}
-      />
-    )
-  }
-  if (
-    when === 'build' &&
-    bindings.some((b) => b.gamepad) &&
-    bindings.some(
-      (b) => 'key' in b || 'code' in b || 'codes' in b || 'keys' in b || 'anyOf' in b || 'chord' in b,
-    )
-  ) {
-    return (
-      <figure>
-        <div
-          className={prompt ? 'artwork collection isolated' : 'artwork collection'}
-          style={{ background: options.paper }}
-        >
-          <Viewer controls={bindings} {...view} device="keyboard" layout="macbook" labels={false} />
-          <Viewer
-            controls={bindings}
-            {...view}
-            device="gamepad"
-            controller="switch2"
-            triggers={{ view: 'front' }}
-            labels={false}
-          />
-        </div>
-        <figcaption>
-          {hint ?? 'Build time'} · {isEngine(a.platform) ? 'Texture atlas' : 'Two SVG files'}
+          {answers.runtime === 'react'
+            ? 'React · Viewer'
+            : answers.runtime === 'js'
+              ? 'JavaScript · mount()'
+              : 'Live input'}
         </figcaption>
       </figure>
     )
   }
-  const caption = hint ?? (prompt ? 'Single action' : 'Control diagram')
   return (
-    <Diagram bindings={bindings} options={view} caption={caption + (when === 'now' ? ' · SVG' : '')} />
+    <Diagram
+      {...(setup ?? example)}
+      options={{
+        ...(setup?.options ?? {
+          device: 'keyboard',
+          layout: 'macbook',
+          ink: '#121212',
+          paper: '#faf9f5',
+        }),
+        interactive: false,
+      }}
+      caption="Diagram preview"
+    />
   )
 }

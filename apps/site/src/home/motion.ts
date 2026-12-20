@@ -1,10 +1,32 @@
 import { mount } from '@keyline/core'
+import { prefersDark, saveAppearance } from '../appearance'
 import { devices } from './devices'
 
-// Load meshes up front on touch devices and when a pad is already connected.
-// A desktop pointer can load them on approach instead.
+function themeToggle(signal: AbortSignal) {
+  const toggle = document.querySelector<HTMLButtonElement>('.theme-toggle')!
+  const system = matchMedia('(prefers-color-scheme: dark)')
+  const apply = (dark: boolean) => {
+    document.documentElement.classList.toggle('dark', dark)
+    toggle.setAttribute('aria-pressed', String(dark))
+    document.dispatchEvent(new Event('appearancechange'))
+  }
+  const sync = () => apply(prefersDark())
+  sync()
+  toggle.hidden = false
+  toggle.addEventListener(
+    'click',
+    () => {
+      const dark = !document.documentElement.classList.contains('dark')
+      saveAppearance(dark)
+      apply(dark)
+    },
+    { signal },
+  )
+  system.addEventListener('change', sync, { signal })
+  window.addEventListener('storage', sync, { signal })
+}
+
 function preloadControllers() {
-  if (matchMedia('(pointer: coarse)').matches) return true
   try {
     return navigator.getGamepads?.().some(Boolean)
   } catch {
@@ -18,6 +40,16 @@ document.addEventListener('astro:page-load', () => {
   if (!art) return
   const lifetime = new AbortController()
   const { signal } = lifetime
+  themeToggle(signal)
+  // A touch on decorative artwork should always be available to the browser,
+  // including on hybrid laptops where the primary pointer is a mouse.
+  art.addEventListener(
+    'pointerdown',
+    (event) => {
+      if (event.pointerType === 'touch') event.stopPropagation()
+    },
+    { capture: true, signal },
+  )
   const motion = matchMedia('(prefers-reduced-motion: no-preference)')
   const preload = preloadControllers()
   const views = new Set<ReturnType<typeof mount>>()

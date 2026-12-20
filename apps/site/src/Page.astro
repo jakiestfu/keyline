@@ -4,7 +4,7 @@ import '@fontsource-variable/inter'
 import '@fontsource-variable/geist-mono'
 import inter from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url'
 import mono from '@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2?url'
-import project from '../../../project.json'
+import project from './project.ts'
 import { socialImageFor } from '../../social'
 
 interface Props {
@@ -17,10 +17,13 @@ const shareTitle = path ? title : project.name
 const socialImage = socialImageFor(project)
 ---
 <!doctype html>
-<html lang="en">
+<html lang="en" data-home={path ? undefined : true}>
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="viewport"
+      content={'width=device-width, initial-scale=1' + (path ? '' : ', viewport-fit=cover')}
+    />
     <link rel="preload" href={inter} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href={mono} as="font" type="font/woff2" crossorigin />
     <meta name="description" content={project.tagline} />
@@ -41,6 +44,19 @@ const socialImage = socialImageFor(project)
     <meta name="twitter:image" content={socialImage.url} />
     <meta name="twitter:image:alt" content={socialImage.alt} />
     <link rel="icon" type="image/svg+xml" href={import.meta.env.BASE_URL + 'mark.svg'} />
+    {!path && (
+      <script is:inline data-astro-rerun>
+        // Resolve the palette before the first diagram paints.
+        {
+          let dark = matchMedia('(prefers-color-scheme: dark)').matches
+          try {
+            const choice = localStorage.getItem('appearance')
+            if (choice) dark = choice === 'dark'
+          } catch {}
+          document.documentElement.classList.toggle('dark', dark)
+        }
+      </script>
+    )}
     <ClientRouter />
   </head>
   <body><slot /></body>

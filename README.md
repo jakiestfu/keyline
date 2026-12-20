@@ -7,11 +7,11 @@ Pixel-perfect keyboard and gamepad diagrams for any game.
 [Editor](https://jakiestfu.github.io/keyline/editor/) · [Add to game](https://jakiestfu.github.io/keyline/integrate/) · [Documentation](https://jakiestfu.github.io/keyline/docs/) · [Feature matrix](docs.md#feature-matrix) · [CLI](docs.md#command-line)
 
 ```sh
-curl -fsSLO https://jakiestfu.github.io/keyline/downloads/core.js
+npm install @keyline/core
 ```
 
 ```js
-import { renderSvg } from './core.js'
+import { renderSvg } from '@keyline/core'
 
 const svg = renderSvg([{ key: 'e', label: 'Equip' }])
 ```

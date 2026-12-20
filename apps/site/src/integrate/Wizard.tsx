@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { platformLayout } from '@keyline/core'
+import { navigate as openPage } from 'astro:transitions/client'
 import { Questionnaire as Q } from '@shadcn/react/questionnaire'
-import { answer, flow, type Answers, type Question } from '@keyline/integrate'
-import { derive, initial, fromLink } from '../playground'
-import project from '../../../../project.json'
+import { choose as selectAnswer, guideSteps, type GuideAnswers, type Question } from '@keyline/integrate'
+import { derive, fromLink, type Config } from '../playground'
+import project from '../project.ts'
 import { Preview } from './Preview'
 import { Result } from './Result'
 import './wizard.css'
@@ -77,47 +77,46 @@ function QuestionStep({
         </Q.Choices>
       </Q.Item>
       <Q.Submit className="primary advance" disabled={!pending}>
-        Continue
+        {question.name === 'timing' && pending === 'now' ? 'Open editor' : 'Continue'}
       </Q.Submit>
     </Q.Root>
   )
 }
 
 export default function Wizard() {
-  const [{ config, fromEditor }, load] = useState({ config: initial, fromEditor: false })
-  const [answers, set] = useState<Answers>({})
+  const [config, load] = useState<Config>()
+  const [answers, set] = useState<GuideAnswers>({})
   const [index, go] = useState(0)
   const [hover, preview] = useState<string>()
   const panel = useRef<HTMLDivElement>(null)
   const navigated = useRef(false)
   const animation = useRef<ViewTransition | null>(null)
-  useEffect(() => {
-    const shared = fromLink(location.hash)
-    load({
-      config: shared ?? { ...initial, device: platformLayout(navigator.platform) },
-      fromEditor: !!shared,
-    })
-  }, [])
-  const followInput = !fromEditor && (answers.input === 'automatic' || answers.input === 'both')
+  useEffect(() => load(fromLink(location.hash)), [])
   const setup = useMemo(
-    () => ({
-      bindings: config.bindings,
-      options: derive(config).options,
-      device: followInput ? ('auto' as const) : undefined,
-    }),
-    [config, followInput],
+    () =>
+      config && {
+        bindings: config.bindings,
+        options: derive(config).options,
+      },
+    [config],
   )
-  const steps = flow(answers)
+  const steps = guideSteps(answers)
   const question = steps[index]
-  const selected = question && answers[question.name as keyof Answers]
+  const selected = question && answers[question.name as keyof GuideAnswers]
   const active = hover ?? selected
   const choice = question?.choices.find((c) => c.value === active)
   const demo =
     question && choice
-      ? answer(answers, question.name, choice.value)
-      : Object.fromEntries(steps.slice(0, index).map((q) => [q.name, answers[q.name as keyof Answers]]))
-  const editHref = '../editor/#play=' + encodeURIComponent(JSON.stringify(config))
-  function navigate(next: number, value: Answers) {
+      ? selectAnswer(answers, question.name, choice.value)
+      : Object.fromEntries(
+          steps.slice(0, index).map((q) => [q.name, answers[q.name as keyof GuideAnswers]]),
+        )
+  const editHref = '../editor/' + (config ? '#play=' + encodeURIComponent(JSON.stringify(config)) : '')
+  function navigate(next: number, value: GuideAnswers) {
+    if (value.timing === 'now') {
+      void openPage(editHref)
+      return
+    }
     function update() {
       navigated.current = true
       preview(undefined)
@@ -177,25 +176,15 @@ export default function Wizard() {
                 question={question}
                 selected={selected}
                 preview={preview}
-                choose={(value) => navigate(index + 1, answer(answers, question.name, value))}
+                choose={(value) => navigate(index + 1, selectAnswer(answers, question.name, value))}
               />
             </section>
             <aside aria-label="Example" className="visual">
-              <Preview
-                answers={demo}
-                setup={setup}
-                hint={question.name === 'goal' ? undefined : choice?.label}
-              />
+              <Preview answers={demo} setup={setup} />
             </aside>
           </>
         ) : (
-          <Result
-            answers={answers}
-            initial={setup}
-            back={back}
-            restart={() => navigate(0, {})}
-            editHref={editHref}
-          />
+          <Result answers={answers} setup={setup} back={back} restart={() => navigate(0, {})} />
         )}
       </main>
     </div>

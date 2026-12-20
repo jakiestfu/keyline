@@ -1,13 +1,18 @@
 ---
+import { Moon, Sun } from 'lucide-react'
 import Page from '../Page.astro'
 import Features from '../home/Features.astro'
 import Orbit from '../home/Orbit.astro'
-import project from '../../../../project.json'
+import project from '../project.ts'
 import '../home/scene.css'
 ---
 <Page title={project.tagline}>
   <main>
     <div class="scene">
+      <button class="theme-toggle" type="button" aria-label="Dark mode" aria-pressed="false" hidden>
+        <Moon aria-hidden="true" size={21} strokeWidth={1.7} />
+        <Sun aria-hidden="true" size={21} strokeWidth={1.7} />
+      </button>
       <Orbit />
       <div class="intro">
         <h1>
@@ -28,16 +33,23 @@ import '../home/scene.css'
     <Features />
   </main>
   <footer class="open-source" aria-labelledby="open-source">
-    <h2 id="open-source">Open source and extensible</h2>
-    <p>
-      {project.name} is MIT licensed. Add your own keyboard layouts, gamepads and device matching rules.
-    </p>
-    <a class="repository" href={project.repository}>View on GitHub</a>
-    <nav aria-label="Project">
-      <a href={project.repository + '/blob/main/LICENSE'}>MIT license</a>
-      <a href={project.repository + '/blob/main/CONTRIBUTING.md#authoring-devices'}>Define a device</a>
-      <a href={project.repository + '/blob/main/packages/core/MODEL-LICENSE.txt'}>Model credits</a>
-    </nav>
+    <div class="closing">
+      <h2 id="open-source">Bring {project.name} to your game</h2>
+      <p>
+        Download a diagram, generate assets at build time, or show live controls with JavaScript, React, Godot or Unity.
+      </p>
+      <div class="actions">
+        <a class="launch" href="./integrate/">Choose a setup</a>
+        <a class="launch outline" href={project.repository}>View on GitHub</a>
+      </div>
+    </div>
+    <div class="colophon">
+      <span>Open source under the <a href={project.repository + '/blob/main/LICENSE'}>MIT license</a></span>
+      <nav aria-label="Project">
+        <a href="./docs/#quick-start" data-astro-reload>Quick start</a>
+        <a href="./docs/#feature-matrix" data-astro-reload>Platform support</a>
+      </nav>
+    </div>
   </footer>
   <script>
     // Keep links shared before the playground moved to /editor/.
