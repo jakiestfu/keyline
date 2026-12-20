@@ -48,12 +48,20 @@ body {
   text-underline-offset: 4px;
 }
 .intro h1 {
-  font-size: clamp(80px, min(11.6vw, 19vh), 220px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.11em;
+  font-size: clamp(60px, min(10.7vw, 17.5vh), 220px);
   font-weight: 675;
   line-height: 1;
   letter-spacing: -0.067em;
   margin: 0;
   padding-right: 0.067em;
+}
+.intro h1 img {
+  width: 0.55em;
+  height: auto;
 }
 .intro p {
   max-width: 64vw;
@@ -167,13 +175,13 @@ body {
   --period: 6s;
 }
 .joyLeft {
-  --x: 74%;
+  --x: 76%;
   --y: 19%;
   --tilt: 14deg;
   --phase: -2s;
 }
 .joyRight {
-  --x: 86%;
+  --x: 88%;
   --y: 24%;
   --tilt: 25deg;
   --phase: -5s;
@@ -270,7 +278,7 @@ body {
 }
 @media (max-aspect-ratio: 6/5) {
   .intro h1 {
-    font-size: min(17vw, 16vh);
+    font-size: min(14vw, 15vh);
   }
   .intro p {
     font-size: clamp(17px, 2.6vw, 24px);
@@ -320,7 +328,7 @@ body {
 }
 @media (max-aspect-ratio: 7/10) {
   .intro h1 {
-    font-size: min(23vw, 14vh);
+    font-size: min(20vw, 13vh);
   }
   .intro p {
     max-width: calc(100vw - 32px);
@@ -385,7 +393,7 @@ body {
 }
 @media (max-height: 580px) and (min-aspect-ratio: 7/10) {
   .intro h1 {
-    font-size: min(15vw, 18vh);
+    font-size: min(12vw, 16vh);
   }
   .intro p {
     font-size: clamp(14px, 2.1vw, 18px);

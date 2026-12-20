@@ -30,6 +30,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
       - run: pnpm exec playwright install --only-shell chromium
+      - run: node scripts/og.mjs
       - run: node scripts/browser-ci.mjs
       - name: Build and test CLI archives for Pages
         if: github.ref == 'refs/heads/main'

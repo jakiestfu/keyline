@@ -9,7 +9,7 @@ const theme = {
   rotatable: true,
 }
 
-function controller(profile: Pad, rotation: Rotation, pressed: string[], joyCon?: Options['joyCon']) {
+function controller(profile: Pad, rotation: Rotation, joyCon?: Options['joyCon']) {
   const bindings: Binding[] = [
     { label: 'Move', gamepad: { stick: 'left' } },
     { label: 'Jump', gamepad: { button: 'south' } },
@@ -19,7 +19,6 @@ function controller(profile: Pad, rotation: Rotation, pressed: string[], joyCon?
     device: 'gamepad',
     controller: profile,
     rotation,
-    pressed,
     joyCon,
   }
   return { bindings, options }
@@ -38,14 +37,11 @@ function cap(layout: Board, code: string, yaw: number, pitch: number) {
   return { bindings, options }
 }
 
-const dpad = ['up', 'down', 'left', 'right']
-const face = ['west', 'north', 'east', 'south']
-
 export const devices = {
-  dual: controller('dualsense', { yaw: 19, pitch: 14 }, ['ls', 'rs', ...dpad]),
-  joyLeft: controller('joycon2', { yaw: -22, pitch: -12 }, ['ls', ...dpad], 'left'),
-  joyRight: controller('joycon2', { yaw: 20, pitch: 8 }, ['rs', ...face], 'right'),
-  pro: controller('switch2', { yaw: -10, pitch: -15 }, ['ls', 'rs', ...dpad, ...face]),
+  dual: controller('dualsense', { yaw: 19, pitch: 14 }),
+  joyLeft: controller('joycon2', { yaw: -22, pitch: -12 }, 'left'),
+  joyRight: controller('joycon2', { yaw: 20, pitch: 8 }, 'right'),
+  pro: controller('switch2', { yaw: -10, pitch: -15 }),
   w: cap('60', 'KeyW', -18, -32),
   a: cap('60', 'KeyA', -24, -27),
   s: cap('60', 'KeyS', -17, -32),

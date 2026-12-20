@@ -1,10 +1,21 @@
 import project from '../../../project.json'
+import { socialImageFor } from '../../social'
 import '@fontsource-variable/inter'
 import '@fontsource-variable/geist-mono'
 import './docs.css'
 
+const socialImage = socialImageFor(project)
+
 export const metadata = {
   title: project.name + ' · Documentation',
+  description: project.tagline,
+  openGraph: {
+    type: 'website',
+    siteName: project.name,
+    url: project.homepage + 'docs/',
+    images: [socialImage],
+  },
+  twitter: { card: 'summary_large_image', images: [socialImage] },
   icons: { icon: '../mark.svg' },
 }
 

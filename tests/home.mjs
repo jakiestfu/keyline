@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { sep } from 'node:path'
+import project from '../project.json' with { type: 'json' }
 import { devices } from '../apps/site/src/home/devices.ts'
 import '../packages/core/dist/meshes.js'
 import { renderSvg } from '../packages/core/dist/index.js'
@@ -18,10 +19,24 @@ assert.deepEqual(
     'integrate' + sep + 'index.html',
   ],
 )
+const png = readFileSync(site + '/og.png')
+assert.equal(png.readUInt32BE(16), 1200)
+assert.equal(png.readUInt32BE(20), 630)
+for (const path of ['', 'docs/', 'editor/', 'integrate/']) {
+  const head = readFileSync(site + '/' + path + 'index.html', 'utf8').split('</head>')[0]
+  assert(head.includes(`property="og:url" content="${project.homepage}${path}"`))
+  assert(head.includes(`property="og:image" content="${project.homepage}og.png"`))
+  assert(head.includes('property="og:image:width" content="1200"'))
+  assert(head.includes('property="og:image:height" content="630"'))
+  assert.match(head, /property="og:image:alt" content="[^"]+"/)
+  assert(head.includes('name="twitter:card" content="summary_large_image"'))
+  assert(head.includes(`name="twitter:image" content="${project.homepage}og.png"`))
+}
 let home = readFileSync(site + '/index.html', 'utf8')
 for (const [name, { bindings, options }] of Object.entries(devices)) {
   const svg = renderSvg(bindings, options)
   assert.match(svg, /data-yaw=/)
+  assert.doesNotMatch(svg, /data-pressed=/)
   if (options.device === 'keyboard') {
     assert.equal(svg.match(/data-kind="cap"/g)?.length, 1)
   }
@@ -32,7 +47,10 @@ for (const [name, { bindings, options }] of Object.entries(devices)) {
   assert(home.includes(svg), name + ' must use the exact Keyline render')
   home = home.replace(svg, '')
 }
-assert.doesNotMatch(home, /<(?:img|svg|canvas|picture)\b/)
+const [mark] = home.match(/<img\b[^>]*>/g) ?? []
+assert(mark?.includes(`src="${new URL('mark.svg', project.homepage).pathname}"`))
+assert(mark.includes('alt=""'))
+assert.doesNotMatch(home.replace(mark, ''), /<(?:img|svg|canvas|picture)\b/)
 assert.match(readFileSync(site + '/editor/index.html', 'utf8'), /class="drawing"><svg/)
 const docs = readFileSync(site + '/docs/index.html', 'utf8')
 for (const [, title] of readFileSync('docs.md', 'utf8').matchAll(/^## (.+)$/gm)) {
@@ -43,4 +61,4 @@ assert.match(docs, /<h1[^>]*>Documentation<\/h1>/)
 assert.match(home, /href="\.\/docs\/"/)
 assert.match(home, /href="\.\/integrate\/"/)
 assert.match(readFileSync(site + '/integrate/index.html', 'utf8'), /What are you building/)
-console.log('Four static pages. All homepage graphics match Keyline output.')
+console.log('Four static pages with social previews. All hero devices match Keyline output.')

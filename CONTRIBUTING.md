@@ -4,6 +4,10 @@
 
 Run `pnpm install` and `pnpm dev` with Node 24 and the pinned pnpm version. Astro builds `/`, `/editor/` and `/integrate/`. Next.js exports `/docs/` from [docs.md](docs.md). The homepage uses `@keyline/core` to render every device. Its layout and animation live in `apps/site/src/home`. React hydrates the editor and integration wizard. The wizard’s decision tree and recipes live in [the integration package](packages/integrate/README.md).
 
+## Social preview
+
+Run `pnpm og` with Playwright Chromium installed to refresh `apps/site/public/og.png`. The capture uses the built homepage and applies `apps/site/src/home/og.css` only for the screenshot. Pages regenerates the image on deployment.
+
 ## Authoring devices
 
 [Core API and examples](packages/core/README.md) cover custom devices, input tracking, accessibility and individual package imports. To try an authored device, edit one of the [example definitions](examples/devices) and run a local preview.

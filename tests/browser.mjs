@@ -26,6 +26,7 @@ try {
   const home = page.url()
   const openEditor = () => page.getByRole('link', { name: 'Open editor' }).click()
   const w = page.locator('.w [data-input="KeyW"]')
+  assert.equal(await page.locator('.art [data-pressed]').count(), 0)
   await page.keyboard.down('w')
   assert.equal(await w.getAttribute('data-pressed'), '')
   await page.keyboard.up('w')
@@ -59,6 +60,28 @@ try {
   await page.locator('.brand').click()
   await page.waitForURL(home)
   await page.locator('.w [data-live]').waitFor()
+  const south = page.locator('.pro [data-input="south"]')
+  await page.evaluate(() => {
+    window.pads = [{
+      id: 'Test controller',
+      index: 0,
+      connected: true,
+      mapping: 'standard',
+      buttons: [{ pressed: true, value: 1 }],
+      axes: [0, 0, 0, 0],
+    }]
+    window.dispatchEvent(new Event('gamepadconnected'))
+  })
+  await page.locator('.pro [data-input="south"][data-pressed]').waitFor({ state: 'attached' })
+  assert.equal(await south.getAttribute('fill'), '#121212')
+  await page.evaluate(() => {
+    window.pads[0].buttons[0] = { pressed: false, value: 0 }
+  })
+  await page.locator('.art [data-pressed]').first().waitFor({ state: 'detached' })
+  assert.equal(await south.getAttribute('fill'), null)
+  await page.evaluate(() => {
+    window.pads = []
+  })
   await openEditor()
   await page.waitForURL('**/editor/')
   await page.locator('astro-island:not([ssr])').waitFor({ state: 'attached' })

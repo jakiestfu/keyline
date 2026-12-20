@@ -1,0 +1,43 @@
+/* Capture-only adjustments for the wide social card. */
+.actions,
+.resources {
+  display: none;
+}
+.intro h1 {
+  font-size: 133px;
+}
+.intro p {
+  font-size: 30px;
+  line-height: 1.15;
+  max-width: 530px;
+  margin: 32px auto 0;
+}
+.dual {
+  --x: 16%;
+  --y: 24%;
+  --size: 300px;
+}
+.pro {
+  --x: 83%;
+  --y: 75%;
+  --size: 289px;
+}
+.joyLeft {
+  --x: 78%;
+  --y: 22%;
+}
+.joyRight {
+  --x: 88%;
+  --y: 26%;
+}
+.command {
+  --x: 85%;
+  --y: 49%;
+}
+.arrow {
+  --x: 14%;
+  --y: 52%;
+}
+.art {
+  --hub-x: 17%;
+}
