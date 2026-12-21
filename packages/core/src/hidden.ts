@@ -1,3 +1,4 @@
+import { directionIndex } from './geometry/rocker.js'
 import { visibleContours } from './geometry/occlusion.js'
 import { shoulderLegend, triggerSlope } from './legend.js'
 import { fmt, smooth, xy, type Point, type Project } from './projection.js'
@@ -105,17 +106,24 @@ export function traceModel(
       continue
     }
     if (part.regions && facing > 0.04) {
-      // Regions are paint and hit targets only. Their perimeters must never
-      // introduce a seam on the continuous physical control.
+      // A dish has one continuous outside rim. Only the two edges
+      // running inward from each arm belong to its facet seams.
+      if (part.ring && facing > 0.5)
+        for (let i = 0; i < part.ring; i++)
+          depth.visible(points[i], points[(i + 1) % part.ring], lines, part)
+      const seams: Segment[] = []
       for (const { id, vertices } of part.regions) {
         const spans: Segment[] = []
-        for (let i = 1; i < vertices.length; i++)
+        for (let i = 1; i < vertices.length; i++) {
+          const offset = spans.length
           depth.visible(points[vertices[i - 1]], points[vertices[i]], spans, part)
+          if (part.ring && (i === 1 || i === vertices.length - 1)) seams.push(...spans.slice(offset))
+        }
         strokes.set(id, spans)
-        // The exposed rim is the union of the four arm outlines. Trace
-        // it once until the side walls become the dominant surface.
-        if (facing > 0.5) lines.push(...spans)
+        // On a cross, the arms themselves form the exposed rim.
+        if (!part.ring && facing > 0.5) lines.push(...spans)
       }
+      if (seams.length) art += `<path d="${join(seams)}" fill="none"/>`
       if (facing > 0.5) continue
     }
     if (part.grip) {
@@ -180,11 +188,12 @@ export function traceModel(
       height = hi - lo
     if (width < 4 || height < 4) continue
     visible.set(id, { ...k, x: left, y: lo, w: width, h: height })
-    let shape: string
+    let shape: string,
+      marker = ''
     if (contours && target) shape = triggerArt(direction, contours, k.legend, target.t)
-    else if (k.rocker) {
+    else if (k.dpad) {
       const center: Point = [(left + right) / 2, (lo + hi) / 2, 0]
-      const angle = ['up', 'right', 'down', 'left'].indexOf(id) * 90
+      const angle = directionIndex(id) * 90
       const inset = polygon.map(
         ([x, y, z]): Point => [
           center[0] + (x - center[0]) * 0.92,
@@ -192,7 +201,17 @@ export function traceModel(
           z,
         ],
       )
-      shape = `<path stroke="none" d="${smooth(inset, true)}"/><path transform="${plane(direction, center)} rotate(${angle})" d="M-4 3L0 -3L4 3Z" fill="currentColor" stroke="none"/>`
+      const split = k.dpad === 'split'
+      shape =
+        split || k.dpad === 'buttons'
+          ? `<path d="${smooth(polygon, true)}"/>`
+          : `<path stroke="none" d="${smooth(inset, true)}"/>`
+      if (facing > 0.2)
+        marker = `<path transform="${plane(direction, center)} rotate(${angle})" ${split ? 'd="M-5 2L0 -3L5 2" stroke="currentColor" fill="none"' : 'd="M-4 3L0 -3L4 3Z" fill="currentColor" stroke="none"'}/>`
+      if (!k.unmarked) {
+        shape += marker
+        marker = ''
+      }
     } else {
       const size = Math.min(16, k.w * 0.48, k.h * 0.54, width * 0.72, height * 0.72)
       const legend =
@@ -211,7 +230,7 @@ export function traceModel(
         : ''
       shape = `<path d="${smooth(polygon, true)}"/>` + rim + legend
     }
-    controls.push({ depth: Math.max(...pts.map((p) => p[2])), key: k, shape })
+    controls.push({ depth: Math.max(...pts.map((p) => p[2])), key: k, shape, marker })
   }
   return {
     shell: `<g stroke-width="1.45">${art}</g>`,

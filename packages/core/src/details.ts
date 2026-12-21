@@ -59,6 +59,7 @@ export function details(pad: Pad, parts: Component[]) {
   }
   const ring = (x: number, y: number, r: number, back = false) => box(x, y, 2 * r, 2 * r, r, back)
   const xbox = pad === 'xbox' || pad === 'xboxOne'
+  if (pad === 'xbox360' && !parts.some((p) => p.name === 'top_shell')) ring(86, 207, 65)
   if (xbox || pad === 'xbox360') {
     box(0, 134, 188, 119, 12, true)
     box(0, 87, 49, 11, 4, true)
@@ -91,17 +92,6 @@ export function details(pad: Pad, parts: Component[]) {
       line([
         [0, 149],
         [0, 142],
-      ])
-      line([
-        [59, 164],
-        [97, 164],
-        [124, 191],
-        [124, 229],
-        [97, 256],
-        [59, 256],
-        [32, 229],
-        [32, 191],
-        [59, 164],
       ])
       for (const s of [-1, 1])
         line(

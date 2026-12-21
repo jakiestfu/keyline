@@ -1,4 +1,4 @@
-import { rocker } from './geometry/rocker.js'
+import { rocker, splitCap } from './geometry/rocker.js'
 import { isSwitch2, switch2Housing } from './geometry/nintendo.js'
 import { joySticks } from './thumbstick.js'
 import type { KeyShape } from './boards.js'
@@ -68,7 +68,11 @@ function proceduralModel(pad: Pad, keys: KeyShape[]) {
     center: [x, y, z],
   } of solid.controls) {
     const key = keys.find((k) => k.id === id)!
-    if (mesh && joySticks(pad) && key.kind === 'stick') {
+    if (key.dpad === 'split') {
+      const cap = splitCap(id, [x, y, z], key.w)
+      cap.id = id
+      meshes.push(cap)
+    } else if (mesh && joySticks(pad) && key.kind === 'stick') {
       meshes.push(...stickParts(mesh, id))
     } else if (mesh && key.kind === 'stick') {
       // The Pro cap narrows to its stem at the fourth capMesh station.
@@ -126,10 +130,12 @@ export function model(pad: Pad, width: number, height: number, keys: KeyShape[])
   if (loaded) return loaded
   const imported = load?.(pad, width, height, keys)
   let parts = imported ?? proceduralModel(pad, keys)
-  const directions = new Set(keys.filter((k) => k.rocker).map((k) => k.id))
-  if (directions.size) {
+  const inputs = keys.filter((k) => k.dpad)
+  const style = inputs[0]?.dpad
+  if (style && style !== 'buttons' && style !== 'split') {
+    const directions = new Set(inputs.map((k) => k.id))
     const targets = parts.filter((p) => directions.has(p.id))
-    if (targets.length) parts = [...parts.filter((p) => !directions.has(p.id)), rocker(targets)]
+    parts = [...parts.filter((p) => !directions.has(p.id)), rocker(targets, style)]
   }
   for (const part of parts) {
     // On Sony controllers the touch surface and rim are coplanar at

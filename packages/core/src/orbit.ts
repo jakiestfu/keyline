@@ -106,14 +106,14 @@ export function orbit(
       if (cacheable) fronts.set(mesh, result)
     }
     let art = mesh.metadata + result.shell
-    for (const { key, shape } of result.controls) {
+    for (const { key, shape, marker } of result.controls) {
       const active = bound.has(key)
       const control = paint.projected(
         key.id,
         active,
         key.kind === 'stick' ? 'stick' : 'mesh',
         active ? 2 : 1.35,
-        shape,
+        active ? shape + marker : shape,
       )
       if (front && active) foreground += control
       else art += control

@@ -1,0 +1,2 @@
+# Shared normalized rim for circular directional pads.
+cyl(44,12,segs=36,z0=0)

@@ -2,7 +2,21 @@
 
 The optional mesh entry point registers a compact model pack in the current instance of the core. Import it in both server and browser entries for identical output. The playground imports it when selecting a gamepad or automatic input. The editor ZIP and CLI include the same geometry for gamepads. Full, Fitted, rotation and shoulder close-ups project the same mesh. Fitted changes the crop and fade. The camera controls which strokes appear. Head-on keyboards show one rim per key in both Full and Fitted. The outer case, key walls and inset tops appear as the camera tilts. The mesh stays fixed through drag, inertia and release.
 
-Cross-shaped directional pads use a single [Sculta solid](scripts/models/rocker.sculta) fitted to each model’s control envelope. Its four press regions share one continuous rim. Within 60° of head-on, only the exposed rim is traced to avoid a second, darker edge on the lower arm. The profile is an approximation based on [Nintendo’s front diagram](https://en-americas-support.nintendo.com/app/answers/detail/a_id/68527/). Separate direction buttons and dished pads keep their device-specific geometry.
+## Directional pads
+
+Every profile exposes four independent input IDs. The table describes the visible surfaces. A single rocker can have four press regions, and separate cap openings can share a mechanism beneath the shell.
+
+| Visible shape | Profiles and references |
+| --- | --- |
+| Continuous cross | Generic, [Xbox One](https://news.xbox.com/en-us/2013/06/06/xbox-one-controller-feature/), [Switch Pro](https://en-americas-support.nintendo.com/app/answers/detail/a_id/27538/), [Switch 2 Pro](https://en-americas-support.nintendo.com/app/answers/detail/a_id/68527/), [Switch Lite](https://en-americas-support.nintendo.com/app/answers/detail/a_id/47285/), [Steam Deck](https://www.steamdeck.com/en/tech/deck), [8BitDo SN30 Pro](https://www.8bitdo.com/sn30-pro-g-classic-or-sn30-pro-sn/) |
+| Faceted circular dish with a recessed center | [Xbox Series](https://news.xbox.com/en-us/2020/03/16/xbox-series-x-controller/) |
+| Raised cross on a round base | [Xbox 360](https://www.ifixit.com/Guide/Xbox+360+Wireless+Controller+D-pad+Replacement/3296), standard fixed D-pad |
+| Four inward-pointing caps | [DualSense](https://www.playstation.com/content/dam/global_pdc/en-gb/corporate/support/manuals/accessories/ps5-accessories/dualsense-wireless-controller-cfi-zct1w/CFI-ZCT1W_Wireless_Controller_Instruction_Man%24en-gb.pdf#page=6), [DualShock 4](https://www.playstation.com/content/dam/global_pdc/en/corporate/support/manuals/ps4-docs/cuh-2100-series/EN_PS4_CUH-2116AB_QSG_Web.pdf#page=5), [DualShock 3](https://www.ifixit.com/Guide/DualShock+3+Buttons+Replacement/3264) |
+| Four round buttons | [Joy-Con and Switch OLED](https://en-americas-support.nintendo.com/app/answers/detail/a_id/22634/), [Joy-Con 2 and Switch 2](https://en-americas-support.nintendo.com/app/answers/detail/a_id/68499/) |
+
+The [Sculta profiles](scripts/models/) are original approximations. The [converter](scripts/models/rocker.mjs) checks the solids and extracts normalized outlines. Run `node scripts/models/rocker.mjs` with Sculta 0.4.7 on PATH to regenerate them. The model fits each outline to the controller and shapes the dish or raised cross in depth. The Xbox 360 disc spans roughly 24 mm, estimated from the socket. Facet angles and the depth of the recess are illustrative.
+
+Within 60° of head-on, the renderer traces a shared rim once to keep the lower edge from darkening. Xbox and Steam Deck show direction markers only for assigned controls. Compact prompts always identify the requested direction.
 
 ## Sources and limits
 

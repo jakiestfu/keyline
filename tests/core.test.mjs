@@ -119,7 +119,7 @@ test('controller prompts distinguish position, gesture and device family', () =>
   assert.match(draw('switch2', 'start'), /<circle[^>]+r="14".*>\+<\/text>/)
   assert.match(draw('switch2Handheld', 'start'), /<path/)
   assert.match(draw('switch2', 'up'), /<path/)
-  assert.match(draw('joycon2', 'up', { joyCon: 'left' }), /<circle.*>↑<\/text>/)
+  assert.match(draw('joycon2', 'up', { joyCon: 'left' }), /<circle.*<path d="M-6 4L0 -5L6 4Z"/)
   assert.match(draw('switch2', 'capture', { pressed: ['capture'] }), /stroke="currentColor".*<circle/)
   assert.match(draw('switch2', { stick: 'right' }), />RS<\/text>/)
   assert.match(draw('switch2', 'rs'), />R3<\/text>/)

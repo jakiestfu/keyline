@@ -11,7 +11,8 @@ export type KeyShape = {
   legend: string
   shape?: string
   symbol?: string
-  rocker?: boolean
+  unmarked?: boolean
+  dpad?: 'cross' | 'dish' | 'disc' | 'split' | 'buttons'
   art?: string
   /** Standalone artwork for controls that share an outline on the device. */
   prompt?: string

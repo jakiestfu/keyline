@@ -57,7 +57,12 @@ export function classic({ p, definition, hull, stick, dpad, face, menus, shoulde
     )
     stick('ls', old ? 135 : one ? 148 : 149, old ? 118 : 132, 33)
     stick('rs', old ? 378 : 377, old ? 211 : one ? 219 : 217, 33)
-    dpad(old ? 214 : 222, old ? 211 : one ? 226 : 218, old ? 45 : 43, old || one ? 'cross' : 'dish')
+    dpad(
+      old ? 214 : 222,
+      old ? 211 : one ? 226 : 218,
+      old ? 45 : 43,
+      old ? 'disc' : one ? 'cross' : 'dish',
+    )
     face(old ? 465 : one ? 452 : 451, old ? 120 : 132, old || one ? 44 : 40, 18)
     menus(old ? 235 : 253, old ? 132 : 129, 27, 23, old ? 130 : 68, old ? 62 : 41)
   }

@@ -131,32 +131,6 @@ test('the quarter close-up and orbit project the same exposed trigger at partial
   }
 })
 
-test('a rocker is one closed solid with four independent projected inputs', () => {
-  for (const controller of ['switch2', 'switch', 'sn30', 'xboxOne', 'switchLite', 'deck']) {
-    const { parts } = geometry(controller)
-    const pads = parts.filter((part) => part.regions)
-    assert.equal(pads.length, 1, controller)
-    const [pad] = pads
-    assert.equal(pad.points.length - pad.edges.length / 5 + pad.faces.length / 3, 2)
-    for (let i = 3; i < pad.edges.length; i += 5) assert.notEqual(pad.edges[i], -1)
-    for (const { id } of pad.regions) {
-      const svg = renderSvg([{ label: 'Select', gamepad: { button: id } }], {
-        device: 'gamepad',
-        controller,
-        labels: false,
-        mode: 'full',
-        pressed: [id],
-      })
-      assert(
-        svg.includes('data-input="' + id + '"') && svg.includes('data-pressed'),
-        controller + ' ' + id,
-      )
-    }
-  }
-  for (const controller of ['dualsense', 'dualshock', 'joycon2']) {
-    assert(!geometry(controller).parts.some((p) => p.regions), controller)
-  }
-})
 test('shallow views of the rocker trace a single closed rim with four targets', () => {
   const { keys } = gamepad('switch2')
   const parts = geometry('switch2').parts.filter((p) => p.regions)

@@ -1,3 +1,6 @@
+import { directions } from './geometry/rocker.js'
+import { rim, split } from './geometry/rocker-profile.js'
+import { smooth } from './projection.js'
 import { deck } from './devices/gamepads/layouts/deck.js'
 import { handheld2 } from './devices/gamepads/layouts/handheld2.js'
 import { handheld } from './devices/gamepads/layouts/handheld.js'
@@ -29,8 +32,17 @@ const symbols = [
   'M-7 -7H7V7H-7Z',
   'M0 -8L8 6H-8Z',
 ]
-const cross =
-  'M-13 -44H13Q16 -44 16 -41V-16H41Q44 -16 44 -13V13Q44 16 41 16H16V41Q16 44 13 44H-13Q-16 44 -16 41V16H-41Q-44 16 -44 13V-13Q-44 -16 -41 -16H-16V-41Q-16 -44 -13 -44Z'
+// Compact prompts use the same cap profiles as the projected controls.
+const outline = (points: readonly (readonly [number, number])[]) =>
+  path(
+    smooth(
+      points.map(([x, y]) => [x, y, 0]),
+      true,
+    ),
+  )
+const cross = outline(rim)
+const disc = ring(0, 0, 44) + path('M-15 -41V-15H-41M41 -15H15V-41M15 41V15H41M-41 15H-15V41')
+const wedge = outline(split)
 function createLayout(p: Pad) {
   const definition = gamepads[p]
   const keys: KeyShape[] = []
@@ -110,46 +122,28 @@ function createLayout(p: Pad) {
       if (art) key.symbol = symbols[i]
     })
   }
-  const dpad = (
-    x: number,
-    y: number,
-    r = 44,
-    style: 'cross' | 'split' | 'dish' | 'buttons' = 'cross',
-  ) => {
-    const ids = ['up', 'right', 'down', 'left'] as const
+  const dpad = (x: number, y: number, r = 44, style: KeyShape['dpad'] = 'cross') => {
     const factor = r / 44
-    const outline =
-      style === 'dish'
-        ? 'M-17 -42H17L42 -17V17L17 42H-17L-42 17V-17Z M-17 -42V-17H-42M42 -17H17V-42M17 42V17H42M-42 17H-17V42'
-        : style === 'cross'
-          ? cross
-          : ''
-    ids.forEach((id, i) => {
-      const d = (style === 'buttons' ? 31 : 28) * factor,
-        t = style === 'buttons' ? 12.5 * factor : 16 * factor
-      const cap =
-        style === 'split'
-          ? 'M-12 -15H12Q15 -15 15 -12V3L0 16L-15 3V-12Q-15 -15 -12 -15Z'
-          : 'M-14 -13H14V10L0 21L-14 10Z'
-      const stroke = style === 'split' ? '' : 'stroke="none"'
-      const art =
-        style === 'buttons'
-          ? undefined
-          : `<g transform="translate(${t} ${t}) rotate(${i * 90}) scale(${factor})">` +
-            `<path d="${cap}" ${stroke}/><path d="M-4 -2L0 -6L4 -2" stroke="currentColor" fill="none"/></g>`
+    const round = style === 'buttons'
+    const sony = style === 'split'
+    directions.forEach((id, i) => {
+      const d = (round ? 31 : sony ? 25 : 28) * factor
+      const t = (round ? 12.5 : 16) * factor
       const key = add(
         id,
         x + [0, d, 0, -d][i],
         y + [-d, 0, d, 0][i] / yScale,
         t * 2,
         t * 2,
-        style === 'buttons' ? 'circle' : 'pad',
-        art,
+        round ? 'circle' : 'pad',
       )
-      if (style === 'cross') key.rocker = true
-      // A direction on a shared rocker needs its surrounding cross or dish.
-      if (outline)
-        key.prompt = `<g transform="translate(${t} ${t}) rotate(${i * 90}) scale(${t / 44})" stroke-width="4">${path(outline)}<path d="M-11 -20L0 -36L11 -20Z" stroke="none" fill="currentColor"/></g>`
+      key.dpad = style
+      // Xbox and Deck have blank rockers. Only annotate bound directions.
+      key.unmarked = definition.style === 'xbox'
+      const shape = sony ? wedge : round ? ring(0, 0, 16) : style === 'cross' ? cross : disc
+      const badge = sony || round
+      const mark = sony ? 'M-5 2L0 -3L5 2' : round ? 'M-6 4L0 -5L6 4Z' : 'M-10 -20L0 -36L10 -20Z'
+      key.prompt = `<g transform="translate(${t} ${t}) rotate(${i * 90}) scale(${t / (badge ? 16 : 44)})" stroke-width="${badge ? 1.6 : 4}">${shape}<path d="${mark}" ${sony ? 'stroke="currentColor" fill="none"' : 'stroke="none" fill="currentColor"'}/></g>`
     })
   }
   const menus = (
