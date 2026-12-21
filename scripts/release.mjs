@@ -14,6 +14,8 @@ export async function releaseTag({ name, version }, request = fetch) {
   const latest = metadata['dist-tags']?.latest
   if (metadata.name !== name || !metadata.versions || !semver.valid(latest))
     throw Error('Unexpected npm metadata for ' + name)
+  // A newly staged package is public before its first real version is approved.
+  if (latest === '0.0.0-stage') return null
   if (Object.hasOwn(metadata.versions, version) || semver.lte(version, latest)) return null
   if (!semver.prerelease(version)) return 'latest'
   const next = metadata['dist-tags'].next

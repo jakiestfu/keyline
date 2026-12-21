@@ -13,6 +13,12 @@ const check = (version, response = Response.json(registry)) =>
 
 test('npm automation waits for bootstrap, skips existing versions and prevents rollbacks', async () => {
   assert.equal(await check('0.1.0', new Response(null, { status: 404 })), null)
+  const placeholder = {
+    name: manifest.name,
+    versions: { '0.0.0-stage': {} },
+    'dist-tags': { latest: '0.0.0-stage' },
+  }
+  assert.equal(await check('0.1.0', Response.json(placeholder)), null)
   for (const v of ['0.0.9', '0.1.0', '0.1.2', '0.2.0-beta.1', '0.2.0-beta.2'])
     assert.equal(await check(v), null)
   assert.equal(await check('0.1.1'), 'latest')
