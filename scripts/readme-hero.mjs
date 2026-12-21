@@ -37,32 +37,32 @@ export function readmeHero(page) {
         ),
       )
 
-      // Black paper occludes hidden edges inside the luminance mask but leaves
-      // the finished illustration transparent, including the key and button faces.
-      const mask = element('mask', {
-        id: 'devices',
-        color: 'white',
-        stroke: 'white',
-        fill: 'black',
+      // Draw the projected edges directly. WebKit rasterizes SVG masks at CSS
+      // resolution, blurring thin strokes on high-density screens.
+      const devices = element('g', {
+        stroke: 'currentColor',
+        fill: 'none',
         'stroke-linejoin': 'round',
         'stroke-linecap': 'round',
         'text-anchor': 'middle',
       })
+      // Keep the thinnest outlines legible when GitHub fits the hero to a phone.
+      const strokeWidth = (node) => parseFloat(getComputedStyle(node).strokeWidth) * 1.25
       for (const svg of document.querySelectorAll('.sway > svg')) {
         const { a, b, c, d, e, f } = svg.getScreenCTM()
         const group = element('g', {
           transform: `matrix(${[a, b, c, d, e, f].map((n) => +n.toFixed(6)).join(' ')})`,
-          'stroke-width': parseFloat(getComputedStyle(svg).strokeWidth),
+          'stroke-width': strokeWidth(svg),
         })
         const copy = svg.cloneNode(true)
         const strokes = copy.querySelectorAll('[stroke-width]')
         svg.querySelectorAll('[stroke-width]').forEach((node, i) => {
-          strokes[i].setAttribute('stroke-width', parseFloat(getComputedStyle(node).strokeWidth))
+          strokes[i].setAttribute('stroke-width', strokeWidth(node))
         })
         group.append(...copy.children)
-        mask.append(group)
+        devices.append(group)
       }
-      hero.append(mask, element('rect', { width, height, fill: 'currentColor', mask: 'url(#devices)' }))
+      hero.append(devices)
       const logo = new DOMParser().parseFromString(mark, 'image/svg+xml').documentElement
       const box = title.querySelector('img').getBoundingClientRect()
       for (const attr of ['x', 'y', 'width', 'height']) logo.setAttribute(attr, box[attr])

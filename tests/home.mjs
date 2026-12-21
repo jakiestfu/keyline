@@ -38,8 +38,8 @@ assert.match(
 )
 assert.match(readme, /<img src="apps\/site\/public\/hero\.svg"/)
 assert.match(hero, /viewBox="0 0 1200 630"/)
-assert.match(hero, /<mask id="devices"/)
-assert.doesNotMatch(hero, /<image\b|<foreignObject\b|data:image\//)
+assert.match(hero, /<g stroke="currentColor" fill="none"/)
+assert.doesNotMatch(hero, /<(?:mask|filter|image|foreignObject)\b|data:image\//)
 assert.equal(
   hero.match(/<g transform="matrix\([^"]+" stroke-width=/g)?.length,
   Object.keys(devices).length,
