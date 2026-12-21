@@ -26,6 +26,9 @@ const box = (x: number, y: number, w: number, h: number, r: number) =>
   `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}"/>`
 const ring = (x: number, y: number, r: number) => `<circle cx="${x}" cy="${y}" r="${r}"/>`
 const detail = (art: string) => '<g stroke="currentColor" fill="none">' + art + '</g>'
+// Badges and projected buttons share a single centered glyph.
+const glyph = (x: number, y: number, symbol: string, scale = 1) =>
+  `<g transform="translate(${x} ${y}) scale(${scale})" stroke="currentColor" fill="none">${path(symbol)}</g>`
 const symbols = [
   'M-6 -6L6 6M6 -6L-6 6',
   'M8 0A8 8 0 1 1 -8 0A8 8 0 1 1 8 0',
@@ -114,8 +117,7 @@ function createLayout(p: Pad) {
     ids.forEach((id, i) => {
       const art =
         ps && definition.legends?.[id] === undefined
-          ? ring(r, r, r) +
-            `<g transform="translate(${r} ${r}) scale(${r / 17})" stroke="currentColor" fill="none">${path(symbols[i])}</g>`
+          ? ring(r, r, r) + glyph(r, r, symbols[i], r / 17)
           : undefined
       const key = add(
         id,
@@ -186,9 +188,7 @@ function createLayout(p: Pad) {
               : 'M3 -5L-4 0L3 5Z'
             : 'M-2 -2H6V4H-2ZM-4 2H-6V-4H2'
         key.symbol = icon
-        key.art =
-          box(0, 0, w, h, Math.min(w, h) / 2) +
-          `<g transform="translate(${w / 2} ${h / 2})" stroke="currentColor" fill="none">${path(icon)}</g>`
+        key.art = box(0, 0, w, h, Math.min(w, h) / 2) + glyph(w / 2, h / 2, icon)
       }
     }
     const home = deck
@@ -196,22 +196,17 @@ function createLayout(p: Pad) {
       : add('home', homeX, homeY, homeSize)
     if (deck || ps) home.promptLegend = deck ? 'Steam' : 'PS'
     else if (!home.legend) {
-      const icon =
-        definition.style === 'xbox'
-          ? 'M7 7Q21 13 26 26M25 7Q11 13 6 26'
-          : 'M8 15L16 8L24 15H22V23H10V15Z'
       home.symbol =
         definition.style === 'xbox'
           ? 'M-9 -9Q5 -3 10 10M9 -9Q-5 -3 -10 10'
           : 'M-8 -1L0 -8L8 -1H6V7H-6V-1Z'
-      home.art =
-        ring(homeSize / 2, homeSize / 2, homeSize / 2) +
-        `<g transform="scale(${homeSize / 32})" stroke="currentColor" fill="none">${path(icon)}</g>`
+      const r = homeSize / 2
+      home.art = ring(r, r, r) + glyph(r, r, home.symbol, r / 16)
     }
   }
   const capture = (x: number, y: number) => {
     const cap = add('capture', x, y, 25, 25, 'pad', box(0, 0, 25, 25, 4) + detail(ring(12.5, 12.5, 8)))
-    cap.symbol = 'M8 0A8 8 0 1 1 -8 0A8 8 0 1 1 8 0'
+    cap.symbol = symbols[1]
   }
   const shoulders = (x: number, w: number, low: number, span = 0.63) => {
     for (const right of [false, true]) {

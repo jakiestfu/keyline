@@ -28,6 +28,7 @@ function proceduralModel(pad: Pad, keys: KeyShape[]) {
     const part = sweep(compactRings(rows))
     part.id = id
     meshes.push(part)
+    return part
   }
   const bumper = keys.find((k) => k.id === 'lb')!
   const axis = (width - bumper.w) / 2 - bumper.x
@@ -80,7 +81,7 @@ function proceduralModel(pad: Pad, keys: KeyShape[]) {
           1,
         ),
         id,
-      )
+      ).name = 'button'
     }
   }
   // The shared grip profiles vary in thickness once sticks and levers

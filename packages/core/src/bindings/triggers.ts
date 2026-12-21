@@ -1,4 +1,6 @@
 export type TriggerId = 'lt' | 'rt'
+export const isTrigger = (id: string): id is TriggerId => id === 'lt' || id === 'rt'
+export const isBumper = (id: string) => id === 'lb' || id === 'rb'
 export type TriggerOptions = {
   view?: 'rear' | 'flat' | 'front' | 'quarter' | 'side' | 'iso'
   /** Magnification of the focused shoulder, 1 to 3. */

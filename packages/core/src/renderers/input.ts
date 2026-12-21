@@ -1,7 +1,7 @@
+import { isTrigger, pressure } from '../bindings/triggers.js'
 import type { KeyShape } from '../boards.js'
 import type { Options } from '../model.js'
 import { fmt } from '../projection.js'
-import { pressure } from '../bindings/triggers.js'
 import { extent } from '../layout/callouts.js'
 import { esc } from './xml.js'
 
@@ -49,7 +49,7 @@ export function createPaint(options: Options) {
       : 0
   const down = options.pressed
   function travel(id: string) {
-    if (id !== 'lt' && id !== 'rt') return Number(!!down?.includes(id))
+    if (!isTrigger(id)) return Number(!!down?.includes(id))
     return pressure(id, options.triggers, down?.includes(id))
   }
   function group(
@@ -63,7 +63,7 @@ export function createPaint(options: Options) {
     projected = false,
     scale = 1,
   ) {
-    const value = options.device === 'gamepad' && (id === 'lt' || id === 'rt') ? travel(id) : undefined
+    const value = options.device === 'gamepad' && isTrigger(id) ? travel(id) : undefined
     const active = value || down?.includes(id)
     const width = fmt((weight ? weight + (bound ? 0.6 : 0) : stroke) / scale)
     const tag = bound ? ' data-bound=""' : ''

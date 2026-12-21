@@ -1,3 +1,4 @@
+import { isTrigger } from '../bindings/triggers.js'
 import { pressure, shoulder, type TriggerId } from '../shoulders.js'
 import type { Pad } from '../pads.js'
 import type { Options } from '../model.js'
@@ -30,10 +31,9 @@ export function drawing(root: HTMLElement) {
     const targets = nodes.get(id)
     if (!targets) return
     if (x || y) value = 1
-    if (id === 'lt' || id === 'rt')
-      value = value || pressure(id, options.triggers, options.pressed?.includes(id))
+    if (isTrigger(id)) value = value || pressure(id, options.triggers, options.pressed?.includes(id))
     for (const el of targets) {
-      if (id === 'lt' || id === 'rt') el.dataset.travel = String(value)
+      if (isTrigger(id)) el.dataset.travel = String(value)
       if (value > 0 || options.pressed?.includes(id)) {
         el.setAttribute('fill', options.ink ?? '#17181a')
         el.setAttribute('color', options.paper ?? '#ffffff')

@@ -85,11 +85,11 @@ function depthProfile(p: Pad, r: number): Depth[] {
       // grip meet at one tangent, without the generic squared-off end.
       [119, -69, 59],
       [159, -73, 73],
-      [200, -75, 97],
-      [233, -67, 115],
-      [252, -55, 117],
-      [273, -34, 109],
-      [289, -5, 92],
+      [200, -75, 107],
+      [233, -67, 130],
+      [252, -55, 135],
+      [273, -34, 126],
+      [289, -5, 99],
       [297, 21, 68],
       [299, 41, 48],
     ],
@@ -256,11 +256,17 @@ export function createSolid(
             : handheld
               ? 34
               : pad === 'switch2'
-                ? 56
+                ? 36
                 : 42
-          : k.kind === 'circle'
-            ? 12
-            : 7
+          : pad === 'switch2'
+            ? k.w > 40
+              ? 10
+              : k.dpad
+                ? 8
+                : 5
+            : k.kind === 'circle'
+              ? 12
+              : 7
       const center: Point = [x, y, face - height]
       return {
         key: k,

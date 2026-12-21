@@ -16,7 +16,7 @@ Every profile exposes four independent input IDs. The table describes the visibl
 
 The [Sculta profiles](scripts/models/) are original approximations. The [converter](scripts/models/rocker.mjs) checks the solids and extracts normalized outlines. Run `node scripts/models/rocker.mjs` with Sculta 0.4.7 on PATH to regenerate them. The model fits each outline to the controller and shapes the dish or raised cross in depth. The Xbox 360 disc spans roughly 24 mm, estimated from the socket. Facet angles and the depth of the recess are illustrative.
 
-Within 60° of head-on, the renderer traces a shared rim once to keep the lower edge from darkening. Xbox and Steam Deck show direction markers only for assigned controls. Compact prompts always identify the requested direction.
+Within about 33° of head-on, the renderer traces a single rim. At steeper angles the cap and exposed side wall share one SVG stroke so coincident edges stay the same weight. Xbox and Steam Deck show direction markers only for assigned controls. Compact prompts always identify the requested direction.
 
 ## Thumbsticks
 
@@ -79,9 +79,9 @@ The Switch 2 models are generated directly from the same cross sections and trig
 
 Shoulder lettering uses the orthographic camera to project the baseline and the upright direction of the type onto an estimated local plane. The plane turns with the hinge on analog levers. The text anchor fits the visible portion of the cap, so the markings can shift slightly as a button moves behind the shell.
 
-The Switch 2 Pro grip sections approximate the front and top silhouettes in Nintendo’s diagrams. The side profile, palm curvature and transition into the shoulder sockets are estimates. Each section retains all 32 angular samples at every camera angle.
+The Switch 2 Pro grip sections approximate the front and top silhouettes in [Nintendo’s diagrams](https://en-americas-support.nintendo.com/app/answers/detail/a_id/68527/). The projected stick tips stand about 9 mm above the local face, estimated from the top view. Each procedural button skirt follows the shell at its own position. The side profile, palm curvature and transition into the shoulder sockets are estimates. Each section retains all 32 angular samples at every camera angle.
 
-Both detailed and lightweight hardware profiles are checked against the width, height and thickness in their device definitions within 1 mm per axis. This measures the overall envelope. It cannot certify the local shape. Small seams, ports, screw positions, socket rims and some controls are illustrated. The renderer uses a projected triangle depth test for occlusion and smooths the resulting polylines. Each trigger fill follows closed contours where the cap is closer than the case. Other control fills approximate the convex outline of visible samples, which can bridge small concavities at shallow angles. These are diagram assets, unsuitable for manufacturing or checking clearance. Physical trigger distance, switch force and haptic stops cannot be inferred from the normalized input value.
+Both detailed and lightweight hardware profiles are checked against the width, height and thickness in their device definitions within 1 mm per axis. This measures the overall envelope. It cannot certify the local shape. Small seams, ports, screw positions, socket rims and some controls are illustrated. The renderer uses a projected triangle depth test for occlusion and smooths the resulting polylines. Triggers and controls clipped by other inputs use closed contours of the exposed surface. Unobstructed caps use the convex outline of their visible samples. These are diagram assets, unsuitable for manufacturing or checking clearance. Physical trigger distance, switch force and haptic stops cannot be inferred from the normalized input value.
 
 ## Model verification
 
@@ -98,7 +98,7 @@ These are the bounds of the assembled detailed meshes at rest, rounded to 0.1 mm
 | DualShock 4 | 161 × 100 × 57 | 161 × 100 × 57 |
 | DualShock 3 | 157 × 94 × 62 | 157 × 94 × 62 |
 | Switch Pro | 152 × 106 × 60 | 152 × 106 × 60 |
-| Switch 2 Pro | 148 × 105 × 60.2 | 147.5 × 104.7 × 60.9 |
+| Switch 2 Pro | 148 × 105 × 60.2 | 147.5 × 104.7 × 60.0 |
 | Switch 2 handheld | 272 × 116 × 30.7 | 271.5 × 115.8 × 30.5 |
 | Joy-Con 2 | 41.4 × 116 × 30.7 | 41.1 × 115.8 × 30.5 |
 | Joy-Con | 35.9 × 102 × 28.4 | 35.9 × 101.7 × 28.4 |

@@ -1,3 +1,4 @@
+import { isTrigger, isBumper } from './bindings/triggers.js'
 import { companion } from './companion.js'
 import { renderInlineFrame } from './svg.js'
 import { pressure, type TriggerId } from './shoulders.js'
@@ -125,9 +126,8 @@ export function mount(root: HTMLElement, source: Source, options: Options = {}) 
     for (const id of previewing.keys()) stopPreview(id)
   }
   const orbiting = () => rotation || options.rotatable || options.joyCon
-  const bumper = (id: string) => id === 'lb' || id === 'rb'
   function refreshPose(id: string) {
-    if (bumper(id) || orbiting()) queueDraw()
+    if (isBumper(id) || orbiting()) queueDraw()
   }
   function queueDraw() {
     if (live && !redraw)
@@ -160,6 +160,7 @@ export function mount(root: HTMLElement, source: Source, options: Options = {}) 
   }
   const current = () => (device === 'auto' ? last.device : device)
   function draw() {
+    const reading = (id: TriggerId) => (previewing.has(id) ? 1 : travel(id))
     const layout =
       options.layout && options.layout !== 'auto'
         ? options.layout
@@ -169,7 +170,8 @@ export function mount(root: HTMLElement, source: Source, options: Options = {}) 
         ? options.controller
         : (last.device === 'gamepad' && last.controller) || selectedPad?.profile || 'standard'
     const bumpers = ['lb', 'rb'].filter((id) => held.has(id) || previewing.has(id))
-    const pressed = bumpers.length ? [...(options.pressed ?? []), ...bumpers] : options.pressed
+    const pressed = [...(options.pressed ?? []), ...bumpers]
+    const device = current()
     const { svg, description } = renderInlineFrame(
       source,
       {
@@ -177,20 +179,13 @@ export function mount(root: HTMLElement, source: Source, options: Options = {}) 
         pressed,
         highContrast: options.highContrast ?? contrast?.matches,
         rotation,
-        ...(orbiting() && current() === 'gamepad'
-          ? {
-              triggers: {
-                ...options.triggers,
-                travel: {
-                  lt: previewing.has('lt') ? 1 : (held.get('lt')?.value ?? options.triggers?.travel?.lt),
-                  rt: previewing.has('rt') ? 1 : (held.get('rt')?.value ?? options.triggers?.travel?.rt),
-                },
-              },
-            }
-          : {}),
+        triggers:
+          orbiting() && device === 'gamepad'
+            ? { ...options.triggers, travel: { lt: reading('lt'), rt: reading('rt') } }
+            : options.triggers,
         layout,
         controller,
-        device: current(),
+        device,
         legends: { ...legends, ...options.legends },
       },
       options,
@@ -208,8 +203,8 @@ export function mount(root: HTMLElement, source: Source, options: Options = {}) 
     if (value !== (prev?.value ?? 0)) ui.feedback(id, value, origin)
     if (x !== (prev?.x ?? 0) || y !== (prev?.y ?? 0))
       ui.feedback(id, Math.min(1, Math.hypot(x, y)), origin, x, y, true)
-    if (bumper(id)) queueDraw()
-    if (id === 'lt' || id === 'rt') {
+    if (isBumper(id)) queueDraw()
+    if (isTrigger(id)) {
       if (orbiting()) queueDraw()
       root.dispatchEvent(
         new win.CustomEvent<TriggerTravel>('controls-travel', {
@@ -288,31 +283,31 @@ export function mount(root: HTMLElement, source: Source, options: Options = {}) 
   return {
     update(next: Source, config: Options = options) {
       if (!live) return
+      const deviceChanged = config.device !== options.device
+      const resetPose =
+        deviceChanged ||
+        config.controller !== options.controller ||
+        config.rotatable !== options.rotatable
       const rebind =
-        config.device !== options.device ||
+        resetPose ||
         config.input !== options.input ||
         config.interactive !== options.interactive ||
-        config.rotatable !== options.rotatable ||
-        config.language !== options.language ||
-        config.controller !== options.controller
+        config.language !== options.language
       if (rebind) {
         events.abort()
         events = new AbortController()
         if (config.language !== options.language) legends = {}
-        if (!config.interactive || config.device !== options.device || config.input !== options.input)
-          clear()
-        if (config.device !== options.device || !tracksGamepads(config)) {
+        if (!config.interactive || deviceChanged || config.input !== options.input) clear()
+        if (deviceChanged || !tracksGamepads(config)) {
           gamepads.reset()
           selectedPad = null
           last = { device: 'keyboard' }
         }
       }
       if (
-        config.rotatable !== options.rotatable ||
+        resetPose ||
         config.rotation?.yaw !== options.rotation?.yaw ||
-        config.rotation?.pitch !== options.rotation?.pitch ||
-        config.device !== options.device ||
-        config.controller !== options.controller
+        config.rotation?.pitch !== options.rotation?.pitch
       ) {
         rotation = config.rotation
         pointer.clear()

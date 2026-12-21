@@ -301,21 +301,6 @@ html[data-home] a:not(.launch):hover {
   }
 }
 
-/* Translate the whole assembly separately from each piece's spin and bob. */
-.float {
-  translate: calc(var(--px, 0px) * var(--depth, 0.65)) calc(var(--py, 0px) * var(--depth, 0.65));
-  transition: translate 0.85s cubic-bezier(0.15, 0.68, 0.22, 1);
-}
-.pro,
-.joyLeft,
-.joyRight,
-.arrow {
-  --depth: 0.4;
-}
-.command,
-.escape {
-  --depth: 1;
-}
 @media (max-aspect-ratio: 6/5) {
   .intro h1 {
     font-size: min(14vw, 15vh);
@@ -472,7 +457,6 @@ html[data-home] a:not(.launch):hover {
     animation: none;
   }
   .launch,
-  .float,
   .keyboard [data-input] {
     transition: none;
   }

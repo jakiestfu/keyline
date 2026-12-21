@@ -33,6 +33,12 @@ try {
   await page.keyboard.up('w')
   assert.equal(await w.getAttribute('data-pressed'), null)
   const yawOf = (name) => page.locator(`[data-view="${name}"] svg`).getAttribute('data-yaw')
+  const positions = () =>
+    page.locator('.art .float').evaluateAll((nodes) => nodes.map((n) => getComputedStyle(n).translate))
+  const initialPositions = await positions()
+  await page.mouse.move(100, 100)
+  await page.mouse.move(1300, 760, { steps: 6 })
+  assert.deepEqual(await positions(), initialPositions)
   const dragHome = async (name) => {
     const root = page.locator(`[data-view="${name}"]`)
     const yaw = await yawOf(name)

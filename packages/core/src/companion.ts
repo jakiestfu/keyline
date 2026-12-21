@@ -1,4 +1,10 @@
-import { actionName, messages, type ControlsDescription, type InputDescription } from './accessibility.js'
+import { isTrigger } from './bindings/triggers.js'
+import {
+  actionName,
+  messages,
+  type ControlsDescription,
+  type InputDescription,
+} from './accessibility.js'
 import type { Options, Rotation, Source } from './model.js'
 import type { InputSource, InputState } from './runtime/input.js'
 import { esc, renderInlineFrame } from './svg.js'
@@ -17,7 +23,8 @@ const buttonStyle = 'style="min-width:32px;min-height:32px" type="button"'
 const commands = ['left', 'up', 'reset', 'down', 'right'] as const
 export function cameraMarkup(options: Options) {
   const a = options.accessibility
-  if (options.mode === 'list' || !options.rotatable || a?.decorative || a?.rotationControls === false) return ''
+  if (options.mode === 'list' || !options.rotatable || a?.decorative || a?.rotationControls === false)
+    return ''
   const m = messages(options)
   const buttons = commands.map((cmd, i) => {
     const label = cmd === 'reset' ? m.reset : m.rotate + ' ' + m[cmd]
@@ -209,7 +216,7 @@ export function companion(
     for (const [id, state] of held) {
       if (state.value && matches.has(id)) peaks.set(id, Math.max(state.value, peaks.get(id) ?? 0))
       if ((state.x || state.y) && matches.has(id + '.move')) peaks.set(id + '.move', 1)
-      if (a?.tester && (id === 'lt' || id === 'rt')) showPressure(id, state.value)
+      if (a?.tester && isTrigger(id)) showPressure(id, state.value)
     }
     if (changed) say(data.device)
     root.dispatchEvent(new win.CustomEvent('controls-description', { bubbles: true, detail: data }))

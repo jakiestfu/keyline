@@ -1,3 +1,11 @@
+import {
+  isTrigger,
+  isBumper,
+  triggerPresets,
+  limit,
+  type TriggerId,
+  type TriggerOptions,
+} from './bindings/triggers.js'
 import { projectedBounds } from './geometry/surfaces.js'
 import { gamepad, type Pad } from './pads.js'
 import { model } from './models.js'
@@ -5,7 +13,6 @@ import { traceModel, triggerArt } from './hidden.js'
 import { projectPart } from './geometry/trigger.js'
 import { visibleContours } from './geometry/occlusion.js'
 import { camera, tableCamera, rad, type Point } from './projection.js'
-import { triggerPresets, limit, type TriggerId, type TriggerOptions } from './bindings/triggers.js'
 export { pressure, triggerPresets, type TriggerId, type TriggerOptions } from './bindings/triggers.js'
 export function onTable(settings: TriggerOptions) {
   return (
@@ -56,7 +63,7 @@ function build(
   const bars = new Map<string, string>()
   const fixed = traceModel(
     {
-      parts: device.parts.filter((part) => part.id !== 'lt' && part.id !== 'rt'),
+      parts: device.parts.filter((part) => !isTrigger(part.id)),
       lines: device.lines,
     },
     project,
@@ -68,7 +75,7 @@ function build(
   )
   let shell = device.metadata + fixed.shell
   for (const { key, shape } of fixed.controls) {
-    if (key.id === 'lb' || key.id === 'rb') bars.set(key.id, shape)
+    if (isBumper(key.id)) bars.set(key.id, shape)
     else shell += shape
   }
   const fixtures = fixed.projected

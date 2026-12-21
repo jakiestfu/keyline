@@ -1,6 +1,6 @@
-import { projectedBounds } from './surfaces.js'
+import { extent, projectedBounds } from './surfaces.js'
 import type { Point } from '../projection.js'
-import { det } from './visibility.js'
+import { between, det } from './visibility.js'
 
 type Mesh = { points: Point[]; part: { faces: number[] } }
 type Box = { left: number; right: number; top: number; bottom: number }
@@ -16,11 +16,6 @@ const overlaps = (a: Box, b: Box) =>
   a.top <= b.bottom + epsilon &&
   a.bottom >= b.top - epsilon
 const depth = (t: Triangle, x: number, y: number) => t.a[2] + t.dx * (x - t.a[0]) + t.dy * (y - t.a[1])
-const between = (a: Point, b: Point, t: number): Point => [
-  a[0] + t * (b[0] - a[0]),
-  a[1] + t * (b[1] - a[1]),
-  a[2] + t * (b[2] - a[2]),
-]
 function edge(edges: Edge[], a: Point, b: Point) {
   if (Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) < 1e-7) return
   edges.push({
@@ -36,7 +31,13 @@ function edge(edges: Edge[], a: Point, b: Point) {
 
 // Projected silhouettes and open edges. Orient every triangle the same way
 // on screen so internal edges cancel even on inconsistently wound meshes.
-function collect({ points, part: { faces } }: Mesh, box: Box, edges: Edge[], out: Triangle[]) {
+function collect(
+  { points, part: { faces } }: Mesh,
+  box: Box,
+  edges: Edge[],
+  out: Triangle[],
+  far = -Infinity,
+) {
   const n = points.length
   const rim = new Set<number>()
   function mark(i: number, j: number) {
@@ -49,6 +50,7 @@ function collect({ points, part: { faces } }: Mesh, box: Box, edges: Edge[], out
     const a = points[i],
       b = points[j],
       c = points[l]
+    if (a[2] < far && b[2] < far && c[2] < far) continue
     const left = Math.min(a[0], b[0], c[0]),
       right = Math.max(a[0], b[0], c[0])
     if (left > box.right || right < box.left) continue
@@ -76,7 +78,7 @@ function contact(t: Triangle, f: Triangle, edges: Edge[]) {
   const x = a[2] - depth(f, a[0], a[1]),
     y = b[2] - depth(f, b[0], b[1]),
     z = c[2] - depth(f, c[0], c[1])
-  if ((x > 0 && y > 0 && z > 0) || (x < 0 && y < 0 && z < 0)) return
+  if (Math.min(x, y, z) > 0 || Math.max(x, y, z) < 0) return
   const cuts: Point[] = []
   function split(a: Point, b: Point, p: number, q: number) {
     if (Math.abs(p) < 1e-8) cuts.push(a)
@@ -196,7 +198,9 @@ export function visibleContours(target: Mesh, occluders: Mesh[]): Point[][] {
     cap: Triangle[] = [],
     shell: Triangle[] = []
   collect(target, box, edges, cap)
-  for (const mesh of occluders) if (mesh !== target) collect(mesh, box, edges, shell)
+  // Surfaces wholly behind the moving part cannot interrupt its outline.
+  const far = extent(target.points, 2).min
+  for (const mesh of occluders) if (mesh !== target) collect(mesh, box, edges, shell, far)
   const targetAt = bands(cap, box),
     shellAt = bands(shell, box)
   for (const a of cap)

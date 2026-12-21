@@ -1,5 +1,5 @@
+import { isTrigger, isBumper, type TriggerId } from '../bindings/triggers.js'
 import { gamepads, type Pad } from '../devices/catalog.js'
-import type { TriggerId } from '../bindings/triggers.js'
 import { loft, rad, type Project } from '../projection.js'
 import { sn30Switch } from './sn30.js'
 import { isSwitch2, switch2Cap } from './nintendo.js'
@@ -65,9 +65,9 @@ export function buildTrigger(pad: Pad, id: TriggerId, x: number, z: number) {
 // The top edge faces -Y and the back of the case faces +Z.
 export function fitMotion(part: Component, pad: Pad) {
   const { id } = part
-  if (id === 'lb' || id === 'rb') {
+  if (isBumper(id)) {
     part.press = [0, 3, 0]
-  } else if (id === 'lt' || id === 'rt') {
+  } else if (isTrigger(id)) {
     const { shoulder, layout } = gamepads[pad]
     part.sweep = shoulder[3] * rad
     if (!part.sweep) part.press = pad === 'sn30' ? [0, 4, 0] : [0, 0, layout === 'pro' ? -5 : -4]

@@ -36,7 +36,6 @@ document.addEventListener('astro:page-load', () => {
     },
     { signal },
   )
-  const motion = matchMedia('(prefers-reduced-motion: no-preference)')
   const preload = preloadControllers()
   const views = new Set<ReturnType<typeof mount>>()
   for (const [id, { bindings, options }] of Object.entries(devices)) {
@@ -53,15 +52,6 @@ document.addEventListener('astro:page-load', () => {
       window.addEventListener('gamepadconnected', activate, { once: true, signal })
     }
   }
-  window.addEventListener(
-    'pointermove',
-    (event) => {
-      if (event.pointerType !== 'mouse' || !motion.matches) return
-      art.style.setProperty('--px', (event.clientX / innerWidth - 0.5) * 30 + 'px')
-      art.style.setProperty('--py', (event.clientY / innerHeight - 0.5) * 24 + 'px')
-    },
-    { signal },
-  )
   document.addEventListener(
     'astro:before-swap',
     () => {

@@ -7,7 +7,7 @@ import type { Point } from './projection.js'
 // Drape panel lines over the front or back skin once, in model coordinates.
 // These strokes go through the same hidden-line pass as the triangle edges.
 export function details(pad: Pad, parts: Component[]) {
-  const shell = parts.filter((part) => !part.id && part.name !== 'boot')
+  const shell = parts.filter((part) => !part.id && part.name !== 'boot' && !part.regions)
   const lines: Point[][] = []
   let upper = false
   function index(edge: boolean) {
@@ -21,15 +21,18 @@ export function details(pad: Pad, parts: Component[]) {
     return scene.surface
   }
   let surface = index(false)
-  // Seat the rubber skirt on the front skin. The depth limit bridges
-  // open sockets on scanned bodies instead of sampling the rear panel.
-  for (const part of parts)
-    if (part.name === 'boot') {
-      const n = part.ring!
-      const rim = part.points.slice(-2 * n, -n)
-      for (const p of rim) p[2] = Math.min(p[2], -surface(p[0], p[1], -1) - 0.85)
-      lines.push([...rim, rim[0]])
+  // Fit procedural button skirts and stick boots to the actual housing.
+  // Keep the depth limit on boots to bridge open sockets on scanned bodies.
+  for (const { name, points, ring } of parts) {
+    const boot = name === 'boot'
+    if (!ring || (!boot && name !== 'button')) continue
+    const rim = boot ? points.slice(-2 * ring, -ring) : points.slice(-ring)
+    for (const p of rim) {
+      const z = -surface(p[0], p[1], -1)
+      if (Number.isFinite(z)) p[2] = boot ? Math.min(p[2], z - 0.85) : z
     }
+    if (boot) lines.push([...rim, rim[0]])
+  }
   const at = (x: number, y: number, back: boolean): Point | undefined => {
     const sign = back ? 1 : -1
     const z = surface(x, y, sign)

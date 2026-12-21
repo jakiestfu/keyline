@@ -1,7 +1,8 @@
 import type { Point } from '../projection.js'
+import type { Component } from './surfaces.js'
 export type Segment = [Point, Point]
 type Face = {
-  owner: object
+  owner: Component
   a: Point
   b: Point
   c: Point
@@ -15,16 +16,24 @@ type Face = {
 }
 export const det = (a: Point, b: Point, c: Point) =>
   (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+export const between = (a: Point, b: Point, t: number): Point => [
+  a[0] + t * (b[0] - a[0]),
+  a[1] + t * (b[1] - a[1]),
+  a[2] + t * (b[2] - a[2]),
+]
+// Fraction outside a half plane, measured from the first endpoint.
+const cut = (a: number, b: number) => (a < 0 ? a / (a - b) : 0)
 const bin = (v: number) => Math.floor(v / 24)
 // Projected depth is linear across an orthographic triangle. Intersect the
 // edge with three barycentric half-planes and a fourth, the depth plane.
 // Returned spans are vector coordinates, independent of output resolution.
 export function visibility() {
   const bins = new Map<number, Face[]>()
+  const clipped = new Set<string>()
   let stamp = 0
-  function add(a: Point, b: Point, c: Point, owner: object) {
+  function add(a: Point, b: Point, c: Point, owner: Component) {
     const area = det(a, b, c)
-    if (Math.abs(area) < 1e-6) return area
+    if (Math.abs(area) < 1e-6) return 0
     const face: Face = {
       owner,
       a,
@@ -47,14 +56,14 @@ export function visibility() {
       }
     return area
   }
-  function visible(p: Point, q: Point, result: Segment[], skip?: object) {
+  function visible(p: Point, q: Point, result: Segment[], skip?: Component, owner?: Component) {
     const left = Math.min(p[0], q[0]),
       right = Math.max(p[0], q[0]),
       top = Math.min(p[1], q[1]),
       bottom = Math.max(p[1], q[1]),
       min = Math.min(p[2], q[2])
     stamp++
-    let spans = [0, 1]
+    const spans = [0, 1]
     for (let y = bin(top); y <= bin(bottom); y++)
       for (let x = bin(left); x <= bin(right); x++) {
         const bucket = bins.get(y * 1024 + x)
@@ -84,25 +93,21 @@ export function visibility() {
           const z = u * a[2] + v * b[2] + w * c[2] - p[2] - 0.045,
             Z = U * a[2] + V * b[2] + W * c[2] - q[2] - 0.045
           if (z < 0 && Z < 0) continue
-          const lo = Math.max(
-            0,
-            u < 0 ? u / (u - U) : 0,
-            v < 0 ? v / (v - V) : 0,
-            w < 0 ? w / (w - W) : 0,
-            z < 0 ? z / (z - Z) : 0,
-          )
-          const hi = Math.min(
-            1,
-            U < 0 ? u / (u - U) : 1,
-            V < 0 ? v / (v - V) : 1,
-            W < 0 ? w / (w - W) : 1,
-            Z < 0 ? z / (z - Z) : 1,
-          )
+          const lo = Math.max(cut(u, U), cut(v, V), cut(w, W), cut(z, Z))
+          const hi = 1 - Math.max(cut(U, u), cut(V, v), cut(W, w), cut(Z, z))
           if (hi <= lo + 1e-7) continue
           for (let i = spans.length - 2; i >= 0; i -= 2) {
             const l = spans[i],
               r = spans[i + 1]
             if (l >= hi || r <= lo) continue
+            // A control in front can leave holes in the projected outline.
+            // Mark only these inputs for the more expensive contour pass.
+            if (
+              owner?.id &&
+              owner !== f.owner &&
+              (f.owner.id || f.owner.name === 'boot' || f.owner.regions)
+            )
+              clipped.add(owner.id)
             if (l < lo && r > hi) spans.splice(i, 2, l, lo, hi, r)
             else if (l < lo) spans[i + 1] = lo
             else if (r > hi) spans[i] = hi
@@ -111,12 +116,7 @@ export function visibility() {
           if (!spans.length) return
         }
       }
-    const at = (t: number): Point =>
-      t === 0
-        ? p
-        : t === 1
-          ? q
-          : [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t]
+    const at = (t: number) => (t === 0 ? p : t === 1 ? q : between(p, q, t))
     for (let j = 0; j < spans.length; j += 2)
       if ((spans[j + 1] - spans[j]) * Math.max(right - left, bottom - top) > 0.07)
         result.push([at(spans[j]), at(spans[j + 1])])
@@ -135,5 +135,5 @@ export function visibility() {
     }
     return z
   }
-  return { add, visible, surface }
+  return { add, visible, surface, clipped }
 }

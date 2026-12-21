@@ -20,7 +20,7 @@ const targets = {
   dualshock: [18.19, 3.7, 5.65, 1],
   dualshock3: [18.8, 5.2, 7.6, 0],
   switch: [17.7, 4, 6.3, 1],
-  switch2: [17.8, 3.9, 7.73, 1],
+  switch2: [17.8, 3.9, 5.86, 1],
   switch2Handheld: joy2,
   joycon2: joy2,
   joycon: joy,

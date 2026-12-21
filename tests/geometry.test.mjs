@@ -5,6 +5,8 @@ import { gamepads } from '../packages/core/dist/devices/catalog.js'
 import { gamepad } from '../packages/core/dist/pads.js'
 import { keyboards } from '../packages/core/dist/devices/builtins.js'
 import { camera } from '../packages/core/dist/projection.js'
+import { visibility } from '../packages/core/dist/geometry/visibility.js'
+import { extent } from '../packages/core/dist/geometry/surfaces.js'
 import { traceModel } from '../packages/core/dist/hidden.js'
 import { model } from '../packages/core/dist/models.js'
 import { projectPart } from '../packages/core/dist/geometry/trigger.js'
@@ -131,14 +133,53 @@ test('the quarter close-up and orbit project the same exposed trigger at partial
   }
 })
 
-test('shallow views of the rocker trace a single closed rim with four targets', () => {
+test('Switch 2 Pro cap walls and stick tips meet the local front surface', () => {
+  const { parts } = geometry('switch2')
+  const shell = parts[0],
+    surface = visibility()
+  const { points, faces } = shell
+  for (let i = 0; i < faces.length; i += 3)
+    surface.add(points[faces[i]], points[faces[i + 1]], points[faces[i + 2]], shell)
+  const mm = padSize.switch2[1] / gamepad('switch2').height
+  for (const id of ['north', 'east', 'west', 'south', 'start', 'select', 'home', 'capture', 'c']) {
+    const button = parts.find((p) => p.id === id)
+    for (const [x, y, z] of button.points.slice(-button.ring))
+      assert.ok(Math.abs(z + surface.surface(x, y, -1)) < 0.01, id)
+  }
+  for (const id of ['ls', 'rs']) {
+    const stick = parts.find((p) => p.id === id)
+    const x = extent(stick.points, 0).center,
+      y = extent(stick.points, 1).center
+    const height = (-surface.surface(x, y, -1) - extent(stick.points, 2).min) * mm
+    assert.ok(height > 8 && height < 10, id + ' ' + height + ' mm')
+  }
+})
+
+test('a foreground stick splits the bumper instead of being bridged by its fill', () => {
+  const obj = geometry('switch2')
+  const { keys } = gamepad('switch2')
+  const p = camera(180, -67)
+  for (const down of [0, 1]) {
+    const { controls } = traceModel(obj, p, p, keys, p([0, 0, -1])[2], p([0, -1, 0])[2], (id) =>
+      id.endsWith('b') ? down : 0,
+    )
+    for (const side of ['l', 'r']) {
+      const bar = controls.find((c) => c.key.id === side + 'b')
+      assert.ok(controls.some((c) => c.key.id === side + 's'))
+      assert.ok(bar.shape.match(/Z/g).length >= 2, side + ' bumper')
+    }
+  }
+})
+
+test('the rocker exposes a side wall only at oblique angles and retains four targets', () => {
   const { keys } = gamepad('switch2')
   const parts = geometry('switch2').parts.filter((p) => p.regions)
-  for (const [yaw, pitch] of [
-    [0, 0],
-    [-10, -15],
-    [-28, -24],
-    [45, 22],
+  for (const [yaw, pitch, rims] of [
+    [0, 0, 1],
+    [-10, -15, 1],
+    [-16, -34, 2],
+    [-28, -24, 2],
+    [45, 22, 2],
   ]) {
     const project = camera(180 + yaw, pitch)
     const facing = project([0, 0, -1])[2]
@@ -151,7 +192,7 @@ test('shallow views of the rocker trace a single closed rim with four targets', 
       0,
       () => 0,
     )
-    assert.equal((shell.match(/M/g) ?? []).length, 1)
+    assert.equal((shell.match(/M/g) ?? []).length, rims)
     assert.match(shell, /Z"/)
     assert.equal(visible.size, 4)
   }

@@ -41,7 +41,7 @@ export const devices = {
   dual: controller('dualsense', { yaw: 19, pitch: 14 }),
   joyLeft: controller('joycon2', { yaw: -22, pitch: -12 }, 'left'),
   joyRight: controller('joycon2', { yaw: 20, pitch: 8 }, 'right'),
-  pro: controller('switch2', { yaw: -10, pitch: -15 }),
+  pro: controller('switch2', { yaw: -16, pitch: -34 }),
   w: cap('60', 'KeyW', -18, -32),
   a: cap('60', 'KeyA', -24, -27),
   s: cap('60', 'KeyS', -17, -32),
