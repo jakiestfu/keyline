@@ -1,7 +1,7 @@
 import { LabelLayout } from './LabelLayout'
 import { useEffect, useRef, useState } from 'react'
-import { boards, pads, describeControls, type ControlsDescription } from '@keyline/core'
-import { Viewer } from '@keyline/react'
+import { boards, pads, describeControls, type ControlsDescription } from 'keyline-ui'
+import { Viewer } from 'keyline-ui/react'
 import {
   Accessibility,
   Orbit,
@@ -151,7 +151,7 @@ export function Preview({ playground }: { playground: Playground }) {
   const [description, describe] = useState<ControlsDescription>()
   const current = description ?? describeControls(bindings, options)
   async function selectDevice(device: string) {
-    if (device === 'auto' || Object.hasOwn(pads, device)) await import('@keyline/core/meshes')
+    if (device === 'auto' || Object.hasOwn(pads, device)) await import('keyline-ui/meshes')
     change({ device })
   }
 

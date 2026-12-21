@@ -1,4 +1,4 @@
-import { webExample } from '@keyline/integrate'
+import { webExample } from 'keyline-ui/integrate'
 import project from './project.ts'
 import {
   boards,
@@ -8,7 +8,7 @@ import {
   type Binding,
   type Options,
   type TriggerOptions,
-} from '@keyline/core'
+} from 'keyline-ui'
 
 // Only choices that affect a shared example belong here. Selection, dialogs, invalid
 // JSON drafts and live hardware readings are local to the editor.

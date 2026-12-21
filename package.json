@@ -1,8 +1,217 @@
 {
-  "name": "input-workspace",
-  "private": true,
+  "name": "keyline-ui",
+  "version": "0.1.0",
+  "description": "Pixel-perfect keyboard and gamepad diagrams for any game.",
   "license": "MIT",
+  "homepage": "https://jakiestfu.github.io/keyline/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jakiestfu/keyline.git"
+  },
   "type": "module",
+  "sideEffects": [
+    "./packages/core/dist/meshes.js"
+  ],
+  "files": [
+    "packages/core/dist",
+    "packages/core/bindings.schema.json",
+    "packages/core/MODEL-LICENSE.txt",
+    "packages/react/dist",
+    "packages/integrate/dist",
+    "packages/pack/dist",
+    "packages/pack/native",
+    "!packages/pack/dist/rebuild.*"
+  ],
+  "types": "./packages/core/dist/index.d.ts",
+  "exports": {
+    "./bindings.schema.json": "./packages/core/bindings.schema.json",
+    ".": {
+      "types": "./packages/core/dist/index.d.ts",
+      "import": "./packages/core/dist/index.js"
+    },
+    "./meshes": {
+      "types": "./packages/core/dist/meshes.d.ts",
+      "import": "./packages/core/dist/meshes.js"
+    },
+    "./accessibility": {
+      "types": "./packages/core/dist/entries/accessibility.d.ts",
+      "import": "./packages/core/dist/entries/accessibility.js"
+    },
+    "./svg": {
+      "types": "./packages/core/dist/entries/svg.d.ts",
+      "import": "./packages/core/dist/entries/svg.js"
+    },
+    "./bindings": {
+      "types": "./packages/core/dist/bindings/index.d.ts",
+      "import": "./packages/core/dist/bindings/index.js"
+    },
+    "./detection": {
+      "types": "./packages/core/dist/detection.d.ts",
+      "import": "./packages/core/dist/detection.js"
+    },
+    "./input": {
+      "types": "./packages/core/dist/runtime/input.d.ts",
+      "import": "./packages/core/dist/runtime/input.js"
+    },
+    "./devices": {
+      "types": "./packages/core/dist/devices/registry.d.ts",
+      "import": "./packages/core/dist/devices/registry.js"
+    },
+    "./devices/60": {
+      "types": "./packages/core/dist/devices/keyboards/60.d.ts",
+      "import": "./packages/core/dist/devices/keyboards/60.js"
+    },
+    "./devices/65": {
+      "types": "./packages/core/dist/devices/keyboards/65.d.ts",
+      "import": "./packages/core/dist/devices/keyboards/65.js"
+    },
+    "./devices/75": {
+      "types": "./packages/core/dist/devices/keyboards/75.d.ts",
+      "import": "./packages/core/dist/devices/keyboards/75.js"
+    },
+    "./devices/96": {
+      "types": "./packages/core/dist/devices/keyboards/96.d.ts",
+      "import": "./packages/core/dist/devices/keyboards/96.js"
+    },
+    "./devices/ansi": {
+      "types": "./packages/core/dist/devices/keyboards/ansi.d.ts",
+      "import": "./packages/core/dist/devices/keyboards/ansi.js"
+    },
+    "./devices/iso-tkl": {
+      "types": "./packages/core/dist/devices/keyboards/iso-tkl.d.ts",
+      "import": "./packages/core/dist/devices/keyboards/iso-tkl.js"
+    },
+    "./devices/iso": {
+      "types": "./packages/core/dist/devices/keyboards/iso.d.ts",
+      "import": "./packages/core/dist/devices/keyboards/iso.js"
+    },
+    "./devices/macbook": {
+      "types": "./packages/core/dist/devices/keyboards/macbook.d.ts",
+      "import": "./packages/core/dist/devices/keyboards/macbook.js"
+    },
+    "./devices/magic-wide": {
+      "types": "./packages/core/dist/devices/keyboards/magic-wide.d.ts",
+      "import": "./packages/core/dist/devices/keyboards/magic-wide.js"
+    },
+    "./devices/magic": {
+      "types": "./packages/core/dist/devices/keyboards/magic.d.ts",
+      "import": "./packages/core/dist/devices/keyboards/magic.js"
+    },
+    "./devices/ortho": {
+      "types": "./packages/core/dist/devices/keyboards/ortho.d.ts",
+      "import": "./packages/core/dist/devices/keyboards/ortho.js"
+    },
+    "./devices/split": {
+      "types": "./packages/core/dist/devices/keyboards/split.d.ts",
+      "import": "./packages/core/dist/devices/keyboards/split.js"
+    },
+    "./devices/tkl": {
+      "types": "./packages/core/dist/devices/keyboards/tkl.d.ts",
+      "import": "./packages/core/dist/devices/keyboards/tkl.js"
+    },
+    "./devices/deck": {
+      "types": "./packages/core/dist/devices/gamepads/deck.d.ts",
+      "import": "./packages/core/dist/devices/gamepads/deck.js"
+    },
+    "./devices/dualsense": {
+      "types": "./packages/core/dist/devices/gamepads/dualsense.d.ts",
+      "import": "./packages/core/dist/devices/gamepads/dualsense.js"
+    },
+    "./devices/dualshock": {
+      "types": "./packages/core/dist/devices/gamepads/dualshock.d.ts",
+      "import": "./packages/core/dist/devices/gamepads/dualshock.js"
+    },
+    "./devices/dualshock3": {
+      "types": "./packages/core/dist/devices/gamepads/dualshock3.d.ts",
+      "import": "./packages/core/dist/devices/gamepads/dualshock3.js"
+    },
+    "./devices/joycon": {
+      "types": "./packages/core/dist/devices/gamepads/joycon.d.ts",
+      "import": "./packages/core/dist/devices/gamepads/joycon.js"
+    },
+    "./devices/joycon2": {
+      "types": "./packages/core/dist/devices/gamepads/joycon2.d.ts",
+      "import": "./packages/core/dist/devices/gamepads/joycon2.js"
+    },
+    "./devices/sn30": {
+      "types": "./packages/core/dist/devices/gamepads/sn30.d.ts",
+      "import": "./packages/core/dist/devices/gamepads/sn30.js"
+    },
+    "./devices/standard": {
+      "types": "./packages/core/dist/devices/gamepads/standard.d.ts",
+      "import": "./packages/core/dist/devices/gamepads/standard.js"
+    },
+    "./devices/switch": {
+      "types": "./packages/core/dist/devices/gamepads/switch.d.ts",
+      "import": "./packages/core/dist/devices/gamepads/switch.js"
+    },
+    "./devices/switch2": {
+      "types": "./packages/core/dist/devices/gamepads/switch2.d.ts",
+      "import": "./packages/core/dist/devices/gamepads/switch2.js"
+    },
+    "./devices/switch2Handheld": {
+      "types": "./packages/core/dist/devices/gamepads/switch2Handheld.d.ts",
+      "import": "./packages/core/dist/devices/gamepads/switch2Handheld.js"
+    },
+    "./devices/switchLite": {
+      "types": "./packages/core/dist/devices/gamepads/switchLite.d.ts",
+      "import": "./packages/core/dist/devices/gamepads/switchLite.js"
+    },
+    "./devices/switchOLED": {
+      "types": "./packages/core/dist/devices/gamepads/switchOLED.d.ts",
+      "import": "./packages/core/dist/devices/gamepads/switchOLED.js"
+    },
+    "./devices/xbox": {
+      "types": "./packages/core/dist/devices/gamepads/xbox.d.ts",
+      "import": "./packages/core/dist/devices/gamepads/xbox.js"
+    },
+    "./devices/xbox360": {
+      "types": "./packages/core/dist/devices/gamepads/xbox360.d.ts",
+      "import": "./packages/core/dist/devices/gamepads/xbox360.js"
+    },
+    "./devices/xboxOne": {
+      "types": "./packages/core/dist/devices/gamepads/xboxOne.d.ts",
+      "import": "./packages/core/dist/devices/gamepads/xboxOne.js"
+    },
+    "./react": {
+      "types": "./packages/react/dist/index.d.ts",
+      "import": "./packages/react/dist/index.js"
+    },
+    "./integrate": {
+      "types": "./packages/integrate/dist/index.d.ts",
+      "import": "./packages/integrate/dist/index.js"
+    },
+    "./pack": {
+      "types": "./packages/pack/dist/index.d.ts",
+      "import": "./packages/pack/dist/index.js"
+    },
+    "./pack/node": {
+      "types": "./packages/pack/dist/node.d.ts",
+      "import": "./packages/pack/dist/node.js"
+    }
+  },
+  "bin": {
+    "keyline-pack": "packages/pack/dist/cli.js"
+  },
+  "peerDependencies": {
+    "react": ">=18",
+    "playwright": "^1.61.1",
+    "@fontsource-variable/inter": "^5.2.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "playwright": {
+      "optional": true
+    },
+    "@fontsource-variable/inter": {
+      "optional": true
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "packageManager": "pnpm@12.9.1",
   "scripts": {
     "build": "pnpm libs && pnpm bundle && pnpm --dir apps/site build && pnpm --dir apps/docs build && node scripts/docs.mjs",
@@ -28,7 +237,9 @@
     "device": "pnpm libs && node scripts/device.mjs",
     "browser:ci": "node scripts/browser-ci.mjs",
     "pack:build": "pnpm libs && node packages/pack/dist/cli.js",
-    "test:engines": "pnpm libs && pnpm bundle && node tests/engines/run.mjs"
+    "test:engines": "pnpm libs && pnpm bundle && node tests/engines/run.mjs",
+    "prepack": "pnpm libs",
+    "release:pack": "pnpm pack --out artifacts/keyline-ui.tgz --silent && node tests/package.mjs"
   },
   "devDependencies": {
     "ajv": "catalog:",
@@ -38,7 +249,10 @@
     "prettier": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
-    "typescript": "catalog:"
-  },
-  "description": "Pixel-perfect keyboard and gamepad diagrams for any game."
+    "typescript": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@fontsource-variable/inter": "catalog:",
+    "semver": "catalog:"
+  }
 }

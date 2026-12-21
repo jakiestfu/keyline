@@ -6,7 +6,7 @@ import {
   type Board,
   type Pad,
   type Options,
-} from '@keyline/core'
+} from 'keyline-ui'
 import { flow, isEngine, resolve, settings, type Answers } from './questions.js'
 
 export type Setup = {

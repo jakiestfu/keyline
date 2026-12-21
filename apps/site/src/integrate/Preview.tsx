@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { Viewer } from '@keyline/react'
-import { type Binding, type mount } from '@keyline/core'
-import { isEngine, type GuideAnswers, type Setup, example } from '@keyline/integrate'
+import { Viewer } from 'keyline-ui/react'
+import { type Binding, type mount } from 'keyline-ui'
+import { isEngine, type GuideAnswers, type Setup, example } from 'keyline-ui/integrate'
 
 const pad: Binding[] = [
   { label: 'Move', gamepad: { stick: 'left' } },
@@ -46,7 +46,7 @@ export function Diagram({ bindings, options, caption }: Setup & { caption: strin
   const [models, ready] = useState(false)
   useEffect(() => {
     if (options.device !== 'keyboard' && !models)
-      void import('@keyline/core/meshes').then(() => ready(true))
+      void import('keyline-ui/meshes').then(() => ready(true))
   }, [options.device, models])
   return (
     <figure>

@@ -4,16 +4,16 @@ Turn keyboard and gamepad bindings into accessible SVGs or game UI. Browse [real
 
 ## Quick start
 
-Install the [core package](./packages/core/README.md) for Node.js or a browser app with a bundler.
+Install [Keyline](./packages/core/README.md) once for Node.js, browser apps and React.
 
 ```sh
-npm install @keyline/core
+npm install keyline-ui
 ```
 
 `renderSvg` returns a string in Node or the browser. Pass an array of actions or a reusable `Controls` instance.
 
 ```js
-import { renderSvg } from '@keyline/core'
+import { renderSvg } from 'keyline-ui'
 
 const controls = [
   { id: 'move', label: 'Move', codes: ['KeyW', 'KeyA', 'KeyS', 'KeyD'],
@@ -72,7 +72,7 @@ Each action has a label and a keyboard binding, a gamepad binding or both. Use s
 Use `satisfies readonly Binding[]` in TypeScript. The same group name joins callouts in a diagram. Single prompts keep their individual action labels and sublabels.
 
 ```ts
-import type { Binding } from '@keyline/core'
+import type { Binding } from 'keyline-ui'
 
 const controls = [
   { label: 'Jump', sublabel: 'Hold to glide', key: 'z', gamepad: { button: 'south' } },
@@ -93,14 +93,14 @@ The [JSON Schema](https://jakiestfu.github.io/keyline/bindings.schema.json) acce
 }
 ```
 
-For a raw array, associate the file with the schema in your editor. An offline copy ships at `@keyline/core/bindings.schema.json`. The schema checks the binding fields and common display options. `new Controls(bindings)` also checks for duplicate action IDs. Use `resolveBindings` to check for missing keys on a particular device.
+For a raw array, associate the file with the schema in your editor. An offline copy ships at `keyline-ui/bindings.schema.json`. The schema checks the binding fields and common display options. `new Controls(bindings)` also checks for duplicate action IDs. Use `resolveBindings` to check for missing keys on a particular device.
 
 ## Browser
 
 Add `<div id="controls"></div>` and mount the bindings from [Quick start](#quick-start). Auto follows the last keyboard or standard gamepad input. Interactive mode inverts pressed controls.
 
 ```js
-import { mount } from '@keyline/core'
+import { mount } from 'keyline-ui'
 
 const view = mount(document.querySelector('#controls'), controls, {
   device: 'auto',
@@ -116,14 +116,10 @@ Use `view.update(controls, options)` to replace bindings and settings. To pin a 
 
 ## React
 
-Install the adapter in a React 18 or later project. The viewer renders on the server and starts listening after mount. Pass a new array when bindings change.
-
-```sh
-npm install @keyline/react
-```
+Import the viewer from `keyline-ui/react` in a React 18 or later project. It renders on the server and starts listening after mount. Pass a new array when bindings change.
 
 ```jsx
-import { Viewer } from '@keyline/react'
+import { Viewer } from 'keyline-ui/react'
 
 export function EquipHint({ controls }) {
   return <Viewer controls={controls} mode="single" action="equip" interactive />
@@ -137,7 +133,7 @@ Use `<Viewer controls={controls} mode="list" />` for an SVG menu. Actions appear
 For your own HTML, share bindings and a device through `ControlsProvider`. The provider adds no markup. Each `Prompt` renders the current key or button inline. A nested `Viewer` inherits the same controls and device.
 
 ```jsx
-import { ControlsProvider, Prompt, useControls, Viewer } from '@keyline/react'
+import { ControlsProvider, Prompt, useControls, Viewer } from 'keyline-ui/react'
 
 function Menu() {
   const { sections } = useControls()
@@ -168,7 +164,7 @@ export function Settings({ controls }) {
 
 Use `sections` for a menu in binding order or `columns.left` and `columns.right` for groups arranged around a device. Each action includes its inputs, gesture information and a readable `instruction`. Use those fields directly to replace the prompt artwork. A prompt with no binding on the current device renders nothing.
 
-In JavaScript, `controlMenu(controls, options)` from `@keyline/core` returns the same `sections`, `columns` and `description` without mounting a viewer. Use `groupActions(description.actions)` to group an existing description.
+In JavaScript, `controlMenu(controls, options)` from `keyline-ui` returns the same `sections`, `columns` and `description` without mounting a viewer. Use `groupActions(description.actions)` to group an existing description.
 
 ## Views and styling
 
@@ -205,7 +201,7 @@ Use `switch2Handheld` for the console or `joycon2` for the detached pair. Set `j
 Open **Inspect controllers** in the editor and press a gamepad button. **Use Auto** follows input. Selecting a diagram pins it.
 
 ```js
-import { Keyline } from '@keyline/core'
+import { Keyline } from 'keyline-ui'
 
 const current = Keyline.detect()
 const stop = Keyline.on('devicechange', (pad, { devices, status }) => {
@@ -225,7 +221,7 @@ Full diagrams and mixed bindings stay front-facing. A fitted selection of only t
 On touchscreens, swipe vertically to scroll. Start sideways to rotate, then drag in any direction. Flick to keep rotating. Touch again to stop. With reduced motion enabled, rotation stops when you lift your finger.
 
 ```js
-import { renderSvg, triggerPresets } from '@keyline/core'
+import { renderSvg, triggerPresets } from 'keyline-ui'
 
 const svg = renderSvg([{ label: 'Fire', gamepad: { button: 'rt' } }], {
   device: 'gamepad',
@@ -244,14 +240,14 @@ Choose `flat`, `low`, `quarter`, `high`, `side`, `iso`, `rearQuarter` or `rear` 
 
 Listen for `controls-travel` on the root element. Its detail includes `id`, `value` and `active`. Travel runs from 0 to 1. Digital triggers report only the endpoints.
 
-For detailed models, add `import '@keyline/core/meshes'` before rendering on the server and client. Retain the [model license](./packages/core/MODEL-LICENSE.txt) when redistributing them.
+For detailed models, add `import 'keyline-ui/meshes'` before rendering on the server and client. Retain the [model license](./packages/core/MODEL-LICENSE.txt) when redistributing them.
 
 ## Accessibility
 
 Inline SVGs include an accessible name. For external images, use the generated alternative as the image’s `alt` text. Use the action list for navigable game menus.
 
 ```js
-import { describeControls } from '@keyline/core'
+import { describeControls } from 'keyline-ui'
 
 const { alt, actions } = describeControls(controls, { layout: 'macbook' })
 ```

@@ -7,7 +7,7 @@ import {
   type GuideAnswers,
   type Setup,
   type Plan,
-} from '@keyline/integrate'
+} from 'keyline-ui/integrate'
 import { ChevronDown } from 'lucide-react'
 import { CopyButton, Highlight } from '../editor'
 import { Diagram } from './Preview'
@@ -16,7 +16,7 @@ import project from '../project.ts'
 
 async function download(p: Plan) {
   const { zip, strToU8, unzipSync } = await import('fflate')
-  if (p.jobs.some((job) => job.options.device === 'gamepad')) await import('@keyline/core/meshes')
+  if (p.jobs.some((job) => job.options.device === 'gamepad')) await import('keyline-ui/meshes')
   const { files, modules } = generateFiles(p, project)
   const entries: Record<string, Uint8Array> = {}
   for (const [name, content] of Object.entries(files)) {
@@ -34,7 +34,7 @@ async function download(p: Plan) {
   )
   if (isEngine(p.recipe)) {
     const [{ browserPack, destinations }, { default: url }] = await Promise.all([
-      import('@keyline/pack'),
+      import('keyline-ui/pack'),
       import('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url'),
     ])
     const font = await fetch(url)

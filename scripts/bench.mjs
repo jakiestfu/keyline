@@ -36,7 +36,7 @@ for (const [label, run, limit] of [
   report(label, Number(samples.sort((a, b) => a - b)[3].toFixed(4)), limit, 'ms/call')
 }
 
-const { exports: entry } = JSON.parse(readFileSync('packages/core/package.json'))
+const { exports: entry } = JSON.parse(readFileSync('package.json'))
 for (const [name, limit] of Object.entries({
   '.': 46000,
   './svg': 37500,
@@ -45,9 +45,9 @@ for (const [name, limit] of Object.entries({
   './input': 1200,
   './detection': 3800,
   './devices/dualsense': 500,
-  react: 1300,
+  './react': 1300,
 })) {
-  const file = name === 'react' ? 'packages/react/dist/index.js' : 'packages/core/' + entry[name].import
+  const file = entry[name].import
   const { outputFiles, metafile } = await build({
     entryPoints: [file],
     bundle: true,
@@ -58,7 +58,7 @@ for (const [name, limit] of Object.entries({
     metafile: true,
   })
   report(name === '.' ? 'core' : name, gzipSync(outputFiles[0].contents).length, limit, 'bytes gzip')
-  if (!checking || name === 'react') continue
+  if (!checking || name === './react') continue
   for (const path of Object.keys(metafile.inputs)) {
     const module = path.split('/dist/').pop()
     if (

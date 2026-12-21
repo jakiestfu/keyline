@@ -1,4 +1,4 @@
-import schema from '@keyline/core/bindings.schema.json'
+import schema from 'keyline-ui/bindings.schema.json'
 
 export function GET() {
   return Response.json(schema)

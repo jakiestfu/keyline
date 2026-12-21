@@ -1,6 +1,6 @@
 'use client'
 import { createElement, useContext, useEffect, useState, useRef, type CSSProperties } from 'react'
-import { mount, renderViewer, type ControlsDescription, type Source, type Options } from '@keyline/core'
+import { mount, renderViewer, type ControlsDescription, type Source, type Options } from 'keyline-ui'
 import { Context } from './context.js'
 export { ControlsProvider, useControls, Prompt } from './context.js'
 export type ViewerProps = Options & {

@@ -1,4 +1,4 @@
-import { describeControls, renderSvg } from '@keyline/core'
+import { describeControls, renderSvg } from 'keyline-ui'
 import { isEngine, titles } from './questions.js'
 import { recipe, type Project } from './recipes.js'
 import type { Plan } from './plan.js'

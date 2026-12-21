@@ -1,4 +1,4 @@
-import { describeControls } from '@keyline/core/accessibility'
+import { describeControls } from 'keyline-ui/accessibility'
 import type { Plan } from './plan.js'
 
 export type Project = { name: string; command: string; homepage: string }

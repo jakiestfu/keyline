@@ -5,7 +5,7 @@ import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { deflateRawSync, deflateSync } from 'node:zlib'
 import { cache, cpu, date, read, run, sources, zigToolchain } from './toolchain.mjs'
 
-const { version } = JSON.parse(read('packages/core/package.json'))
+const { version } = JSON.parse(read('package.json'))
 const { command } = JSON.parse(read('project.json'))
 const dir = 'artifacts/cli'
 const [requested, platform = process.platform, arch = process.arch] = process.argv.slice(2)

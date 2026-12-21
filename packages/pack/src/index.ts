@@ -6,9 +6,9 @@ import {
   type Binding,
   type Options,
   type Button,
-} from '@keyline/core'
-import { detectionRules } from '@keyline/core/detection'
-import { jobsFor, nativeActionId, profileOptions } from '@keyline/integrate'
+} from 'keyline-ui'
+import { detectionRules } from 'keyline-ui/detection'
+import { jobsFor, nativeActionId, profileOptions } from 'keyline-ui/integrate'
 import { layout, rasterize, type Sheet } from './atlas.js'
 
 export type PackConfig = {

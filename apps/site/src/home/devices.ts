@@ -1,4 +1,4 @@
-import type { Binding, Board, Options, Pad, Rotation } from '@keyline/core'
+import type { Binding, Board, Options, Pad, Rotation } from 'keyline-ui'
 
 const theme = {
   accessibility: { decorative: true },

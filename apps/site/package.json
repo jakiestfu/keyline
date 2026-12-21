@@ -11,8 +11,6 @@
     "fflate": "catalog:",
     "@fontsource-variable/inter": "catalog:",
     "@fontsource-variable/geist-mono": "catalog:",
-    "@keyline/core": "workspace:*",
-    "@keyline/react": "workspace:*",
     "react": "catalog:",
     "react-dom": "catalog:",
     "lucide-react": "catalog:",
@@ -22,9 +20,8 @@
     "class-variance-authority": "catalog:",
     "clsx": "catalog:",
     "tailwind-merge": "catalog:",
-    "@keyline/integrate": "workspace:*",
     "@shadcn/react": "catalog:",
-    "@keyline/pack": "workspace:*"
+    "keyline-ui": "workspace:*"
   },
   "devDependencies": {
     "@types/react": "catalog:",

@@ -15,7 +15,7 @@ const outputPath = join(dir, 'résultat 出力.svg')
 const example = readFileSync('scripts/cli/example.json', 'utf8')
 const { controls, options } = JSON.parse(example)
 const { command } = JSON.parse(readFileSync('project.json'))
-const { version } = JSON.parse(readFileSync('packages/core/package.json', 'utf8'))
+const { version } = JSON.parse(readFileSync('package.json', 'utf8'))
 try {
   const exe = resolve(process.argv[2])
   function invoke(args, input = '', success = true) {

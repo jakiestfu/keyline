@@ -57,10 +57,10 @@ test('the guide chooses a tool before asking any platform questions', () => {
 test('runtime recommendations share npm imports and copyable examples with the editor', () => {
   for (const lang of ['js', 'react']) {
     const a = { timing: 'runtime', runtime: lang }
-    const name = lang === 'js' ? project.package : project.react
+    const name = lang === 'js' ? project.package : project.package + '/react'
     const result = recommend(a, project)
     assert.equal(guideSteps(a).length, 2)
-    assert.equal(result.steps[0].code, 'npm install ' + name)
+    assert.equal(result.steps[0].code, 'npm install ' + project.package)
     assert(result.steps[1].code.includes("from '" + name + "'"))
     for (const step of result.steps) assert(result.prompt.includes(step.code))
     assert.doesNotMatch(result.steps[1].code, /\b(?:const|var|let)\s|\.\.\./)
@@ -83,10 +83,10 @@ test('runtime recommendations share npm imports and copyable examples with the e
     const { code, install } = webExample(lang, sample, project)
     assert(!code.includes('</script>'))
     assert(code.includes(project.package + '/meshes'))
-    assert(install.includes(project.package))
+    assert.equal(install, 'npm install ' + project.package)
     transformSync(code, { loader: 'jsx' })
     const local = webExample(lang, sample, project, true).code
-    assert(!local.includes('@keyline/'))
+    assert(!local.includes("'" + project.package))
     transformSync(local, { loader: 'jsx' })
   }
 })

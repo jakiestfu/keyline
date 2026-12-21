@@ -2,7 +2,7 @@
 
 ## Development
 
-Run `pnpm install` and `pnpm dev` with Node 24 and the pinned pnpm version. Astro builds `/`, `/editor/` and `/integrate/`. Next.js exports `/docs/` from [docs.md](docs.md). The homepage uses `@keyline/core` to render every device. Its layout and animation live in `apps/site/src/home`. React hydrates the editor and integration wizard. The wizard’s decision tree and recipes live in [the integration package](packages/integrate/README.md).
+Run `pnpm install` and `pnpm dev` with Node 24 and the pinned pnpm version. Astro builds `/`, `/editor/` and `/integrate/`. Next.js exports `/docs/` from [docs.md](docs.md). The homepage uses `keyline-ui` to render every device. Its layout and animation live in `apps/site/src/home`. React hydrates the editor and integration wizard. The wizard’s decision tree and recipes live in [the integration module](packages/integrate/README.md).
 
 ## Social preview
 
@@ -30,7 +30,7 @@ The preview writes SVGs and the complete input description to `artifacts/devices
 
 ### Geometry and references
 
-Each profile has a lightweight model. Importing `@keyline/core/meshes` registers [more detailed models](MESHES.md) for the same renderer. The playground loads the pack for controllers and automatic device selection. The CLI includes it. Use the same import in server and browser entries for consistent hydration. `padSize` gives width and height in millimeters. A Joy-Con size describes one half. The generic profile has no physical counterpart.
+Each profile has a lightweight model. Importing `keyline-ui/meshes` registers [more detailed models](MESHES.md) for the same renderer. The playground loads the pack for controllers and automatic device selection. The CLI includes it. Use the same import in server and browser entries for consistent hydration. `padSize` gives width and height in millimeters. A Joy-Con size describes one half. The generic profile has no physical counterpart.
 
 The static front view uses the shell silhouette with analytic caps and vector details. Shoulder close-ups and drag rotation project the same 3D model through an orthographic camera. For a trigger, the renderer intersects projected triangles with the surrounding housing, follows the exposed edges and fills only the visible regions. It fits the text to the visible cap in the direction of the hinge. A radial mask controls the fade. The renderer caches up to 32 camera views, so changes in trigger pressure can reuse the stationary housing in a close-up. All geometry runs in JavaScript without a canvas or WebGL.
 
@@ -49,7 +49,7 @@ Run `pnpm cli:build` for the current machine or `pnpm cli:all` for all six targe
 
 Find the archives in `artifacts/cli/`. Each contains the executable, a sample input and license notices. Only the executable is needed to render diagrams. Its filename follows the command name in `project.json`. The all-target build also writes `SHA256SUMS` for the archives it builds.
 
-Builds require the workspace dependencies and `tar`. The macOS build uses Xcode Command Line Tools and ad hoc signing. Linux and Windows builds use Zig as the C cross-compiler. The first QuickJS build uses `curl` to download pinned sources for QuickJS and zlib's small puff decoder, plus Zig for Linux and Windows targets. The build verifies SHA-256 checksums before extracting these into `artifacts/cli/build/`. These tools add no runtime dependencies to the npm packages.
+Builds require the workspace dependencies and `tar`. The macOS build uses Xcode Command Line Tools and ad hoc signing. Linux and Windows builds use Zig as the C cross-compiler. The first QuickJS build uses `curl` to download pinned sources for QuickJS and zlib's small puff decoder, plus Zig for Linux and Windows targets. The build verifies SHA-256 checksums before extracting these into `artifacts/cli/build/`. These tools add no runtime dependencies to the npm package.
 
 The build runs CLI tests for the host target only. To check an extracted executable on the destination machine, run `pnpm libs` and `node scripts/cli/test.mjs path/to/executable` from this workspace. Run `pnpm cli:compare` to compare the host CLI with every Node snapshot byte for byte. On Apple Silicon, `pnpm cli:quickjs` builds the optional embedded engine for local testing and `pnpm cli:compare jsc quickjs` checks both engines.
 
@@ -57,7 +57,20 @@ The build runs CLI tests for the host target only. To check an extracted executa
 
 The Pages workflow builds the playground and all six executables on pushes to `main`. Each target runs the installer and compares SVG output with the bundled JavaScript renderer before deployment. Run `pnpm pages` on macOS to stage an equivalent site in `apps/site/dist`. Use `bash scripts/cli/test-install.sh` to test the staged installer locally.
 
-npm releases are separate. After authenticating with an account that can publish to the scope, run `pnpm libs`, then `pnpm --dir packages/core publish --access public` followed by `pnpm --dir packages/react publish --access public`. pnpm resolves the adapter’s workspace dependency to the published core version.
+The root `package.json` owns the version for all Keyline entry points. To release, bump that version and push to `main`. [Publish to npm](.github/workflows/publish.yml) checks the registry, runs the tests, installs the packed archive in a clean project and publishes that exact archive. It skips existing and older versions. Stable releases use `latest` and prereleases use `next`. Retry a failed release from GitHub Actions on `main`.
+
+For the first release only, run these commands from the repository root with npm two-factor authentication enabled.
+
+```sh
+npm login
+npm whoami
+pnpm install --frozen-lockfile
+pnpm test
+pnpm release:pack
+npm publish ./artifacts/keyline-ui.tgz --access public
+```
+
+In the npm package settings, add a [GitHub Actions trusted publisher](https://docs.npmjs.com/trusted-publishers/) for `jakiestfu/keyline` with workflow filename `publish.yml`. Leave the environment blank and allow direct `npm publish`. Only the publish job gets OIDC credentials. No npm token is needed in GitHub.
 
 ## Verification
 
@@ -71,7 +84,7 @@ npm releases are separate. After authenticating with an account that can publish
 
 ## Project identity
 
-Edit `project.json` to change the display name or package identifier. Run `pnpm configure`, then `pnpm install` to relink the packages and `pnpm build` to regenerate artifacts. The React package name, CLI command and Pages URL are configured independently in the same file. Restart the local server after changing configuration. Use `pnpm libs` and `pnpm bundle` to refresh library builds and downloadable browser modules after core changes.
+Edit `project.json` to change the display name or package identifier. Run `pnpm configure`, then `pnpm install` to relink the packages and `pnpm build` to regenerate artifacts. The CLI command and Pages URL are configured independently in the same file. Restart the local server after changing configuration. Use `pnpm libs` and `pnpm bundle` to refresh library builds and downloadable browser modules after core changes.
 
 [Original research](PLAN.md) records the initial proposal. [The guide](docs.md) describes the implemented packages.
 

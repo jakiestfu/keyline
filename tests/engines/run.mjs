@@ -22,7 +22,7 @@ for (const [name, data] of Object.entries(zip)) {
   writeFileSync(path, data)
 }
 writeFileSync(join(unity, 'pack.json'), JSON.stringify(config))
-symlinkSync(resolve('packages/pack/node_modules'), join(unity, 'tools/node_modules'), 'junction')
+symlinkSync(resolve('node_modules'), join(unity, 'tools/node_modules'), 'junction')
 execFileSync(process.execPath, [join(unity, 'tools/rebuild.mjs')], { stdio: 'inherit' })
 for (const name of ['keyline.json', ...manifest.pages.map((page) => page + '.png')]) {
   const original = readFileSync(join(dir, name))

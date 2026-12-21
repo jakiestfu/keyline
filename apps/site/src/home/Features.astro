@@ -1,6 +1,6 @@
 ---
-import '@keyline/core/meshes'
-import { renderSvg } from '@keyline/core'
+import 'keyline-ui/meshes'
+import { renderSvg } from 'keyline-ui'
 import { derive, initial } from '../playground'
 import { homeFeatures, featureLink } from './features'
 import './features.css'
@@ -50,7 +50,7 @@ import './features.css'
   )
 })}
 <script>
-  import { mount } from '@keyline/core'
+  import { mount } from 'keyline-ui'
   import { derive, initial, type Config } from '../playground'
   import { homeFeatures, featureLink } from './features'
 
@@ -66,7 +66,7 @@ import './features.css'
         observer.unobserve(target)
         const feature = features.find((item) => item.id === target.getAttribute('data-feature'))!
         const { config, devices } = feature
-        if (config.rotatable) await import('@keyline/core/meshes')
+        if (config.rotatable) await import('keyline-ui/meshes')
         if (lifetime.signal.aborted) return
         const samples = Array.from(target.querySelectorAll<HTMLElement>('.sample'), (root) => {
           const action = root.dataset.action!

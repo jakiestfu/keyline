@@ -43,7 +43,7 @@ for (const lib of ['core', 'core-3d', 'react', 'detection']) {
 
 writeFileSync(dir + '/MODEL-LICENSE.txt', readFileSync('packages/core/MODEL-LICENSE.txt'))
 
-const load = createRequire(new URL('../packages/pack/package.json', import.meta.url))
+const load = createRequire(import.meta.url)
 for (const engine of engines) {
   const folder = 'packages/pack/native/' + engine
   const root = engine === 'godot' ? destinations.godot : 'Packages/com.keyline.controls/'

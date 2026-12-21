@@ -3,7 +3,7 @@
 Use the core from Node or a browser. It has no runtime dependencies and exports TypeScript declarations.
 
 ```js
-import { Controls, renderSvg, mount } from '@keyline/core'
+import { Controls, renderSvg, mount } from 'keyline-ui'
 
 const controls = new Controls([
   { id: 'move', label: 'Move', codes: ['KeyW', 'KeyA', 'KeyS', 'KeyD'], gamepad: {stick:'left'} },
@@ -23,22 +23,28 @@ Use `satisfies readonly Binding[]` for typed mappings. A `sublabel` adds a secon
 
 ## Choose an entry point
 
-The root export still includes the viewer and rendering helpers. Smaller entry points are available for tools and game engines.
+Install `keyline-ui` once. The root export provides the vanilla viewer and rendering helpers. Use subpaths for individual features.
 
 | Import | Use |
 | --- | --- |
-| `@keyline/core/bindings` | Validate a binding list with `Controls` or use `resolveBindings` for the physical inputs and missing keys. |
-| `@keyline/core/accessibility` | Get `describeControls` and its types without loading drawing code. |
-| `@keyline/core/svg` | Render a standalone, accessible SVG with `renderSvg`. |
-| `@keyline/core/input` | Track keyboard, mouse and controller readings without a DOM. |
-| `@keyline/core/detection` | Identify controller reports, list gamepads and observe changes without importing the renderer. |
-| `@keyline/core/devices` | Define and register a device in this copy of the library. |
-| `@keyline/core/devices/dualsense` | Import one device's metadata as the default export. Replace `dualsense` with any built-in ID. |
+| [`keyline-ui/react`](../react/README.md) | Render a Viewer or compose a custom menu in React 18 or later. |
+| `keyline-ui/meshes` | Register detailed controller models with a side-effect import. |
+| [`keyline-ui/integrate`](../integrate/README.md) | Generate setup instructions and starter files. |
+| [`keyline-ui/pack`](../pack/README.md) | Prepare Godot and Unity texture packs in a browser. |
+| [`keyline-ui/pack/node`](../pack/README.md) | Compile native packs with Playwright and Inter in Node.js. |
+| `keyline-ui/bindings.schema.json` | Validate bindings or CLI input with a JSON Schema tool. |
+| `keyline-ui/bindings` | Validate a binding list with `Controls` or use `resolveBindings` for the physical inputs and missing keys. |
+| `keyline-ui/accessibility` | Get `describeControls` and its types without loading drawing code. |
+| `keyline-ui/svg` | Render a standalone, accessible SVG with `renderSvg`. |
+| `keyline-ui/input` | Track keyboard, mouse and controller readings without a DOM. |
+| `keyline-ui/detection` | Identify controller reports, list gamepads and observe changes without importing the renderer. |
+| `keyline-ui/devices` | Define and register a device in this copy of the library. |
+| `keyline-ui/devices/dualsense` | Import one device's metadata as the default export. Replace `dualsense` with any built-in ID. |
 
 `new Controls(bindings)` captures a read-only copy of the supported binding fields. Create another instance to change an action. Each action can combine one keyboard binding and one gamepad binding. Use `anyOf` for alternatives, `chord` for simultaneous keys, and `keys` or `codes` for groups.
 
 ```js
-import { resolveBindings } from '@keyline/core/bindings'
+import { resolveBindings } from 'keyline-ui/bindings'
 
 const result = resolveBindings([{ label: 'Map', code: 'F1' }], { layout: '60' })
 result.profile // '60'
@@ -48,9 +54,9 @@ result.groups[0].missing // ['F1']
 ## Device definitions
 
 ```js
-import { defineKeyboard, defineGamepad, registerDevice } from '@keyline/core/devices'
-import { renderSvg } from '@keyline/core/svg'
-import { describeControls } from '@keyline/core/accessibility'
+import { defineKeyboard, defineGamepad, registerDevice } from 'keyline-ui/devices'
+import { renderSvg } from 'keyline-ui/svg'
+import { describeControls } from 'keyline-ui/accessibility'
 
 const board = defineKeyboard({
   id: 'macro', name: 'Macro pad',
@@ -81,10 +87,10 @@ Register shared definitions once during application startup. Server processes sh
 
 ## Controller identification
 
-Use named functions or the `Keyline` object from `@keyline/core/detection` or `@keyline/core`. All results are synchronous.
+Use named functions or the `Keyline` object from `keyline-ui/detection` or `keyline-ui`. All results are synchronous.
 
 ```js
-import { Keyline } from '@keyline/core/detection'
+import { Keyline } from 'keyline-ui/detection'
 
 const pad = Keyline.identifyGamepad('Xbox Pro (STANDARD GAMEPAD Vendor: 045e Product: 0b13)')
 pad.name        // 'Xbox Pro'
@@ -132,7 +138,7 @@ For custom hardware, supply `hardwareIds: ['1234:abcd']` to `defineGamepad` and 
 ## Input state
 
 ```js
-import { createInputState } from '@keyline/core/input'
+import { createInputState } from 'keyline-ui/input'
 
 const input = createInputState((reading, previous, source) => {
   console.log(reading.id, reading.value, reading.x, reading.y, source)
@@ -154,7 +160,7 @@ The callback runs only when a combined reading changes. Values range from 0 to 1
 Every SVG includes a readable name for the selected actions. The artwork is excluded from the reading order so a screen reader can skip the surrounding key legends. Single prompts stay short. Larger sets can also be presented as a navigable list.
 
 ```js
-import { describeControls, renderSvg, mount } from '@keyline/core'
+import { describeControls, renderSvg, mount } from 'keyline-ui'
 
 const controls = [
   { id: 'move', label: 'Move', gamepad: { stick: 'left' } },
@@ -210,8 +216,8 @@ The default three-quarter camera turns 38° across a face-up controller at 20° 
 ## Drag rotation and trigger travel
 
 ```js
-import '@keyline/core/meshes'
-import { mount, triggerPresets } from '@keyline/core'
+import 'keyline-ui/meshes'
+import { mount, triggerPresets } from 'keyline-ui'
 
 const root = document.querySelector('#controls')
 const view = mount(root, [{ code: 'ShiftLeft', label: 'Sprint', gamepad: { button: 'rt' } }], {

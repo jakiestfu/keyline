@@ -19,7 +19,7 @@ import {
   type Options,
   type Source,
   type InputProfile,
-} from '@keyline/core'
+} from 'keyline-ui'
 
 type Profile = Pick<
   Options,

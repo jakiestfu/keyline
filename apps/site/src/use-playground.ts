@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useDark } from './appearance'
-import { Controls, pads, platformLayout, type Rotation } from '@keyline/core'
+import { Controls, pads, platformLayout, type Rotation } from 'keyline-ui'
 import { initial, closeup, derive, history, step, fromLink, type Change } from './playground'
 
 export function usePlayground() {
@@ -51,7 +51,7 @@ export function usePlayground() {
         triggers: controller && link.get('view') === 'shoulders' ? closeup({}) : {},
       }
       if (settings.device === 'auto' || Object.hasOwn(pads, settings.device))
-        await import('@keyline/core/meshes')
+        await import('keyline-ui/meshes')
       if (request !== version) return
       edit(undefined)
       fail('')

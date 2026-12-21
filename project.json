@@ -2,10 +2,7 @@
   "name": "Keyline",
   "tagline": "Pixel-perfect keyboard and gamepad diagrams for any game.",
   "command": "keyline",
-  "package": "@keyline/core",
-  "react": "@keyline/react",
+  "package": "keyline-ui",
   "repository": "https://github.com/jakiestfu/keyline",
-  "homepage": "https://jakiestfu.github.io/keyline/",
-  "integrate": "@keyline/integrate",
-  "pack": "@keyline/pack"
+  "homepage": "https://jakiestfu.github.io/keyline/"
 }

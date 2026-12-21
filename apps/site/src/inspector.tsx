@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from 'react'
 import { Close } from '@radix-ui/react-dialog'
 import { ChevronDown, ScanSearch } from 'lucide-react'
-import { on, pads, renderSvg, type DeviceSnapshot, type GamepadIdentity, type Pad } from '@keyline/core'
+import { on, pads, renderSvg, type DeviceSnapshot, type GamepadIdentity, type Pad } from 'keyline-ui'
 import { Button, Dialog } from './components/ui'
 import { CopyButton } from './editor'
 

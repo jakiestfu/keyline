@@ -1,4 +1,4 @@
-import type { Binding, Board, Pad } from '@keyline/core'
+import type { Binding, Board, Pad } from 'keyline-ui'
 import { initial, type Config } from '../playground.ts'
 
 type Device = Board | Pad

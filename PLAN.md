@@ -25,8 +25,8 @@ These findings come from public documentation and examples. No package compatibi
 Use one npm package with separate core, React and optional browser entry points. The common case should stay this short.
 
 ```tsx
-import { Controls } from "@keyline/core"
-import { Viewer } from "@keyline/react"
+import { Controls } from "keyline-ui"
+import { Viewer } from "keyline-ui/react"
 
 const controls = new Controls([{ key: "e", label: "Equip" }])
 

@@ -8,7 +8,7 @@
 </a>
 <br><br>
 
-[![npm version](https://img.shields.io/npm/v/@keyline%2Fcore?logo=npm)](https://www.npmjs.com/package/@keyline/core)
+[![npm version](https://img.shields.io/npm/v/keyline-ui?logo=npm)](https://www.npmjs.com/package/keyline-ui)
 [![TypeScript definitions](https://img.shields.io/badge/types-included-3178C6?logo=typescript&logoColor=white)](docs.md#bindings)
 [![CI](https://img.shields.io/github/actions/workflow/status/jakiestfu/keyline/pages.yml?branch=main&label=CI)](https://github.com/jakiestfu/keyline/actions/workflows/pages.yml)
 [![MIT license](https://img.shields.io/github/license/jakiestfu/keyline)](LICENSE)
@@ -26,16 +26,24 @@
 Define your controls once and render them as SVG diagrams, inline prompts, or grouped lists.
 
 ```sh
-npm install @keyline/core
+npm install keyline-ui
 ```
 
 ```js
-import { renderSvg } from '@keyline/core'
+import { renderSvg } from 'keyline-ui'
 
 const svg = renderSvg([{ key: 'e', label: 'Equip' }])
 ```
 
 For live input, use [mount](docs.md#browser) or the [React viewer](docs.md#react).
+
+```jsx
+import { Viewer } from 'keyline-ui/react'
+
+<Viewer controls={[{ key: 'e', label: 'Equip' }]} interactive />
+```
+
+The core has no runtime dependencies. Import `keyline-ui/meshes` for detailed controllers or `keyline-ui/detection` for device identification alone.
 
 For [Godot and Unity](docs.md#godot-and-unity), build a [native texture pack](packages/pack/README.md).
 

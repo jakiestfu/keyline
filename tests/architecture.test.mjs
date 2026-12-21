@@ -48,13 +48,11 @@ test('Controls own an immutable copy of every supported binding field', () => {
 })
 
 test('package subpaths resolve via Node ESM, including every built-in descriptor', () => {
-  const { name, exports } = JSON.parse(readFileSync('packages/core/package.json'))
+  const { name, exports } = JSON.parse(readFileSync('package.json'))
   const ids = [...Object.keys(boards), ...Object.keys(pads)]
   for (const id of ids) assert.ok(exports['./devices/' + id])
   for (const entry of Object.values(exports))
-    assert.ok(
-      readFileSync('packages/core/' + (typeof entry === 'string' ? entry : entry.types)).length > 0,
-    )
+    assert.ok(readFileSync(typeof entry === 'string' ? entry : entry.types).length > 0)
   execFileSync(
     process.execPath,
     [

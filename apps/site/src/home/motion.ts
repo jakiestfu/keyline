@@ -1,4 +1,4 @@
-import { mount } from '@keyline/core'
+import { mount } from 'keyline-ui'
 import { devices } from './devices'
 
 function preloadControllers() {
@@ -42,7 +42,7 @@ document.addEventListener('astro:page-load', () => {
   for (const [id, { bindings, options }] of Object.entries(devices)) {
     const root = art.querySelector<HTMLElement>(`[data-view="${id}"]`)!
     const activate = async () => {
-      if (options.controller === 'dualsense') await import('@keyline/core/meshes')
+      if (options.controller === 'dualsense') await import('keyline-ui/meshes')
       if (signal.aborted || root.hasAttribute('data-live')) return
       views.add(mount(root, bindings, options))
       root.dataset.live = ''

@@ -1,15 +1,15 @@
-# @keyline/pack
+# `keyline-ui/pack`
 
 One texture compiler for Godot and Unity. The wizard ZIP includes ready-to-use sprites and an offline runtime. Chromium runs during compilation only.
 
 ## Build
 
-From the workspace root with Node 24 and pnpm installed, run the following.
+Install the optional build tools in your project. With Node 24 and a `pack.json` like the example below, run the following.
 
 ```sh
-pnpm install
-pnpm exec playwright install --only-shell chromium
-pnpm pack:build examples/pack.json artifacts/controls
+npm install -D keyline-ui playwright @fontsource-variable/inter
+npx playwright install --only-shell chromium
+npx keyline-pack pack.json artifacts/controls
 ```
 
 The installed package exposes `keyline-pack <pack.json> <out>`. Add `"engine": "godot"` or `"engine": "unity"` to write the matching adapter and textures into a staging directory. Use an empty staging directory for a clean build. Copy the entire generated native directory to your project. Retain the model credits when redistributing detailed models.
@@ -37,13 +37,13 @@ The installed package exposes `keyline-pack <pack.json> <out>`. Add `"engine": "
 | scale | 1, 2 (default) or 3. Large frames shrink to fit the 2048px page limit. |
 
 ```js
-import { buildPack, nodePack } from '@keyline/pack/node'
+import { buildPack, nodePack } from 'keyline-ui/pack/node'
 
 await buildPack({ ...config, engine: 'godot' }, './out')
 const files = await nodePack(config)
 ```
 
-For client-side ZIPs, import `@keyline/core/meshes` and call `browserPack(config, fontDataURL)` from `@keyline/pack`. Use Inter Variable in WOFF2 format. Both compilers return filenames mapped to Uint8Array values. The output is ready to use with the matching adapter. Use `preparePack(config)` to inspect the manifest and sheet layout without launching Chromium.
+For client-side ZIPs, import `keyline-ui/meshes` and call `browserPack(config, fontDataURL)` from `keyline-ui/pack`. Use Inter Variable in WOFF2 format. Both compilers return filenames mapped to Uint8Array values. The output is ready to use with the matching adapter. Use `preparePack(config)` to inspect the manifest and sheet layout without launching Chromium.
 
 ## Godot 4
 

@@ -1,0 +1,62 @@
+name: Publish to npm
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: npm-release
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: pnpm/action-setup@v6
+      - run: pnpm install --frozen-lockfile
+      - id: version
+        run: node scripts/release.mjs
+      - if: steps.version.outputs.tag != ''
+        run: |
+          pnpm test
+          pnpm release:pack
+      - if: steps.version.outputs.tag != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: npm-package
+          path: artifacts/keyline-ui.tgz
+          if-no-files-found: error
+
+  publish:
+    needs: prepare
+    if: needs.prepare.outputs.tag != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: npm-package
+      - run: npm publish ./keyline-ui.tgz --access public --provenance --tag "$TAG"
+        env:
+          TAG: ${{ needs.prepare.outputs.tag }}

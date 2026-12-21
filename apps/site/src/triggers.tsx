@@ -8,7 +8,7 @@ import {
   type TriggerOptions,
   type TriggerTravel,
   type Pad,
-} from '@keyline/core'
+} from 'keyline-ui'
 
 const names: Record<keyof typeof triggerPresets, string> = {
   flat: 'Straight on',

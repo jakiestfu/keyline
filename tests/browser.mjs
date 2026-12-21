@@ -2,6 +2,7 @@ import { chromium } from 'playwright'
 import { strFromU8, unzipSync } from 'fflate'
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
+import manifest from '../package.json' with { type: 'json' }
 const browser = await chromium.launch()
 try {
   const page = await browser.newPage({
@@ -786,7 +787,7 @@ async function testSharedPlayground(page, home, button) {
   assert.equal(options.controller, 'switch2')
   assert.equal(options.rotation.yaw, 15)
   assert.equal(options.highContrast, true)
-  assert.match(code, /from '@keyline\/core'/)
+  assert(code.includes("from '" + manifest.name + "'"))
   const local = strFromU8(files['game-controls.js'])
   assert.match(local, /from '\.\/core\.js'/)
   assert(local.includes('mount(document.'))

@@ -2,6 +2,7 @@ import { chromium } from 'playwright'
 import { strFromU8, unzipSync } from 'fflate'
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
+import manifest from '../package.json' with { type: 'json' }
 
 const home = process.env.URL || 'http://localhost:5173/'
 const browser = await chromium.launch()
@@ -19,10 +20,10 @@ try {
   }
   const button = (name) => page.getByRole('button', { name, exact: true })
   const checkSource = async (pkg, file) => {
-    const { repository } = JSON.parse(readFileSync('packages/' + pkg + '/package.json'))
+    const { repository } = JSON.parse(readFileSync('package.json'))
     const link = page.getByRole('link', { name: 'View source', exact: true })
     const repo = repository.url.replace('git+', '').replace(/\.git$/, '')
-    const path = repository.directory + '/' + file
+    const path = 'packages/' + pkg + '/' + file
     assert.equal(await link.getAttribute('href'), repo + '/blob/main/' + path)
     assert(readFileSync(path).length > 0)
   }
@@ -71,8 +72,8 @@ try {
   for (const runtime of ['js', 'react']) {
     await pick('runtime', runtime)
     const react = runtime === 'react'
-    const pkg = react ? '@keyline/react' : '@keyline/core'
-    const install = 'npm install ' + pkg
+    const pkg = react ? manifest.name + '/react' : manifest.name
+    const install = 'npm install ' + manifest.name
     await page.getByText(install, { exact: true }).waitFor()
     const file = react ? 'GameControls.jsx' : 'app.js'
     assert.equal(await page.locator('.results pre:visible').count(), 2)

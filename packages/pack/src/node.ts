@@ -1,5 +1,4 @@
-import '@keyline/core/meshes'
-import { chromium } from 'playwright'
+import 'keyline-ui/meshes'
 import { readFile, writeFile, mkdir, cp } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
@@ -8,9 +7,18 @@ import { rasterize } from './atlas.js'
 
 export async function nodePack(config: PackConfig) {
   const require = createRequire(import.meta.url)
-  const font = await readFile(
-    require.resolve('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2'),
-  )
+  let fontPath: string
+  try {
+    require.resolve('playwright')
+    fontPath = require.resolve('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2')
+  } catch (cause) {
+    throw new Error(
+      'The Node pack builder needs Playwright and Inter. Run npm install -D playwright @fontsource-variable/inter and npx playwright install --only-shell chromium.',
+      { cause },
+    )
+  }
+  const { chromium } = await import('playwright')
+  const font = await readFile(fontPath)
   const url = 'data:font/woff2;base64,' + font.toString('base64')
   const browser = await chromium.launch()
   try {

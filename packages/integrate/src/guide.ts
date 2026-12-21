@@ -120,7 +120,7 @@ function jsxProp(name: string, value: unknown) {
   return name + '={' + compact(value, true) + '}'
 }
 
-type GuideProject = Project & { package: string; react: string }
+type GuideProject = Project & { package: string }
 
 // The editor and wizard show the same example. A standalone ZIP uses local
 // ES modules so it can still run without a bundler or a registry connection.
@@ -132,10 +132,7 @@ export function webExample(
 ) {
   const react = lang === 'react'
   const meshes = options.device === 'gamepad' && options.mode !== 'list' && !local
-  const install =
-    'npm install ' +
-    (react ? project.react : project.package) +
-    (react && meshes ? ' ' + project.package : '')
+  const install = 'npm install ' + project.package
   const model = meshes ? `import '${project.package}/meshes'\n` : ''
   const rows = bindings.map((binding) => compact(binding, true))
   const props = Object.entries(options).filter(([, value]) => value !== undefined)
@@ -143,7 +140,7 @@ export function webExample(
     const attributes = props.map(([key, value]) => jsxProp(key, value))
     const inline = attributes.join(' ')
     const layout = inline.length <= 40 ? inline : attributes.join('\n      ')
-    const code = `${model}import { Viewer } from '${local ? './react.js' : project.react}'
+    const code = `${model}import { Viewer } from '${local ? './react.js' : project.package + '/react'}'
 
 export default function GameControls() {
   return (

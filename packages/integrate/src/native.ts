@@ -1,4 +1,4 @@
-import type { Binding } from '@keyline/core'
+import type { Binding } from 'keyline-ui'
 import { actionIds, initialProfile, type Plan } from './plan.js'
 import type { Project } from './recipes.js'
 
