@@ -11,6 +11,7 @@ type Drag = {
   x: number
   y: number
   start: Rotation
+  interrupted: boolean
   moving: boolean
   scale: number
   time: number
@@ -32,7 +33,6 @@ export function pointerInput(
   const pointers = new Map<number, string>()
   let drag: Drag | undefined
   let coast: { start: Rotation; time: number; yaw: number; pitch: number } | undefined
-  let interrupted = false
   let interactive = false
   let rotatable = false
 
@@ -43,7 +43,7 @@ export function pointerInput(
     const remaining = Math.exp(-Math.max(0, time - coast.time) / decay)
     const done = remaining * Math.hypot(yaw, pitch) < 0.5
     const fraction = done ? 1 : 1 - remaining
-    if (!reduced?.matches)
+    if (!reduced?.matches) {
       render(
         {
           yaw: degrees(start.yaw + fraction * yaw),
@@ -51,7 +51,8 @@ export function pointerInput(
         },
         true,
       )
-    if (!done && !reduced?.matches) return true
+      if (!done) return true
+    }
     coast = undefined
     commit()
     return false
@@ -75,15 +76,14 @@ export function pointerInput(
     const el = e.target as Element
     if (el.closest(controls)) return
     if (rotatable && e.button === 0 && !drag) {
-      interrupted = !!coast
-      coast = undefined
-      if (interrupted) schedule()
+      if (coast) schedule()
       const { width, height } = root.getBoundingClientRect()
       drag = {
         id: e.pointerId,
         x: e.clientX,
         y: e.clientY,
         start: rotation() ?? origin,
+        interrupted: !!coast,
         moving: false,
         scale: 210 / Math.max(160, Math.min(width, height)),
         time: e.timeStamp,
@@ -92,6 +92,7 @@ export function pointerInput(
         vx: 0,
         vy: 0,
       }
+      coast = undefined
       root.setPointerCapture(e.pointerId)
     }
     if (!interactive) return
@@ -111,11 +112,17 @@ export function pointerInput(
     if (!drag || e.pointerId !== drag.id) return
     const dx = e.clientX - drag.x,
       dy = e.clientY - drag.y
-    if (!drag.moving && Math.hypot(dx, dy) < 4) return
-    if (!drag.moving) release(e.pointerId)
-    drag.moving = true
+    const touch = e.pointerType === 'touch'
+    if (!drag.moving) {
+      if (Math.hypot(dx, dy) < (touch ? 8 : 4)) return
+      // Decide once. Ambiguous starts belong to the page. A deliberate
+      // sideways start unlocks both axes until this finger lifts.
+      if (touch && Math.abs(dx) <= Math.abs(dy)) return up(e)
+      release(e.pointerId)
+      drag.moving = true
+    }
     const dt = e.timeStamp - drag.time
-    if (e.pointerType === 'touch' && dt > 0) {
+    if (touch && dt > 0) {
       const weight = 1 - Math.exp(-dt / 32)
       drag.vx += weight * (((dx - drag.dx) * drag.scale) / dt - drag.vx)
       drag.vy += weight * (((dy - drag.dy) * drag.scale) / dt - drag.vy)
@@ -137,7 +144,7 @@ export function pointerInput(
   }
   function up(e: PointerEvent) {
     if (drag?.id === e.pointerId) {
-      const { moving, time, vx, vy } = drag
+      const { moving, interrupted, time, vx, vy } = drag
       stopDrag()
       const speed = Math.hypot(vx, vy)
       if (
@@ -150,7 +157,6 @@ export function pointerInput(
         const distance = decay * Math.min(1, 0.55 / speed)
         coast = { start: rotation()!, time: e.timeStamp, yaw: vx * distance, pitch: vy * distance }
       } else if (moving || interrupted) commit()
-      interrupted = false
       if (moving) schedule()
     }
     release(e.pointerId)
@@ -161,6 +167,15 @@ export function pointerInput(
     rotatable = !!options.rotatable
     if (rotatable) {
       root.addEventListener('pointermove', move, { signal })
+      // Keep native vertical scrolling and pinch zoom. After rotation wins,
+      // a vertical turn within the same drag must not start scrolling.
+      root.addEventListener(
+        'touchmove',
+        (event) => {
+          if (drag?.moving && event.touches.length === 1 && event.cancelable) event.preventDefault()
+        },
+        { passive: false, signal },
+      )
       root.addEventListener('lostpointercapture', up, { signal })
       root.addEventListener(
         'dblclick',
@@ -179,7 +194,6 @@ export function pointerInput(
   function cancel() {
     if (coast || drag?.moving) schedule()
     coast = undefined
-    interrupted = false
     stopDrag()
   }
   function clear() {

@@ -3,10 +3,6 @@ body {
   overscroll-behavior: none;
 }
 :root {
-  --paper: #faf9f5;
-  --ink: #121212;
-  --line: #deddd7;
-  --muted: #625f59;
   --top: 72px;
   font:
     16px/1.65 'Inter Variable',
@@ -171,7 +167,7 @@ code {
   letter-spacing: -0.02em;
 }
 :not(pre) > code {
-  background: #eeede7;
+  background: var(--soft);
   border-radius: 4px;
   padding: 2px 4px;
   overflow-wrap: anywhere;
@@ -179,21 +175,21 @@ code {
 pre {
   padding: 16px 20px;
   border-radius: 10px;
-  background: #f0efe9;
+  background: var(--soft);
   overflow: auto;
   margin: 20px 0;
 }
 .hljs-keyword,
 .hljs-literal {
-  color: #79469a;
+  color: light-dark(#79469a, #cca3fa);
 }
 .hljs-string,
 .hljs-tag {
-  color: #87451c;
+  color: light-dark(#87451c, #eca67f);
 }
 .hljs-attr,
 .hljs-title {
-  color: #285e59;
+  color: light-dark(#285e59, #a2c9ff);
 }
 .hljs-comment {
   color: var(--muted);

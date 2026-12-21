@@ -123,7 +123,7 @@ export function svgDocument(
         : ''
   const pose = scene.pose
     ? ` data-yaw="${scene.pose.yaw}" data-pitch="${scene.pose.pitch}"` +
-      (options.rotatable ? ' style="touch-action:pinch-zoom;user-select:none;cursor:grab"' : '')
+      (options.rotatable ? ' style="touch-action:pan-y pinch-zoom;user-select:none;cursor:grab"' : '')
     : ''
   let content = options.opaque
     ? `<rect x="${box[0]}" y="${box[1]}" width="${box[2]}" height="${box[3]}" stroke="none" fill="${paper}"/>`

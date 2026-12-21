@@ -3,22 +3,6 @@ html[data-home],
 html[data-home] body {
   background: #121212;
 }
-html[data-home] {
-  --paper: #faf9f5;
-  --ink: #121212;
-  --muted: #5d5b55;
-  --soft: #edebe5;
-  --line: #dedbd3;
-  color-scheme: light;
-}
-html[data-home].dark {
-  --paper: #121212;
-  --ink: #faf9f5;
-  --muted: #c1bfb9;
-  --soft: #282826;
-  --line: #383834;
-  color-scheme: dark;
-}
 body {
   margin: 0;
   color: var(--ink);
@@ -71,9 +55,6 @@ body {
 .theme-toggle[aria-pressed='false'] svg:last-child,
 .theme-toggle[aria-pressed='true'] svg:first-child {
   display: none;
-}
-.dark .intro img {
-  filter: invert(1);
 }
 html[data-home] a:not(.launch) {
   text-decoration: underline;
@@ -187,6 +168,9 @@ html[data-home] a:not(.launch):hover {
   filter: drop-shadow(1px 12px 9px #27241612);
   pointer-events: auto;
 }
+.sway:active {
+  animation-play-state: paused;
+}
 .sway > svg {
   width: 100%;
   height: auto;
@@ -205,35 +189,9 @@ html[data-home] a:not(.launch):hover {
 .keyboard [data-pressed] {
   translate: 0 4%;
 }
-/* Invert the two inks at paint time, including live presses, without rebuilding
-   the meshes or resetting a rotated demo. */
-.dark main [fill='#121212'] {
-  fill: var(--ink);
-}
-.dark main [fill='#faf9f5'] {
-  fill: var(--paper);
-}
-.dark main [stroke='#121212'] {
-  stroke: var(--ink);
-}
-.dark main [stroke='#faf9f5'] {
-  stroke: var(--paper);
-}
-.dark main [color='#121212'] {
-  color: var(--ink);
-}
-.dark main [color='#faf9f5'] {
-  color: var(--paper);
-}
-
 @media (hover: hover) {
   .sway:hover {
     animation-play-state: paused;
-  }
-}
-@media (max-width: 740px), (hover: none), (pointer: coarse) {
-  .sway {
-    pointer-events: none;
   }
 }
 .dual {

@@ -190,7 +190,7 @@ export function Preview({ playground }: { playground: Playground }) {
             variant="ghost"
             size="icon"
             aria-label={dark ? 'Light mode' : 'Dark mode'}
-            onClick={() => change({ dark: !dark })}
+            data-appearance=""
           >
             {dark ? <Sun /> : <Moon />}
           </Button>

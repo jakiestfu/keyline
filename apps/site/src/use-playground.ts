@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { prefersDark, saveAppearance } from './appearance'
+import { useDark } from './appearance'
 import { Controls, pads, platformLayout, type Rotation } from '@keyline/core'
 import { initial, closeup, derive, history, step, fromLink, type Change } from './playground'
 
@@ -8,7 +8,9 @@ export function usePlayground() {
   const [draft, edit] = useState<string>()
   const [error, fail] = useState('')
   const [large, expand] = useState(false)
-  const config = state.current
+  // The site palette follows the visitor across links and undo/redo.
+  const dark = useDark()
+  const config = useMemo(() => ({ ...state.current, dark }), [state.current, dark])
   const change: Change = useCallback((patch) => setState((prev) => step(prev, patch)), [])
   const view = useMemo(() => derive(config), [config])
   function parse(value: string) {
@@ -47,7 +49,6 @@ export function usePlayground() {
         ...initial,
         device: controller ? requested : platformLayout(navigator.platform),
         triggers: controller && link.get('view') === 'shoulders' ? closeup({}) : {},
-        dark: prefersDark(),
       }
       if (settings.device === 'auto' || Object.hasOwn(pads, settings.device))
         await import('@keyline/core/meshes')
@@ -63,11 +64,6 @@ export function usePlayground() {
       window.removeEventListener('hashchange', load)
     }
   }, [])
-  useEffect(() => {
-    document.documentElement.classList.toggle('dark', config.dark)
-    // Opening a link should not replace the visitor's saved theme.
-    if (state.past.length || state.future.length) saveAppearance(config.dark)
-  }, [config.dark])
   useEffect(() => {
     const rotate = (e: Event) => change({ rotation: (e as CustomEvent<Rotation>).detail })
     const shortcut = (e: KeyboardEvent) => {

@@ -177,14 +177,11 @@
   color: var(--ink);
   box-shadow: 0 1px 3px #12121214;
 }
-/* Keep the whole illustration available for scrolling on touch screens. */
+/* Touch rotation needs no extra row of camera controls. */
 @media (max-width: 740px), (hover: none), (pointer: coarse) {
   [data-feature='angles'] .example {
     --bar: 0px;
     --gap: 0px;
-  }
-  [data-feature='angles'] .samples {
-    pointer-events: none;
   }
   [data-feature='angles'] [data-camera] {
     display: none;

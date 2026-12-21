@@ -6,7 +6,6 @@
   --color-muted-foreground: var(--muted);
 }
 :root {
-  color-scheme: light;
   font-family:
     'Inter Variable',
     Inter,
@@ -14,12 +13,9 @@
     BlinkMacSystemFont,
     'Segoe UI',
     sans-serif;
-  --bg: oklch(0.9818 0.0054 95.0986);
+  --bg: var(--paper);
   --base: var(--bg);
-  --fg: #121212;
-  --muted: oklch(0.5341 0.0078 97.4503);
-  --line: oklch(0.8847 0.0069 97.3627);
-  --soft: oklch(0.9341 0.0153 90.239);
+  --fg: var(--ink);
   --gutter: #706e68;
   --property: #445d59;
   --string: #8b502b;
@@ -27,13 +23,6 @@
   -webkit-font-smoothing: antialiased;
 }
 :root.dark {
-  color-scheme: dark;
-  --bg: #121212;
-  --base: #121212;
-  --fg: #faf9f5;
-  --muted: #acadba;
-  --line: #323337;
-  --soft: #26272a;
   --dots: #333437;
   --gutter: #888b93;
   --property: #a2c9ff;
@@ -96,9 +85,7 @@ button svg,
   letter-spacing: -0.035em;
   gap: 9px;
 }
-.dark .brand img {
-  filter: invert(1);
-}
+
 .header-actions {
   gap: 7px;
 }

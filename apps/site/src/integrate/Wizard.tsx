@@ -5,6 +5,8 @@ import { Questionnaire as Q } from '@shadcn/react/questionnaire'
 import { choose as selectAnswer, guideSteps, type GuideAnswers, type Question } from '@keyline/integrate'
 import { derive, fromLink, type Config } from '../playground'
 import project from '../project.ts'
+import { ThemeButton } from '../ThemeButton'
+import { useDark } from '../appearance'
 import { Preview } from './Preview'
 import { Result } from './Result'
 import './wizard.css'
@@ -84,7 +86,9 @@ function QuestionStep({
 }
 
 export default function Wizard() {
-  const [config, load] = useState<Config>()
+  const [shared, load] = useState<Config>()
+  const dark = useDark()
+  const config = useMemo(() => shared && { ...shared, dark }, [shared, dark])
   const [answers, set] = useState<GuideAnswers>({})
   const [index, go] = useState(0)
   const [hover, preview] = useState<string>()
@@ -155,6 +159,7 @@ export default function Wizard() {
             {project.name}
           </a>
           <span className="section-name">Add to game</span>
+          <ThemeButton />
           <a href="../docs/" data-astro-reload>
             Docs
           </a>

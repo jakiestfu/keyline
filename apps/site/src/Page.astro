@@ -1,4 +1,6 @@
 ---
+import appearance from '../../appearance.js?raw'
+import '../../appearance.css'
 import { ClientRouter } from 'astro:transitions'
 import '@fontsource-variable/inter'
 import '@fontsource-variable/geist-mono'
@@ -44,19 +46,7 @@ const socialImage = socialImageFor(project)
     <meta name="twitter:image" content={socialImage.url} />
     <meta name="twitter:image:alt" content={socialImage.alt} />
     <link rel="icon" type="image/svg+xml" href={import.meta.env.BASE_URL + 'mark.svg'} />
-    {!path && (
-      <script is:inline data-astro-rerun>
-        // Resolve the palette before the first diagram paints.
-        {
-          let dark = matchMedia('(prefers-color-scheme: dark)').matches
-          try {
-            const choice = localStorage.getItem('appearance')
-            if (choice) dark = choice === 'dark'
-          } catch {}
-          document.documentElement.classList.toggle('dark', dark)
-        }
-      </script>
-    )}
+    <script is:inline set:html={appearance} />
     <ClientRouter />
   </head>
   <body><slot /></body>
@@ -68,7 +58,7 @@ const socialImage = socialImageFor(project)
     margin: 0;
   }
   html {
-    background: #faf9f5;
+    background: var(--paper);
   }
   a {
     text-underline-offset: 0.09em;

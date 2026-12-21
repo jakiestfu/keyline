@@ -1,3 +1,5 @@
+import { ThemeButton } from '../ThemeButton'
+import { useDark } from '../appearance'
 import { LabelLayout } from '../LabelLayout'
 import '@keyline/core/meshes'
 import { resolveBindings, type Options } from '@keyline/core'
@@ -37,7 +39,8 @@ function actionChoices(config: Config, options: Options) {
 
 export default function Examples() {
   const [example, select] = useState(examples[0])
-  const [config, set] = useState(() => exampleConfig(examples[0]))
+  const [selection, set] = useState(() => exampleConfig(examples[0]))
+  const config = { ...selection, dark: useDark() }
   const [tab, show] = useState<keyof typeof tabs>('js')
 
   useEffect(() => {
@@ -95,10 +98,11 @@ export default function Examples() {
     <div className="gallery">
       <header>
         <a className="brand" href="../">
-          <img src="../mark.svg" width="26" height="26" alt="" />
+          <img src={import.meta.env.BASE_URL + 'mark.svg'} width="26" height="26" alt="" />
           {project.name}
         </a>
         <h1>Examples</h1>
+        <ThemeButton />
         <a href="../docs/" data-astro-reload>
           Docs
         </a>

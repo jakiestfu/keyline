@@ -6,11 +6,6 @@
   --color-muted-foreground: var(--muted);
 }
 .wizard {
-  --paper: #faf9f5;
-  --ink: #121212;
-  --muted: #64625c;
-  --line: #deddd7;
-  --soft: #eeede7;
   background: var(--paper);
   color: var(--ink);
   font:
@@ -62,7 +57,7 @@
   border-left: 1px solid var(--line);
   color: var(--muted);
 }
-.wizard header a:nth-last-child(2) {
+.wizard header .appearance {
   margin-left: auto;
 }
 .editor-link {
@@ -164,7 +159,7 @@
 }
 .choices label:has(:disabled) {
   cursor: not-allowed;
-  color: #797872;
+  color: var(--muted);
 }
 .choices label:has(:disabled) small {
   margin: 0;
@@ -430,13 +425,13 @@
   padding-block: 10px;
 }
 .results .kw {
-  color: #71428b;
+  color: light-dark(#71428b, #cca3fa);
 }
 .results .str {
-  color: #854424;
+  color: light-dark(#854424, #eca67f);
 }
 .results .prop {
-  color: #2e5b55;
+  color: light-dark(#2e5b55, #a2c9ff);
 }
 @media (max-width: 850px) {
   .questions {
@@ -632,5 +627,17 @@
       opacity: 0;
       transform: translateX(var(--step-distance));
     }
+  }
+}
+@media (max-width: 360px) {
+  .wizard header > div {
+    width: calc(100% - 24px);
+    gap: 10px;
+  }
+  .wordmark {
+    font-size: 17px;
+  }
+  .editor-link {
+    padding-inline: 9px;
   }
 }

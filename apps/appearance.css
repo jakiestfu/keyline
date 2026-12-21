@@ -1,0 +1,66 @@
+:root {
+  --paper: #faf9f5;
+  --ink: #121212;
+  --muted: #5d5b55;
+  --soft: #edebe5;
+  --line: #dedbd3;
+  color-scheme: light;
+}
+:root.dark {
+  --paper: #121212;
+  --ink: #faf9f5;
+  --muted: #c1bfb9;
+  --soft: #282826;
+  --line: #383834;
+  color-scheme: dark;
+}
+
+.dark :is(.brand, .wordmark, .intro) img {
+  filter: invert(1);
+}
+.appearance {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  margin-inline: -8px;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.appearance:hover {
+  background: var(--soft);
+}
+.dark .appearance svg:first-child,
+html:not(.dark) .appearance svg:last-child {
+  display: none;
+}
+/* Invert the two inks at paint time, including live presses, without rebuilding
+   the meshes or resetting a rotated demo. */
+.dark main svg[color='#121212'] {
+  fill: var(--paper);
+  stroke: var(--ink);
+  color: var(--ink);
+}
+.dark main svg[color='#121212'] [fill='#121212'] {
+  fill: var(--ink);
+}
+.dark main svg[color='#121212'] [fill='#faf9f5'] {
+  fill: var(--paper);
+}
+.dark main svg[color='#121212'] [stroke='#121212'] {
+  stroke: var(--ink);
+}
+.dark main svg[color='#121212'] [stroke='#faf9f5'] {
+  stroke: var(--paper);
+}
+.dark main svg[color='#121212'] [color='#121212'] {
+  color: var(--ink);
+}
+.dark main svg[color='#121212'] [color='#faf9f5'] {
+  color: var(--paper);
+}

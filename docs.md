@@ -222,7 +222,7 @@ Single prompts, lists and column labels use the selected controller’s button s
 
 Full diagrams and mixed bindings stay front-facing. A fitted selection of only triggers or bumpers opens a quarter-angle close-up. Use `triggers: { display: 'only' }` to isolate shoulders from a larger set. Explicitly choose `display: 'bound'` or `'both'` to add close-ups to a diagram. Use `rotatable: true` in a live viewer for drag rotation or set `rotation: { yaw: 32, pitch: 25 }` for a fixed pose in degrees.
 
-Flick on a touchscreen to keep rotating. Touch again to stop. With reduced motion enabled, rotation stops when you lift your finger.
+On touchscreens, swipe vertically to scroll. Start sideways to rotate, then drag in any direction. Flick to keep rotating. Touch again to stop. With reduced motion enabled, rotation stops when you lift your finger.
 
 ```js
 import { renderSvg, triggerPresets } from '@keyline/core'

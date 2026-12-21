@@ -374,3 +374,12 @@
     gap: 6px;
   }
 }
+@media (max-width: 360px) {
+  .gallery header {
+    gap: 10px;
+    padding-inline: 12px;
+  }
+  .gallery .open-editor {
+    padding-inline: 9px;
+  }
+}

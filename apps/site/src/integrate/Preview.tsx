@@ -50,14 +50,13 @@ export function Diagram({ bindings, options, caption }: Setup & { caption: strin
   }, [options.device, models])
   return (
     <figure>
-      <div
-        className={'artwork' + (options.mode === 'single' ? ' isolated' : '')}
-        style={{ background: options.paper, color: options.ink }}
-      >
+      <div className={'artwork' + (options.mode === 'single' ? ' isolated' : '')}>
         <Viewer
           key={String(models)}
           controls={bindings}
           {...options}
+          ink="#121212"
+          paper="#faf9f5"
           accessibility={{
             ...options.accessibility,
             text: false,

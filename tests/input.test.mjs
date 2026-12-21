@@ -207,11 +207,11 @@ function flick({ reduced = false, release = 'pointerup', delay = 10, pointerType
     () => commits.push(pose),
   )
   pointer.listen({ rotatable: true }, new AbortController().signal)
-  function send(type, time, x) {
+  function send(type, time, x, y = -x / 2) {
     const event = new Event(type)
     Object.defineProperty(event, 'timeStamp', { value: time })
     root.dispatchEvent(
-      Object.assign(event, { pointerId: 1, pointerType, button: 0, clientX: x, clientY: -x / 2 }),
+      Object.assign(event, { pointerId: 1, pointerType, button: 0, clientX: x, clientY: y }),
     )
   }
   send('pointerdown', 0, 0)
@@ -220,6 +220,33 @@ function flick({ reduced = false, release = 'pointerup', delay = 10, pointerType
   send(release, 32 + delay, 24)
   return { pointer, commits, motion, send, pose: () => pose }
 }
+
+test('Touch intent stays locked across direction changes and resets on the next contact', () => {
+  const { send, pose, commits } = flick({ reduced: true })
+  const before = pose()
+  send('pointerdown', 100, 0, 0)
+  send('pointermove', 110, 5, 1)
+  send('pointermove', 120, 6, 14)
+  send('pointermove', 130, 80, 14)
+  send('pointerup', 140, 80, 14)
+  assert.deepEqual(pose(), before)
+  assert.equal(commits.length, 1)
+  send('pointerdown', 200, 0, 0)
+  send('pointermove', 210, 1, 4)
+  send('pointermove', 220, 15, 5)
+  send('pointermove', 230, 15, 70)
+  send('pointerup', 240, 15, 70)
+  assert.deepEqual(pose(), { yaw: before.yaw + 15, pitch: before.pitch + 70 })
+  assert.equal(commits.length, 2)
+})
+
+test('Mouse rotation accepts a vertical start', () => {
+  const { send, pose } = flick({ pointerType: 'mouse' })
+  const before = pose()
+  send('pointerdown', 100, 0, 0)
+  send('pointermove', 110, 0, 25)
+  assert.equal(pose().pitch, before.pitch + 25)
+})
 
 test('Touch inertia decays to the same pose at different refresh rates and commits once', () => {
   const results = [60, 90, 120].map((hz) => {

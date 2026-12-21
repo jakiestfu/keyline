@@ -11,6 +11,7 @@ try {
   page.setDefaultTimeout(8000)
   const home = process.env.URL || 'http://127.0.0.1:5173/'
   await testHomepage(page, home)
+  await testNavigation(page, home)
   await page.goto(new URL('editor/?controller=switch2', home).href)
   await page.getByRole('button', { name: 'Shoulders', exact: true }).waitFor()
   await page.evaluate(() => document.fonts.ready)
@@ -208,15 +209,21 @@ async function testHomepage(page, home) {
     }),
   )
   const session = await page.context().newCDPSession(page)
-  async function swipe(svg, dx, dy) {
-    const box = await svg.boundingBox()
+  async function swipe(svg, dx, dy, turn = false) {
+    // Rotation replaces the SVG each frame. Measure its stable mount point.
+    const box = await svg.locator('..').boundingBox()
     const touch = (type, t = 0) =>
       session.send('Input.dispatchTouchEvent', {
         type,
         touchPoints:
           type === 'touchEnd'
             ? []
-            : [{ x: box.x + box.width / 2 + t * dx, y: box.y + box.height / 2 + t * dy }],
+            : [
+                {
+                  x: box.x + box.width / 2 + (turn ? Math.min(1, t * 4) : t) * dx,
+                  y: box.y + box.height / 2 + (turn ? Math.max(0, (t - 0.25) / 0.75) : t) * dy,
+                },
+              ],
       })
     await touch('touchStart')
     for (const t of [0.05, 0.1, 0.16, 0.28, 0.4, 0.6, 0.8, 1]) await touch('touchMove', t)
@@ -224,14 +231,23 @@ async function testHomepage(page, home) {
     await page.waitForTimeout(140)
     await touch('touchEnd')
   }
+  await page.locator('.pro [data-live]').waitFor()
   const hero = page.locator('.pro svg')
   const heroYaw = await hero.getAttribute('data-yaw')
   await swipe(hero, 65, 0)
-  assert.equal(await hero.getAttribute('data-yaw'), heroYaw)
+  const rotated = await hero.getAttribute('data-yaw')
+  assert.notEqual(rotated, heroYaw)
+  assert.equal(await page.evaluate(() => scrollY), 0)
+  const cap = page.locator('.w svg')
+  const keyYaw = await cap.getAttribute('data-yaw')
+  await swipe(cap, 60, 0)
+  assert.notEqual(await cap.getAttribute('data-yaw'), keyYaw)
   await swipe(hero, 4, -160)
   await page.waitForFunction(() => scrollY > 75)
+  assert.equal(await hero.getAttribute('data-yaw'), rotated)
   const demo = page.locator('[data-feature="angles"]')
   await demo.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+  await demo.locator('[data-camera]').waitFor({ state: 'attached' })
   assert(await demo.locator('[data-camera]').isHidden())
   const model = demo.locator('.sample svg')
   const pose = () => model.evaluate((el) => [el.dataset.yaw, el.dataset.pitch])
@@ -241,13 +257,56 @@ async function testHomepage(page, home) {
   await page.waitForFunction((start) => scrollY > start + 65, top)
   assert.deepEqual(await pose(), initial, 'Vertical swipes must scroll without tilting the model')
   await demo.evaluate((el) => el.scrollIntoView({ block: 'center' }))
-  await swipe(model, 95, 3)
-  assert.deepEqual(await pose(), initial, 'Sideways swipes must leave the model alone too')
+  await swipe(model, 64, -135, true)
+  const turned = await pose()
+  assert.notEqual(turned[0], initial[0], 'Horizontal motion starts rotation')
+  assert.notEqual(turned[1], initial[1], 'Rotation keeps both axes when the finger turns vertically')
   assert.equal(await page.evaluate(() => scrollY), top)
   await swipe(model, 65, -135)
   await page.waitForFunction((start) => scrollY > start + 65, top)
-  assert.deepEqual(await pose(), initial, 'Scrolling after a sideways swipe must not rotate')
+  assert.deepEqual(await pose(), turned, 'A fresh diagonal scroll must not rotate')
   await session.detach()
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' })
   console.log('Home theme, link styles, full viewport and touch scrolling over models passed.')
+}
+
+async function testNavigation(page, home) {
+  const theme = page.locator('[data-appearance]')
+  const palette = async (path, dark) => {
+    await page.waitForURL((url) => url.pathname === new URL(path, home).pathname)
+    await page.waitForFunction(
+      (expected) => document.documentElement.classList.contains('dark') === expected,
+      dark,
+    )
+    const logo = page.locator('.brand img, .wordmark img, .intro img').first()
+    assert.equal(
+      await logo.evaluate(async (el) => {
+        await el.decode()
+        return el.currentSrc
+      }),
+      new URL('mark.svg', home).href,
+    )
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
+  }
+  await page.evaluate(() => scrollTo(0, 0))
+  await theme.tap()
+  await page.locator('.resources a[href="./examples/"]').tap()
+  await palette('examples/', true)
+  await page.locator('.example-art svg[stroke="#faf9f5"]').first().waitFor()
+  await page.locator('.open-editor').tap()
+  await palette('editor/', true)
+  await page.getByRole('button', { name: 'Light mode' }).waitFor()
+  await theme.tap()
+  await palette('editor/', false)
+  await page.locator('.brand').tap()
+  await palette('./', false)
+  await page.locator('.scene .outline').tap()
+  await palette('integrate/', false)
+  await theme.tap()
+  await page.locator('header a[href="../docs/"]').tap()
+  await palette('docs/', true)
+  await theme.tap()
+  await page.reload()
+  await palette('docs/', false)
+  console.log('Logo decoding and theme persistence across all five routes passed.')
 }

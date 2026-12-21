@@ -1,30 +1,5 @@
 import { mount } from '@keyline/core'
-import { prefersDark, saveAppearance } from '../appearance'
 import { devices } from './devices'
-
-function themeToggle(signal: AbortSignal) {
-  const toggle = document.querySelector<HTMLButtonElement>('.theme-toggle')!
-  const system = matchMedia('(prefers-color-scheme: dark)')
-  const apply = (dark: boolean) => {
-    document.documentElement.classList.toggle('dark', dark)
-    toggle.setAttribute('aria-pressed', String(dark))
-    document.dispatchEvent(new Event('appearancechange'))
-  }
-  const sync = () => apply(prefersDark())
-  sync()
-  toggle.hidden = false
-  toggle.addEventListener(
-    'click',
-    () => {
-      const dark = !document.documentElement.classList.contains('dark')
-      saveAppearance(dark)
-      apply(dark)
-    },
-    { signal },
-  )
-  system.addEventListener('change', sync, { signal })
-  window.addEventListener('storage', sync, { signal })
-}
 
 function preloadControllers() {
   try {
@@ -40,7 +15,6 @@ document.addEventListener('astro:page-load', () => {
   if (!art) return
   const lifetime = new AbortController()
   const { signal } = lifetime
-  themeToggle(signal)
   // Only suppress wheel scrolling for the duration of a captured model drag.
   const preventScroll = (event: WheelEvent) => {
     if (!event.ctrlKey) event.preventDefault()
@@ -73,7 +47,7 @@ document.addEventListener('astro:page-load', () => {
       views.add(mount(root, bindings, options))
       root.dataset.live = ''
     }
-    if (options.device === 'keyboard' || preload) void activate()
+    if (options.device === 'keyboard' || preload || navigator.maxTouchPoints) void activate()
     else {
       root.addEventListener('pointerenter', activate, { once: true, signal })
       window.addEventListener('gamepadconnected', activate, { once: true, signal })
