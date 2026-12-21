@@ -87,12 +87,17 @@ function depthProfile(p: Pad, r: number): Depth[] {
       [287, -25, 110],
     ],
     switch2: [
-      [118, -69, 55],
-      [156, -72, 70],
-      [187, -76, 95],
-      [216, -70, 112],
-      [246, -54, 118],
-      [281, -26, 100],
+      // Section limits from Nintendo's top view. The two sides of the
+      // grip meet at one tangent, without the generic squared-off end.
+      [119, -69, 59],
+      [159, -73, 73],
+      [200, -75, 97],
+      [233, -67, 115],
+      [252, -55, 117],
+      [273, -34, 109],
+      [289, -5, 92],
+      [297, 21, 68],
+      [299, 41, 48],
     ],
     switch: [
       [125, -71, 64],
@@ -111,7 +116,9 @@ function depthProfile(p: Pad, r: number): Depth[] {
     [255, -54, z + 64],
     [284, -21, z + 66],
   ]
-  return [[0, -69, z], [90, -69, z], ...grip, [297, 22, z + 41], [300, 65, 66]]
+  const profile: Depth[] = [[0, -69, z], [90, -69, z], ...grip]
+  if (p !== 'switch2') profile.push([297, 22, z + 41], [300, 65, 66])
+  return profile
 }
 function depths(profile: Depth[], x: number) {
   const i = profile.findIndex((d) => d[0] >= Math.abs(x))
@@ -228,7 +235,14 @@ export function createSolid(
     pad === 'switchLite' ||
     pad === 'switchOLED'
   const hulls = curves.map((c) =>
-    buildShell(c, r, scale, lift, depth, handheld ? 0.34 : pad === 'sn30' ? 0.42 : 0.66),
+    buildShell(
+      c,
+      r,
+      scale,
+      lift,
+      depth,
+      handheld ? 0.34 : pad === 'sn30' ? 0.42 : pad === 'switch2' ? 0.85 : 0.66,
+    ),
   )
   const z = depth[0][2]
   // Carry the molded shoulder around the pocket. Ease the extra material
@@ -237,7 +251,7 @@ export function createSolid(
   const centerX = r - shoulder.x - shoulder.w / 2
   const [span, reach, lip] = gamepads[pad].shoulder
   // The tablet and magnetic rails have a uniform depth behind the controls.
-  for (const mesh of pad === 'sn30'
+  for (const mesh of pad === 'sn30' || pad === 'switch2'
     ? []
     : pad === 'switch2Handheld' || pad === 'joycon2'
       ? hulls.slice(0, 2)

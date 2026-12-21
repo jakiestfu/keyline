@@ -10,7 +10,7 @@ import type { KeyShape } from './boards.js'
 
 import { visibility, type Segment } from './geometry/visibility.js'
 import { hull, plane } from './geometry/plane.js'
-function join(lines: Segment[]) {
+function join(lines: Segment[], radius?: number) {
   const byPoint = new Map<number, Segment[]>()
   const hash = ([x, y]: Point) => Math.round(x * 8) * 100000 + Math.round(y * 8)
   // Coincident outer edges are common where two pieces meet at an axial
@@ -37,7 +37,11 @@ function join(lines: Segment[]) {
     for (let i = 0; i < 2; i++) {
       while (true) {
         const k = hash(chain.at(-1)!)
-        const next = byPoint.get(k)?.find((l) => !used.has(l))
+        const candidates = byPoint.get(k)!
+        // Stop at a silhouette junction. Rounding back along a nearly
+        // coincident edge would cut the tip off and open a visible gap.
+        if (radius && candidates.length > 2) break
+        const next = candidates.find((l) => !used.has(l))
         if (!next) break
         used.add(next)
         chain.push(hash(next[0]) === k ? next[1] : next[0])
@@ -45,10 +49,10 @@ function join(lines: Segment[]) {
       chain.reverse()
     }
     const loop = chain.length > 3 && hash(chain[0]) === hash(chain.at(-1)!)
-    // Suppress sub-stroke specks from tangencies, including short closed loops.
+    // Suppress sub-stroke loops from tangencies.
     if (loop && !chain.some((p) => Math.hypot(p[0] - chain[0][0], p[1] - chain[0][1]) >= 1.25)) continue
     if (chain.length === 2) path += 'M' + xy(chain[0]) + 'L' + xy(chain[1])
-    else path += smooth(loop ? chain.slice(0, -1) : chain, loop)
+    else path += smooth(loop ? chain.slice(0, -1) : chain, loop, radius)
   }
   return path
 }
@@ -83,13 +87,15 @@ export function traceModel(
     return { part, points, winding, t }
   })
   // Retain edge-on faces at axial views. A zero-area neighbor can carry the entire rim.
+  let art = ''
   const grips = new Map<string, string>()
   const strokes = new Map<string, Segment[]>()
   for (const { part, points, winding } of projected) {
     if (!showStroke(part.strokes, facing)) continue
     const { id, edges } = part
-    const lines = strokes.get(id) ?? []
-    strokes.set(id, lines)
+    // Smooth the housing separately so the small controls keep crisp edges.
+    const lines = part.rounding ? [] : (strokes.get(id) ?? [])
+    if (!part.rounding) strokes.set(id, lines)
     if (id === 'lt' || id === 'rt') continue
     // The handheld cases are convex envelopes. An edge-on face has no
     // projected area, so take the projected hull even at exact axial views.
@@ -106,7 +112,11 @@ export function traceModel(
         for (let i = 1; i < vertices.length; i++)
           depth.visible(points[vertices[i - 1]], points[vertices[i]], spans, part)
         strokes.set(id, spans)
+        // The exposed rim is the union of the four arm outlines. Trace
+        // it once until the side walls become the dominant surface.
+        if (facing > 0.5) lines.push(...spans)
       }
+      if (facing > 0.5) continue
     }
     if (part.grip) {
       // Each cut starts on the ring. Keep the paths separate so smoothing
@@ -129,8 +139,10 @@ export function traceModel(
       if (b !== -1 && !edges[i + 4] && winding[a] === winding[b]) continue
       depth.visible(points[edges[i]], points[edges[i + 1]], lines)
     }
+    if (part.rounding) art += `<path d="${join(lines, part.rounding)}" fill="none"/>`
   }
   const skin = strokes.get('') ?? []
+  strokes.set('', skin)
   for (const path of details) {
     let prev = project(path[0])
     for (let i = 1; i < path.length; i++) {
@@ -140,7 +152,6 @@ export function traceModel(
     }
   }
   const visible = new Map<string, KeyShape>()
-  let art = ''
   const controls = []
   for (const [id, lines] of strokes) {
     const trigger = id === 'lt' || id === 'rt'

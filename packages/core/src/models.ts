@@ -40,19 +40,22 @@ function proceduralModel(pad: Pad, keys: KeyShape[]) {
   const axis = (width - bumper.w) / 2 - bumper.x
   for (const [hullIndex, shell] of solid.hulls.entries()) {
     const rows = shell.filter((_, i) => i % 2 === 0 || i === shell.length - 1)
-    add(
-      rows.map((row) =>
-        row.map(([x, y, z], i): Point => {
-          if (isSwitch2(pad)) return switch2Housing(pad, axis, row, i, hullIndex)
-          if (pad === 'sn30') return [x, y, z]
-          // The controller wall curves away from the lever's path.
-          const dx = Math.abs(Math.abs(x) - axis)
-          const channel =
-            Math.min(1, Math.max(0, (60 - dx) / 15)) * Math.min(1, Math.max(0, (122 - y) / 34))
-          return [x, y, z - Math.max(0, z - solid.z + 12) * channel]
-        }),
-      ),
+    const profile = rows.map((row) =>
+      row.map(([x, y, z], i): Point => {
+        if (isSwitch2(pad)) return switch2Housing(pad, row, i, hullIndex)
+        if (pad === 'sn30') return [x, y, z]
+        // The controller wall curves away from the lever's path.
+        const dx = Math.abs(Math.abs(x) - axis)
+        const channel =
+          Math.min(1, Math.max(0, (60 - dx) / 15)) * Math.min(1, Math.max(0, (122 - y) / 34))
+        return [x, y, z - Math.max(0, z - solid.z + 12) * channel]
+      }),
     )
+    if (pad === 'switch2') {
+      const body = sweep(profile)
+      body.rounding = 24
+      meshes.push(body)
+    } else add(profile)
   }
   for (const id of ['lt', 'rt'] as const) {
     const bar = id === 'lt' ? 'lb' : 'rb'

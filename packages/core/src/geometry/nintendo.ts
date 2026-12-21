@@ -40,22 +40,24 @@ export function switch2Cap(pad: Pad, dir: number, x: number, value: number, proj
 
 // Fit the housing to the fixed shoulder socket. The shell stays continuous
 // behind ZL/ZR and the taller palm rests blend into it below the paddles.
-export function switch2Housing(
-  pad: Pad,
-  axis: number,
-  row: Point[],
-  index: number,
-  hullIndex: number,
-): Point {
+export function switch2Housing(pad: Pad, row: Point[], index: number, hullIndex: number): Point {
   const point = row[index]
   const [x, y, z] = point
   if (hullIndex >= 2) return pad === 'joycon2' ? [x, y, z * 0.51] : point
-  if (z <= 0) return point
-  const u = Math.abs(x) - axis
   if (pad === 'switch2') {
-    const blend = Math.max(0, Math.min(1, (175 - y) / 93, (u + 84) / 34, (96 - u) / 26))
-    return [x, y, z - Math.max(0, z - 56) * blend]
+    // A gradual change of depth from the trigger seat to the palm rest.
+    // Bend the toe back without changing the projected front outline.
+    const t = Math.min(1, Math.max(0, (y - 75) / 200))
+    const back = z - Math.max(0, z - 56) * (1 - t * t * (3 - 2 * t))
+    const u = Math.max(0, (y - 260) / 165)
+    const span = row[8][2] - row[24][2]
+    const v = (z - row[24][2]) / span
+    // Collapse both axes together at the outer tangent of the handle.
+    const taper = Math.min(1, ((row[0][1] - row[16][1]) * 0.75) / span)
+    const center = (row[8][2] + row[24][2]) / 2
+    return [x, y, center + (back - center + u * u * v * (1 - v) * span * 0.58) * taper]
   }
+  if (z <= 0) return point
   // Restore the case's original radius from the undisturbed face. The
   // generic grip bulge would otherwise crease the thin outside wall.
   if (index < 7 || index > 15) return point

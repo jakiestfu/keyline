@@ -19,6 +19,7 @@ export type Component = {
   grip?: Point[][]
   ring?: number
   strokes?: StrokePolicy
+  rounding?: number
   regions?: { id: string; vertices: number[] }[]
 }
 export function extent(points: Point[], axis: number) {

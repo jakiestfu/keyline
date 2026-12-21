@@ -204,7 +204,7 @@ function frontScene(
   const fit = mode === 'fitted' && front.some((k) => k.kind !== 'trigger')
   const margin = pad ? 97 : 65
   const { x, y, w, h } = projection.box
-  const full = { left: x - 2, top: y - 2, right: x + w + 2, bottom: y + h + 2 }
+  const full = padded({ left: x, top: y, right: x + w, bottom: y + h }, pad ? 2 : 0)
   const b = fit ? bounds(front) : full
   // Fade around the full selection even if it touches a device edge.
   const crop = padded(b, margin)

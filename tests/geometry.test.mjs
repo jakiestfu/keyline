@@ -3,6 +3,9 @@ import assert from 'node:assert/strict'
 import { pads, padSize, renderSvg, triggerPresets } from '../packages/core/dist/index.js'
 import { gamepads } from '../packages/core/dist/devices/catalog.js'
 import { gamepad } from '../packages/core/dist/pads.js'
+import { keyboards } from '../packages/core/dist/devices/builtins.js'
+import { camera } from '../packages/core/dist/projection.js'
+import { traceModel } from '../packages/core/dist/hidden.js'
 import { model } from '../packages/core/dist/models.js'
 import { projectPart } from '../packages/core/dist/geometry/trigger.js'
 import { shoulder } from '../packages/core/dist/shoulders.js'
@@ -154,11 +157,62 @@ test('a rocker is one closed solid with four independent projected inputs', () =
     assert(!geometry(controller).parts.some((p) => p.regions), controller)
   }
 })
-test('head-on caps have one rim while oblique views expose the walls', () => {
-  const draw = (rotation) =>
-    renderSvg([{ key: 'w', label: 'Up' }], { layout: 'ansi', mode: 'full', labels: false, rotation })
-  const front = draw({ yaw: 0, pitch: 0 })
-  const tilted = draw({ yaw: 20, pitch: 10 })
-  assert.equal((front.match(/<path /g) ?? []).length, 1)
-  assert((tilted.match(/<path /g) ?? []).length > 60)
+test('shallow views of the rocker trace a single closed rim with four targets', () => {
+  const { keys } = gamepad('switch2')
+  const parts = geometry('switch2').parts.filter((p) => p.regions)
+  for (const [yaw, pitch] of [
+    [0, 0],
+    [-10, -15],
+    [-28, -24],
+    [45, 22],
+  ]) {
+    const project = camera(180 + yaw, pitch)
+    const facing = project([0, 0, -1])[2]
+    const { shell, visible } = traceModel(
+      { parts, lines: [] },
+      project,
+      project,
+      keys,
+      facing,
+      0,
+      () => 0,
+    )
+    assert.equal((shell.match(/M/g) ?? []).length, 1)
+    assert.match(shell, /Z"/)
+    assert.equal(visible.size, 4)
+  }
+})
+
+test('Switch 2 Pro grips taper to a common tangent without flaring at the end', () => {
+  const body = geometry('switch2').parts[0]
+  const n = body.ring
+  for (const tip of [body.points.slice(0, n), body.points.slice(-n)]) {
+    const [, height, depth] = spans(tip)
+    assert(height < 1 && depth < 1)
+  }
+})
+
+test('Full and Fitted hide the case and draw one rim per head-on key, including ISO Enter', () => {
+  for (const layout of Object.keys(keyboards)) {
+    for (const mode of ['full', 'fitted']) {
+      const draw = (rotation) =>
+        renderSvg([{ key: 'w', label: 'Up' }], {
+          layout,
+          mode,
+          labels: false,
+          rotatable: true,
+          rotation,
+        })
+      const front = draw({ yaw: 0, pitch: 0 })
+      const count = (s) => (s.match(/data-input=/g) ?? []).length
+      const art = front.replace(/<defs>.*?<\/defs>/g, '')
+      assert(count(front) > 0)
+      assert.equal((art.match(/<(?:rect|path) /g) ?? []).length, count(front), layout + ' ' + mode)
+      const tilted = draw({ yaw: 20, pitch: 10 })
+      assert(
+        (tilted.match(/<path /g) ?? []).length >= count(tilted) + (layout === 'split' ? 2 : 1),
+        layout + ' ' + mode,
+      )
+    }
+  }
 })

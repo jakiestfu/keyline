@@ -61,12 +61,12 @@ export function loft(stations: Section[], roundness: number, project: Project, s
   }
   return rings
 }
-export function smooth(points: Point[], closed = false) {
+export function smooth(points: Point[], closed = false, radius = 4) {
   const last = points.length - 1
   // Limit the rounding radius. A straight edge can span the entire display
   // of a handheld, so its midpoint is too far from the corner to be a join.
   const tangent = (p: Point, q: Point) => {
-    const t = Math.min(0.5, 4 / Math.hypot(q[0] - p[0], q[1] - p[1]))
+    const t = Math.min(0.5, radius / Math.hypot(q[0] - p[0], q[1] - p[1]))
     return xy([p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1]), 0])
   }
   let d = 'M' + (closed ? tangent(points[0], points[last]) : xy(points[0]))
@@ -74,7 +74,7 @@ export function smooth(points: Point[], closed = false) {
     const p = points[i],
       prev = points[i - 1] ?? points[last],
       next = points[i + 1] ?? points[0]
-    if (i > 0 && Math.hypot(p[0] - prev[0], p[1] - prev[1]) > 8) d += 'L' + tangent(p, prev)
+    if (i > 0 && Math.hypot(p[0] - prev[0], p[1] - prev[1]) > 2 * radius) d += 'L' + tangent(p, prev)
     d += 'Q' + xy(p) + ' ' + tangent(p, next)
   }
   return d + (closed ? 'Z' : 'L' + xy(points[last]))

@@ -59,7 +59,6 @@ function trace(...args: Parameters<typeof traceModel>) {
   return { shell, controls, visible, box: range(extent) }
 }
 const fronts = new WeakMap<object, ReturnType<typeof trace>>()
-const platesByLayout = new WeakMap<object, ReturnType<typeof caseMesh>[]>()
 
 export function orbit(
   device: Device,
@@ -130,7 +129,7 @@ export function orbit(
       pitch,
     }
   }
-  const skirt = showStroke('off-axis', facing)
+  const showDepth = showStroke('off-axis', facing)
   const crop =
     front && (options.mode ?? 'fitted') === 'fitted' && bound.size
       ? padded(bounds([...bound]), 65)
@@ -185,17 +184,12 @@ export function orbit(
   let shell = ''
   if (device.kind === 'keyboard') {
     const thickness = slim ? 8 : 20
-    const plates = selection ? [] : keyboard?.split ? [-1, 1] : [0]
-    const platesGeometry =
-      (front && platesByLayout.get(device.definition)) ||
-      plates.map((half) => {
-        const row = keys.filter((k) => !half || Math.sign(k.x + k.w / 2 - width / 2) === half)
-        const a = Math.min(...row.map((k) => k.x)),
-          b = Math.max(...row.map((k) => k.x + k.w))
-        return caseMesh(p, width / 2 - b - 8, -8, b - a + 16, height + 16, 14, 0, thickness)
-      })
-    if (front) platesByLayout.set(device.definition, platesGeometry)
-    for (const plate of platesGeometry) {
+    const plates = selection || !showDepth ? [] : keyboard?.split ? [-1, 1] : [0]
+    for (const half of plates) {
+      const row = keys.filter((k) => !half || Math.sign(k.x + k.w / 2 - width / 2) === half)
+      const a = Math.min(...row.map((k) => k.x)),
+        b = Math.max(...row.map((k) => k.x + k.w))
+      const plate = caseMesh(p, width / 2 - b - 8, -8, b - a + 16, height + 16, 14, 0, thickness)
       shell += plate.art
       const { x, y, w, h } = plate.bounds
       extent.push([x, y, 0], [x + w, y + h, 0])
@@ -208,7 +202,7 @@ export function orbit(
         continue
       // Looking straight down, stroke the outer ring once. Only an oblique
       // camera needs the inset top, connecting edges and projected skirt.
-      if (!skirt) {
+      if (!showDepth) {
         const box = selection
           ? {
               x: k.x - (selection.left + selection.right) / 2,
@@ -256,7 +250,7 @@ export function orbit(
       }
       face(k, -rise, mesh.art, mesh.bounds, center[2], taper)
     }
-    layer(facing >= 0 ? -Infinity : Infinity, front ? '<g stroke-width="1.35">' + shell + '</g>' : shell)
+    if (shell) layer(facing >= 0 ? -Infinity : Infinity, shell)
   }
   return {
     front,
@@ -268,6 +262,6 @@ export function orbit(
     visible,
     yaw,
     pitch,
-    box: range(extent),
+    box: front ? { x: 0, y: 0, w: width, h: height } : range(extent),
   }
 }
