@@ -6,7 +6,7 @@ Run `pnpm install` and `pnpm dev` with Node 24 and the pinned pnpm version. Astr
 
 ## Social preview
 
-Run `pnpm og` with Playwright Chromium installed to refresh `apps/site/public/og.png`. The capture uses the built homepage and applies `apps/site/src/home/og.css` only for the screenshot. Pages regenerates the image on deployment.
+Run `pnpm og` with Playwright Chromium installed to refresh the transparent README headers (`hero.svg` and `hero-dark.svg`) and both social previews (`og.png` and `og-dark.png`) in `apps/site/public/`. They share the built homepage layout and the capture styles in `apps/site/src/home/og.css`. Commit the generated assets with any changes to that layout.
 
 ## Authoring devices
 

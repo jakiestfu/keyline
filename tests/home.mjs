@@ -22,9 +22,32 @@ assert.deepEqual(
     'integrate' + sep + 'index.html',
   ],
 )
-const png = readFileSync(site + '/og.png')
-assert.equal(png.readUInt32BE(16), 1200)
-assert.equal(png.readUInt32BE(20), 630)
+const light = readFileSync(site + '/og.png')
+const dark = readFileSync(site + '/og-dark.png')
+for (const png of [light, dark]) {
+  assert.equal(png.readUInt32BE(16), 1200)
+  assert.equal(png.readUInt32BE(20), 630)
+}
+assert(!light.equals(dark), 'The social previews need distinct palettes')
+const readme = readFileSync('README.md', 'utf8')
+const hero = readFileSync(site + '/hero.svg', 'utf8')
+const darkHero = readFileSync(site + '/hero-dark.svg', 'utf8')
+assert.match(
+  readme,
+  /media="\(prefers-color-scheme: dark\)" srcset="apps\/site\/public\/hero-dark\.svg"/,
+)
+assert.match(readme, /<img src="apps\/site\/public\/hero\.svg"/)
+assert.match(hero, /viewBox="0 0 1200 630"/)
+assert.match(hero, /<mask id="devices"/)
+assert.doesNotMatch(hero, /<image\b|<foreignObject\b|data:image\//)
+assert.equal(
+  hero.match(/<g transform="matrix\([^"]+" stroke-width=/g)?.length,
+  Object.keys(devices).length,
+)
+assert(
+  hero.includes('color="#121212"') && hero.replace('color="#121212"', 'color="#faf9f5"') === darkHero,
+  'The two transparent headers should share all geometry and text',
+)
 for (const path of ['', 'docs/', 'editor/', 'examples/', 'integrate/']) {
   const head = readFileSync(site + '/' + path + 'index.html', 'utf8').split('</head>')[0]
   assert(head.includes(`property="og:url" content="${project.homepage}${path}"`))
