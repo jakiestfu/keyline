@@ -1,0 +1,87 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Control bindings",
+  "oneOf": [
+    { "$ref": "#/definitions/bindings" },
+    {
+      "type": "object",
+      "required": ["controls"],
+      "additionalProperties": false,
+      "properties": {
+        "$schema": { "type": "string" },
+        "controls": { "$ref": "#/definitions/bindings" },
+        "options": {
+          "type": "object",
+          "properties": {
+            "device": { "enum": ["keyboard", "gamepad", "auto"] },
+            "layout": { "$ref": "#/definitions/string" },
+            "controller": { "$ref": "#/definitions/string" },
+            "mode": { "enum": ["full", "fitted", "single", "list"] },
+            "labelLayout": { "enum": ["auto", "spatial", "columns"] },
+            "direction": { "enum": ["ltr", "rtl"] },
+            "action": { "$ref": "#/definitions/string" },
+            "labels": { "type": "boolean" },
+            "interactive": { "type": "boolean" },
+            "rotatable": { "type": "boolean" },
+            "triggers": { "type": "object" }
+          }
+        }
+      }
+    }
+  ],
+  "definitions": {
+    "string": { "type": "string", "pattern": "\\S" },
+    "keys": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/string" } },
+    "key": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "key": { "$ref": "#/definitions/string" },
+        "code": { "$ref": "#/definitions/string" }
+      },
+      "oneOf": [{ "required": ["key"] }, { "required": ["code"] }]
+    },
+    "gamepad": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "stick": { "enum": ["left", "right"] },
+        "button": {
+          "enum": ["south", "east", "west", "north", "lb", "rb", "lt", "rt", "select", "start", "ls", "rs", "up", "down", "left", "right", "home", "c", "capture"]
+        }
+      },
+      "oneOf": [{ "required": ["button"] }, { "required": ["stick"] }]
+    },
+    "bindings": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/binding" } },
+    "keyboard": {
+      "type": "object",
+      "anyOf": [
+        { "required": ["code"] }, { "required": ["key"] }, { "required": ["keys"] },
+        { "required": ["codes"] }, { "required": ["chord"] }, { "required": ["anyOf"] }
+      ]
+    },
+    "binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["label"],
+      "properties": {
+        "id": { "$ref": "#/definitions/string" },
+        "label": { "$ref": "#/definitions/string" },
+        "sublabel": { "$ref": "#/definitions/string", "description": "Secondary instruction, such as Hold to dash." },
+        "group": { "$ref": "#/definitions/string", "description": "Shared heading for a set of actions." },
+        "key": { "$ref": "#/definitions/string" },
+        "code": { "$ref": "#/definitions/string" },
+        "keys": { "$ref": "#/definitions/keys" },
+        "codes": { "$ref": "#/definitions/keys" },
+        "chord": { "$ref": "#/definitions/keys" },
+        "anyOf": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/key" } },
+        "gamepad": { "$ref": "#/definitions/gamepad" }
+      },
+      "oneOf": [
+        { "required": ["code"] }, { "required": ["key"] }, { "required": ["keys"] },
+        { "required": ["codes"] }, { "required": ["chord"] }, { "required": ["anyOf"] },
+        { "required": ["gamepad"], "not": { "$ref": "#/definitions/keyboard" } }
+      ]
+    }
+  }
+}

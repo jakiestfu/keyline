@@ -22,6 +22,8 @@ for (const [label, run, limit] of [
   ['keyboard fitted', () => renderSvg(items), 0.4],
   ['keyboard full', () => renderSvg(items, { mode: 'full' }), 0.9],
   ['gamepad full', () => renderSvg(items, { mode: 'full', device: 'gamepad' }), 0.3],
+  ['control list', () => renderSvg(items, { mode: 'list' }), 0.12],
+  ['controller columns', () => renderSvg(items, { device: 'gamepad', labelLayout: 'columns' }), 0.35],
   ['text only', () => describeControls(items), 0.1],
 ]) {
   for (let i = 0; i < 100; i++) run()
@@ -36,14 +38,14 @@ for (const [label, run, limit] of [
 
 const { exports: entry } = JSON.parse(readFileSync('packages/core/package.json'))
 for (const [name, limit] of Object.entries({
-  '.': 44000,
-  './svg': 36500,
+  '.': 46000,
+  './svg': 37500,
   './accessibility': 7600,
   './bindings': 6100,
   './input': 1200,
   './detection': 3800,
   './devices/dualsense': 500,
-  react: 1000,
+  react: 1300,
 })) {
   const file = name === 'react' ? 'packages/react/dist/index.js' : 'packages/core/' + entry[name].import
   const { outputFiles, metafile } = await build({
@@ -69,3 +71,17 @@ for (const [name, limit] of Object.entries({
       throw new Error(name + ' unexpectedly imported ' + module)
   }
 }
+
+// Keep the standalone adapter small for consumers who don't import the menu API.
+const viewer = await build({
+  stdin: {
+    contents: "export { Viewer } from './packages/react/dist/index.js'",
+    resolveDir: process.cwd(),
+  },
+  bundle: true,
+  minify: true,
+  write: false,
+  format: 'esm',
+  packages: 'external',
+})
+report('Viewer only', gzipSync(viewer.outputFiles[0].contents).length, 1000, 'bytes gzip')

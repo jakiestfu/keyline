@@ -62,14 +62,16 @@ try {
   await page.locator('.w [data-live]').waitFor()
   const south = page.locator('.pro [data-input="south"]')
   await page.evaluate(() => {
-    window.pads = [{
-      id: 'Test controller',
-      index: 0,
-      connected: true,
-      mapping: 'standard',
-      buttons: [{ pressed: true, value: 1 }],
-      axes: [0, 0, 0, 0],
-    }]
+    window.pads = [
+      {
+        id: 'Test controller',
+        index: 0,
+        connected: true,
+        mapping: 'standard',
+        buttons: [{ pressed: true, value: 1 }],
+        axes: [0, 0, 0, 0],
+      },
+    ]
     window.dispatchEvent(new Event('gamepadconnected'))
   })
   await page.locator('.pro [data-input="south"][data-pressed]').waitFor({ state: 'attached' })
@@ -332,10 +334,11 @@ try {
   await button('Side').click()
   await button('Front only').click()
   assert.equal(await svg.locator('[data-shoulder]').count(), 0)
-  assert.equal(await key('rt').count(), 0)
+  assert.equal(await key('rt').getAttribute('data-kind'), 'badge')
   assert.equal(await key('rb').count(), 1)
   await button('Reset triggers').click()
   await button('Close trigger settings').click()
+  await button('Shoulders').click()
   const trigger = svg.locator('[data-input="rt"][data-kind="lever"]')
   const cap = trigger.locator('path').first()
   const housing = svg.locator('[data-shoulder="rt"] g[stroke-width="1.45"] path').first()
@@ -366,6 +369,7 @@ try {
   await button('Triggers').click()
   await screen('small-triggers')
   await button('Close trigger settings').click()
+  await button('Fitted').click()
   await page.setViewportSize({ width: 1400, height: 900 })
   await button('Rotate in 3D').click()
   await svg.locator('[data-kind="mesh"]').first().waitFor()
@@ -478,24 +482,27 @@ try {
   }
   await key('rt').first().waitFor()
   assert.equal(await svg.locator('[data-input="rt"][data-pressed]').count(), 1)
-  const path = () => svg.locator('[data-kind="lever"][data-input="rt"] path').first().getAttribute('d')
-  const start = await path()
+  assert.equal(await key('rt').getAttribute('data-kind'), 'badge')
+  assert.equal(await svg.locator('[data-shoulder]').count(), 0)
+  assert.equal(await key('rt').getAttribute('data-travel'), '0.8')
   await page.evaluate(() => (window.pads[0].buttons[7].value = 0.44))
   await page.waitForTimeout(80)
-  assert.notEqual(await path(), start)
   assert.equal(await key('rt').first().getAttribute('data-travel'), '0.44')
   await page.evaluate(() => (window.pads[0].buttons[7].value = 0.02))
   await page.waitForTimeout(85)
   assert.equal(await key('rt').first().getAttribute('data-travel'), '0.02')
   assert.equal(await pressed('rt'), '')
   await page.getByRole('switch', { name: 'Labels' }).click()
-  assert.equal(await pressed('rt'), '')
+  assert.equal(await key('rt').count(), 0)
   await page.getByRole('switch', { name: 'Labels' }).click()
+  assert.equal(await pressed('rt'), '')
   await page.keyboard.press('e')
   await page.waitForTimeout(90)
   assert.equal(await key('KeyE').count(), 1)
   await page.evaluate(() => (window.pads[0].buttons[0].value = 1))
-  await key('south').waitFor()
+  await key('south').first().waitFor()
+  assert.equal(await key('south').count(), 2)
+  assert.equal(await key('south').last().getAttribute('data-pressed'), '')
   await page.evaluate(() => (window.pads = []))
   await key('KeyE').waitFor()
   await button('Single').click()
@@ -721,7 +728,13 @@ try {
   }
   const matrix = page.getByRole('region', { name: 'Feature matrix' })
   assert.deepEqual(await matrix.getByRole('columnheader').allTextContents(), [
-    'Feature', 'Browser', 'React', 'Node.js', 'CLI', 'Godot 4', 'Unity 6',
+    'Feature',
+    'Browser',
+    'React',
+    'Node.js',
+    'CLI',
+    'Godot 4',
+    'Unity 6',
   ])
   const rotation = matrix.getByRole('row', { name: /Drag to rotate/ })
   assert.equal(await rotation.getByRole('checkbox', { checked: true, disabled: true }).count(), 2)
@@ -790,9 +803,9 @@ async function testSharedPlayground(page, home, button) {
 async function testFeatureViews(page) {
   const features = page.locator('[data-feature]')
   assert.deepEqual(
-    await features.locator('a').evaluateAll((links) =>
-      links.map((link) => link.getAttribute('href').split('#play=')[0]),
-    ),
+    await features
+      .locator('a')
+      .evaluateAll((links) => links.map((link) => link.getAttribute('href').split('#play=')[0])),
     ['./integrate/', './docs/#bindings', './docs/#device-detection', './editor/'],
   )
   const angles = page.locator('[data-feature="angles"]')
@@ -829,7 +842,10 @@ async function testFeatureViews(page) {
   const choice = (name) => demo.getByRole('button', { name, exact: true })
   const modes = ['Full', 'Fitted', 'Single']
   let current = 'Fitted'
-  for (const [label, device] of [['Keyboard', 'macbook'], ['Gamepad', 'xbox']]) {
+  for (const [label, device] of [
+    ['Keyboard', 'macbook'],
+    ['Gamepad', 'xbox'],
+  ]) {
     await choice(label).click()
     assert.equal(await choice(current).getAttribute('aria-pressed'), 'true')
     for (current of modes) {

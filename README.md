@@ -4,7 +4,7 @@
 
 Pixel-perfect keyboard and gamepad diagrams for any game.
 
-[Editor](https://jakiestfu.github.io/keyline/editor/) · [Add to game](https://jakiestfu.github.io/keyline/integrate/) · [Documentation](https://jakiestfu.github.io/keyline/docs/) · [Feature matrix](docs.md#feature-matrix) · [CLI](docs.md#command-line)
+[Editor](https://jakiestfu.github.io/keyline/editor/) · [Add to game](https://jakiestfu.github.io/keyline/integrate/) · [Examples](https://jakiestfu.github.io/keyline/examples/) · [Documentation](https://jakiestfu.github.io/keyline/docs/) · [Feature matrix](docs.md#feature-matrix) · [CLI](docs.md#command-line)
 
 ```sh
 npm install @keyline/core

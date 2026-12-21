@@ -1,3 +1,4 @@
+import { LabelLayout } from './LabelLayout'
 import { useEffect, useRef, useState } from 'react'
 import { boards, pads, describeControls, type ControlsDescription } from '@keyline/core'
 import { Viewer } from '@keyline/react'
@@ -25,6 +26,7 @@ const modes = [
   ['full', 'Full'],
   ['fitted', 'Fitted'],
   ['single', 'Single'],
+  ['list', 'List'],
 ] as const
 const profiles = { '': { auto: 'Auto · last input' }, Keyboards: boards, Controllers: pads }
 
@@ -217,7 +219,17 @@ export function Preview({ playground }: { playground: Playground }) {
             change={(interactive) => change({ interactive })}
           />
           <Switch label="Labels" value={config.labels} change={(labels) => change({ labels })} />
-          {(pad || device === 'auto') && (
+          {!single && !rotatable && !shoulders && mode !== 'list' && config.labels && (
+            <LabelLayout config={config} change={change} />
+          )}
+          {mode === 'list' && !rotatable && (
+            <Switch
+              label="RTL"
+              value={config.direction === 'rtl'}
+              change={(rtl) => change({ direction: rtl ? 'rtl' : 'ltr' })}
+            />
+          )}
+          {mode !== 'list' && (pad || device === 'auto') && (
             <TriggerMenu
               controller={pad ? (device as keyof typeof pads) : 'standard'}
               settings={triggers}
@@ -227,17 +239,19 @@ export function Preview({ playground }: { playground: Playground }) {
           )}
         </div>
         <div className="flex items-center gap-3">
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Rotate in 3D"
-            aria-pressed={rotatable}
-            className="turn"
-            title={rotatable ? 'Drag to rotate · Double-click to reset' : 'Rotate in 3D'}
-            onClick={() => change({ rotatable: !rotatable })}
-          >
-            <Orbit />
-          </Button>
+          {mode !== 'list' && (
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Rotate in 3D"
+              aria-pressed={rotatable}
+              className="turn"
+              title={rotatable ? 'Drag to rotate · Double-click to reset' : 'Rotate in 3D'}
+              onClick={() => change({ rotatable: !rotatable })}
+            >
+              <Orbit />
+            </Button>
+          )}
           <Button
             variant="ghost"
             size="icon"

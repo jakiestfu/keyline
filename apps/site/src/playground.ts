@@ -18,6 +18,8 @@ export type Config = {
   mode: NonNullable<Options['mode']>
   action: string
   triggers: TriggerOptions
+  labelLayout?: Options['labelLayout']
+  direction?: Options['direction']
   rotation?: Options['rotation']
   joyCon?: Options['joyCon']
   rotatable: boolean
@@ -122,6 +124,15 @@ export function format(list: readonly Binding[]) {
   )
 }
 
+export function cliExample(controls: readonly Binding[], options: Options) {
+  return (
+    project.command +
+    " -o controls.svg <<'KEYLINE'\n" +
+    JSON.stringify({ controls, options }, null, 2) +
+    '\nKEYLINE'
+  )
+}
+
 export function derive(config: Config) {
   const { bindings, device, rotatable, mode, triggers, action, dark, text, tester, speak } = config
   const pad = Object.hasOwn(pads, device)
@@ -154,6 +165,9 @@ export function derive(config: Config) {
     ink: dark ? '#faf9f5' : '#121212',
     paper: dark ? '#121212' : '#faf9f5',
   }
+  if (!single && mode !== 'list' && !rotatable && config.labelLayout && config.labelLayout !== 'auto')
+    options.labelLayout = config.labelLayout
+  if (mode === 'list' && config.direction) options.direction = config.direction
   if (single) options.action = active
   if (device === 'auto') {
     options.device = 'auto'
@@ -223,7 +237,10 @@ export function fromLink(hash: string): Config | undefined {
     )
       return
     if (
-      !['full', 'single', 'fitted'].includes(config.mode) ||
+      !['full', 'single', 'fitted', 'list'].includes(config.mode) ||
+      (config.labelLayout !== undefined &&
+        !['auto', 'spatial', 'columns'].includes(config.labelLayout)) ||
+      (config.direction !== undefined && !['ltr', 'rtl'].includes(config.direction)) ||
       !['js', 'react'].includes(config.lang) ||
       typeof config.action !== 'string'
     )

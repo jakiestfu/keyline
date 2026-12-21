@@ -1,10 +1,11 @@
 import type { KeyShape } from '../boards.js'
-import type { ControlsDescription } from '../accessibility.js'
+import { messages, type ControlsDescription } from '../accessibility.js'
 import type { Options, resolveView } from '../model.js'
 import type { orbit } from '../orbit.js'
 import { bounds, extent, leaders, type Bounds, type Callout } from './callouts.js'
 import { closeups, type Closeup } from './shoulders.js'
 
+import { listScene, sideLabels, type LegendLayer } from './legend.js'
 type View = ReturnType<typeof resolveView>
 type Projection = ReturnType<typeof orbit>
 export type Front = {
@@ -15,6 +16,7 @@ export type Front = {
   foreground: KeyShape[]
 }
 export type Layer =
+  | LegendLayer
   | Front
   | Closeup
   | { type: 'projection'; art: string }
@@ -42,6 +44,15 @@ export type Scene = {
 function fitLabel(box: Bounds, x: number, width: number) {
   box.left = Math.min(box.left, x - width / 2)
   box.right = Math.max(box.right, x + width / 2)
+}
+// Labels above the device grow upward. Keep the primary line first on both rails.
+function fitCallout(box: Bounds, line: Callout, size: number, rail: number) {
+  fitLabel(box, line.end, line.width)
+  const extra = (line.rows?.length ?? 0) * size * 1.24
+  const first = line.top ? rail - extra : rail
+  box.top = Math.min(box.top, first - size * 0.8)
+  box.bottom = Math.max(box.bottom, first + extra + size * 0.8)
+  return first
 }
 function projectedScene(view: View, projection: Projection, scale: number, labels: boolean): Scene {
   const {
@@ -74,6 +85,8 @@ function projectedScene(view: View, projection: Projection, scale: number, label
       keys: g.keys.flatMap((k) => projection.visible.get(k.id) ?? []),
     }))
     const size = scale * Math.max(15, Math.min(24, w / 39))
+    box.top -= size * 2.5
+    box.bottom += size * 2.5
     for (const line of leaders(projected, 0, size, [...projection.visible.values()])) {
       const sign = line.top ? -1 : 1
       const rail = sign * (vertical + size * 1.5)
@@ -82,17 +95,14 @@ function projectedScene(view: View, projection: Projection, scale: number, label
         type: 'leader',
         line,
         size,
-        rail,
+        rail: fitCallout(box, line, size, rail),
         start: line.y,
         end,
         projected: true,
         short: caps,
         bend: line.y + sign * 12,
       })
-      fitLabel(box, line.end, line.width)
     }
-    box.top -= size * 2.5
-    box.bottom += size * 2.5
   }
   return { box, layers, pose: { yaw: projection.yaw, pitch: projection.pitch } }
 }
@@ -135,12 +145,24 @@ function promptScene(view: View, scale: number, labels: boolean): Scene {
   }
   if (labels) {
     const size = 18 * scale
-    const length = extent(g.label, size)
+    const length = Math.max(extent(g.label, size), g.sublabel ? extent(g.sublabel, size * 0.87) : 0)
+    const center = (box.bottom + box.top) / 2
+    if (g.sublabel) {
+      box.top = Math.min(box.top, center - size * 1.3)
+      box.bottom = Math.max(box.bottom, center + size * 1.3)
+      layers.push({
+        type: 'text',
+        value: g.sublabel,
+        x: box.right + 10 + length / 2,
+        y: center + size * 0.62,
+        size: size * 0.87,
+      })
+    }
     layers.push({
       type: 'text',
       value: g.label,
       x: box.right + 10 + length / 2,
-      y: (box.bottom + box.top) / 2,
+      y: center - (g.sublabel ? size * 0.62 : 0),
       size,
     })
     box.right += length + 18
@@ -148,7 +170,13 @@ function promptScene(view: View, scale: number, labels: boolean): Scene {
   return { box, layers }
 }
 
-function frontScene(view: View, options: Options, scale: number, labels: boolean): Scene {
+function frontScene(
+  view: View,
+  description: ControlsDescription,
+  options: Options,
+  scale: number,
+  labels: boolean,
+): Scene {
   const {
     device: { groups, height, width, keys, pad },
     selected,
@@ -156,8 +184,10 @@ function frontScene(view: View, options: Options, scale: number, labels: boolean
     mode,
   } = view
   const bound = new Set(selected)
-  const front = selected.filter((k) => k.kind !== 'trigger' && !detailIds.has(k.id))
-  const fit = mode === 'fitted' && front.length > 0
+  const front = selected.filter((k) => !detailIds.has(k.id))
+  const dense = pad && (groups.length >= 5 || selected.some((k) => /^[lr][bt]$/.test(k.id)))
+  const sides = options.labelLayout === 'columns' || (options.labelLayout !== 'spatial' && dense)
+  const fit = mode === 'fitted' && front.some((k) => k.kind !== 'trigger')
   const margin = pad ? 97 : 65
   const full = { left: 0, top: 0, right: width, bottom: height }
   const b = fit ? bounds(front) : full
@@ -190,9 +220,21 @@ function frontScene(view: View, options: Options, scale: number, labels: boolean
   const box = { ...clip }
   if (labels) {
     const size = scale * Math.max(14, Math.min(25, (right - left) / 39))
-    const mainGroups = groups.filter(
-      (g) => !g.keys.some((k) => detailIds.has(k.id) || k.kind === 'trigger'),
-    )
+    const mainGroups = groups.filter((g) => !g.keys.some((k) => detailIds.has(k.id)))
+    if (sides) {
+      const scene = { box, layers }
+      sideLabels(
+        scene,
+        clip,
+        keys,
+        mainGroups,
+        description.actions.filter((a) => mainGroups.some((g) => g.id === a.id)),
+        Math.max(18, (right - left) / 36) * scale,
+        pad,
+        messages(options).or,
+      )
+      return scene
+    }
     const center = fit ? (b.top + b.bottom) / 2 : height / 2
     for (const line of leaders(mainGroups, center, size, keys)) {
       const sign = line.top ? -1 : 1
@@ -201,10 +243,16 @@ function frontScene(view: View, options: Options, scale: number, labels: boolean
       const end = rail - sign * size * 0.88
       const bend =
         line.lane === line.x ? undefined : start + sign * Math.min(16, Math.abs(end - start) / 2)
-      layers.push({ type: 'leader', line, size, rail, start, end, bend, projected: false })
-      fitLabel(box, line.end, line.width)
-      box.top = Math.min(box.top, rail - size * 0.8)
-      box.bottom = Math.max(box.bottom, rail + size * 0.8)
+      layers.push({
+        type: 'leader',
+        line,
+        size,
+        rail: fitCallout(box, line, size, rail),
+        start,
+        end,
+        bend,
+        projected: false,
+      })
     }
   }
   return { box, layers }
@@ -225,10 +273,13 @@ export function compose(
   const labels = options.labels !== false
   const scale = Math.max(1, Math.min(2, Number(options.labelScale) || 1))
   let scene: Scene
+  if (view.mode === 'list' && groups.length) {
+    return listScene(description, 16 * scale, labels, options.direction === 'rtl', messages(options).or)
+  }
   if (projection) scene = projectedScene(view, projection, scale, labels)
   else if (isolated) scene = { box: { left: 0, top: 0, right: 0, bottom: 0 }, layers: [] }
   else if (single && groups.length) scene = promptScene(view, scale, labels)
-  else scene = frontScene(view, options, scale, labels)
+  else scene = frontScene(view, description, options, scale, labels)
   const { box, layers } = scene
   if (shoulders.length) layers.push(...closeups(view, box, scale, labels))
   const notes = description.actions

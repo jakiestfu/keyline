@@ -1,6 +1,6 @@
 # Documentation
 
-Turn keyboard and gamepad bindings into accessible SVGs or game UI. Try the [editor](https://jakiestfu.github.io/keyline/editor/) or start with code.
+Turn keyboard and gamepad bindings into accessible SVGs or game UI. Browse [real-world examples](https://jakiestfu.github.io/keyline/examples/), try the [editor](https://jakiestfu.github.io/keyline/editor/) or start with code.
 
 ## Quick start
 
@@ -36,6 +36,7 @@ const svg = renderSvg(controls, { layout: 'macbook' })
 | Artwork | SVG | SVG | SVG | SVG | PNG atlas | PNG atlas |
 | Action prompts | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | Full and fitted diagrams | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| Lists and label layouts | ☑ | ☑ | ☑ | ☑ | PNG atlas | PNG atlas |
 | Trigger close-ups | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | Accessible text | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | Press feedback | Live | Live | Static | Static | Prompts | Prompts |
@@ -62,7 +63,37 @@ Each action has a label and a keyboard binding, a gamepad binding or both. Use s
 | `keys`, `codes` | `['KeyW', 'KeyS']` | Share one label across keys using `codes`. |
 | `chord` | `['ShiftLeft', 'KeyE']` | Press both keys together. |
 | `anyOf` | `[{ key: 'e' }, { code: 'Enter' }]` | Accept either input. |
+| `sublabel` | `'Hold to dash'` | Add a second instruction to the label. |
+| `group` | `'D-pad'` | Stack related actions under one heading with individual input legends. |
 | `gamepad` | `{ button: 'south' }` | Use a button position or a stick. |
+
+[Ocarina of Time](https://jakiestfu.github.io/keyline/examples/#ocarina-of-time) groups directions and shows secondary actions. [Silksong](https://jakiestfu.github.io/keyline/examples/#silksong) uses button positions across consoles. Labels describe the controls. Your game handles the timing of taps and holds.
+
+Use `satisfies readonly Binding[]` in TypeScript. The same group name joins callouts in a diagram. Single prompts keep their individual action labels and sublabels.
+
+```ts
+import type { Binding } from '@keyline/core'
+
+const controls = [
+  { label: 'Jump', sublabel: 'Hold to glide', key: 'z', gamepad: { button: 'south' } },
+  { label: 'Map', group: 'Menus', gamepad: { button: 'up' } },
+  { label: 'Items', group: 'Menus', gamepad: { button: 'left' } },
+] satisfies readonly Binding[]
+```
+
+### JSON validation
+
+The [JSON Schema](https://jakiestfu.github.io/keyline/bindings.schema.json) accepts a binding array or a CLI file. Select JSON on the examples page to copy a complete file. Editors that support JSON Schema can check the following automatically.
+
+```json
+{
+  "$schema": "https://jakiestfu.github.io/keyline/bindings.schema.json",
+  "controls": [{ "label": "Jump", "code": "Space" }],
+  "options": { "mode": "single" }
+}
+```
+
+For a raw array, associate the file with the schema in your editor. An offline copy ships at `@keyline/core/bindings.schema.json`. The schema checks the binding fields and common display options. `new Controls(bindings)` also checks for duplicate action IDs. Use `resolveBindings` to check for missing keys on a particular device.
 
 ## Browser
 
@@ -99,13 +130,55 @@ export function EquipHint({ controls }) {
 }
 ```
 
+## Custom menus
+
+Use `<Viewer controls={controls} mode="list" />` for an SVG menu. Actions appear on the left and inputs on the right. Set `direction="rtl"` to mirror the columns. Chords keep their physical key order.
+
+For your own HTML, share bindings and a device through `ControlsProvider`. The provider adds no markup. Each `Prompt` renders the current key or button inline. A nested `Viewer` inherits the same controls and device.
+
+```jsx
+import { ControlsProvider, Prompt, useControls, Viewer } from '@keyline/react'
+
+function Menu() {
+  const { sections } = useControls()
+  return sections.map(({ name, actions }) => (
+    <section key={actions[0].id}>
+      {name && <h2>{name}</h2>}
+      <ul>
+        {actions.map(({ id, label, sublabel }) => (
+          <li key={id}>
+            {label} <Prompt action={id} />
+            {sublabel && <small>{sublabel}</small>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))
+}
+
+export function Settings({ controls }) {
+  return (
+    <ControlsProvider controls={controls} device="auto">
+      <Viewer mode="full" labels={false} />
+      <Menu />
+    </ControlsProvider>
+  )
+}
+```
+
+Use `sections` for a menu in binding order or `columns.left` and `columns.right` for groups arranged around a device. Each action includes its inputs, gesture information and a readable `instruction`. Use those fields directly to replace the prompt artwork. A prompt with no binding on the current device renders nothing.
+
+In JavaScript, `controlMenu(controls, options)` from `@keyline/core` returns the same `sections`, `columns` and `description` without mounting a viewer. Use `groupActions(description.actions)` to group an existing description.
+
 ## Views and styling
 
 The same options work with `renderSvg`, `mount` and `Viewer`.
 
 | Option | Behavior |
 | --- | --- |
-| `mode` | `fitted` fades the surrounding keys by default. `full` shows the device. `single` isolates one action. |
+| `mode` | `fitted` fades the surrounding keys by default. `full` shows the device. `single` isolates one action. `list` shows a grouped menu. |
+| `labelLayout` | In full or fitted front views, `spatial` connects labels to controls. `columns` places input badges and actions on each side. `auto` uses columns for controllers with five or more actions or shoulder bindings, and spatial labels elsewhere. |
+| `direction` | Set `rtl` for right-to-left lists. Defaults to `ltr`. |
 | `action` | Choose an action by ID or zero-based index string in single mode. |
 | `device` | `keyboard` by default, `gamepad` or `auto`. |
 | `layout`, `controller` | Choose a profile from the exported `boards` and `pads` objects. Auto starts with ANSI or standard during server rendering. |
@@ -145,7 +218,7 @@ Browser IDs can be generic. They cannot confirm a Bluetooth nickname or distingu
 
 ## Triggers and rotation
 
-Trigger bindings add a quarter-angle close-up. Set `display: 'only'` to show just that view. Use `rotatable: true` in a live viewer for drag rotation or set `rotation: { yaw: 32, pitch: 25 }` for a fixed pose in degrees.
+Full diagrams and mixed bindings stay front-facing. A fitted selection of only triggers or bumpers, or a single shoulder action, opens a quarter-angle close-up. Use `triggers: { display: 'only' }` to isolate shoulders from a larger set. Explicitly choose `display: 'bound'` or `'both'` to add close-ups to a diagram. Use `rotatable: true` in a live viewer for drag rotation or set `rotation: { yaw: 32, pitch: 25 }` for a fixed pose in degrees.
 
 Flick on a touchscreen to keep rotating. Touch again to stop. With reduced motion enabled, rotation stops when you lift your finger.
 

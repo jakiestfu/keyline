@@ -1,4 +1,4 @@
-import { messages, type ControlsDescription, type InputDescription } from './accessibility.js'
+import { actionName, messages, type ControlsDescription, type InputDescription } from './accessibility.js'
 import type { Options, Rotation, Source } from './model.js'
 import type { InputSource, InputState } from './runtime/input.js'
 import { esc, renderInlineFrame } from './svg.js'
@@ -17,7 +17,7 @@ const buttonStyle = 'style="min-width:32px;min-height:32px" type="button"'
 const commands = ['left', 'up', 'reset', 'down', 'right'] as const
 export function cameraMarkup(options: Options) {
   const a = options.accessibility
-  if (!options.rotatable || a?.decorative || a?.rotationControls === false) return ''
+  if (options.mode === 'list' || !options.rotatable || a?.decorative || a?.rotationControls === false) return ''
   const m = messages(options)
   const buttons = commands.map((cmd, i) => {
     const label = cmd === 'reset' ? m.reset : m.rotate + ' ' + m[cmd]
@@ -52,7 +52,7 @@ export function companionMarkup(description: ControlsDescription, options: Optio
     '<ul role="list">' +
     description.actions
       .map((action, i) => {
-        const label = esc(action.label)
+        const label = esc(actionName(action))
         const choices =
           a.tester && action.available
             ? action.inputs
@@ -246,7 +246,7 @@ export function companion(
     if (analog && a?.tester) showPressure(id, value || input.travel || 0)
     if (!!peak === !!value) return
     const m = messages(options)
-    const label = bound.map((b) => b.label).join(', ')
+    const label = bound.map(actionName).join(', ')
     const inputName = a?.names?.[k] ? input.name : input.name.replace(/^(Tilt|Squeeze|Press) /, '')
     const message =
       (source === 'preview' || source === 'manual' ? m.simulated + ' · ' : '') +

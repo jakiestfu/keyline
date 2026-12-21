@@ -32,7 +32,8 @@ export default function Layout({ children }) {
               <img src="../mark.svg" alt="" width="26" height="26" />
               {project.name}
             </a>
-            <a href={project.repository}>GitHub</a>
+            <a href="../examples/">Examples</a>
+            <a className="github" href={project.repository}>GitHub</a>
             <a className="editor" href="../editor/">
               Open editor
             </a>

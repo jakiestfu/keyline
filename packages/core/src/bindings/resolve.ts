@@ -8,6 +8,8 @@ type Input = { readonly id: string; readonly legend: string }
 export type ResolvedGroup<T extends Input = Input> = {
   id: string
   label: string
+  sublabel?: string
+  group?: string
   kind: 'input' | 'chord' | 'group' | 'anyOf'
   stick: boolean
   keys: T[]
@@ -38,13 +40,13 @@ export function selectDevice(options: Options) {
 }
 type Device = ReturnType<typeof selectDevice>
 function keyboardParts(b: Binding, add: (code: string, character?: boolean) => void) {
-  if ('key' in b) add(b.key, true)
-  else if ('code' in b) add(b.code)
-  else if ('anyOf' in b) {
-    for (const k of b.anyOf) 'key' in k ? add(k.key, true) : add(k.code)
-  } else if ('keys' in b) for (const key of b.keys) add(key, true)
-  else if ('codes' in b) for (const code of b.codes) add(code)
-  else if ('chord' in b) for (const code of b.chord) add(code)
+  if (b.key) add(b.key, true)
+  else if (b.code) add(b.code)
+  else if (b.anyOf) {
+    for (const k of b.anyOf) k.key !== undefined ? add(k.key, true) : add(k.code)
+  } else if (b.keys) for (const key of b.keys) add(key, true)
+  else if (b.codes) for (const code of b.codes) add(code)
+  else if (b.chord) for (const code of b.chord) add(code)
 }
 
 // Resolve against plain input records. A renderer can supply richer records
@@ -89,7 +91,7 @@ export function resolveAgainst<T extends Input>(
             keys.find((k) => k.id.toLowerCase() === lower))
       parts.push(key ?? raw)
     }
-    if (pad && g) add('button' in g ? g.button : g.stick === 'left' ? 'ls' : 'rs')
+    if (pad && g) add(g.button ?? (g.stick === 'left' ? 'ls' : 'rs'))
     else if (!pad) keyboardParts(b, add)
     if (!parts.length) return
     const present = parts.filter((k): k is T => typeof k !== 'string')
@@ -106,6 +108,8 @@ export function resolveAgainst<T extends Input>(
     groups.push({
       id,
       label: b.label,
+      ...(b.sublabel && { sublabel: b.sublabel }),
+      ...(b.group && { group: b.group }),
       kind,
       stick: !!(pad && g && 'stick' in g),
       keys: present,
@@ -150,20 +154,20 @@ export function selectView<T extends Input, D extends Device & { groups: Resolve
 ) {
   const groups: ResolvedGroup<T>[] = device.groups
   const pad = device.pad
-  const rotating = !!(options.rotatable || options.rotation || device.joyCon)
+  const rotating = options.mode !== 'list' && !!(options.rotatable || options.rotation || device.joyCon)
   const mode = options.mode ?? 'fitted'
   const single = mode === 'single'
   const selected = groups.flatMap((g) => g.keys)
   const settings = options.triggers ?? {}
   const shoulders = (['lt', 'rt'] as const).filter((id) => {
     const used = selected.some((k) => k.id === id || k.id === id[0] + 'b')
-    if (rotating || !pad || settings.view === 'front') return false
+    if (mode === 'list' || rotating || !pad || settings.view === 'front') return false
     if (single || settings.display === 'bound') return used
     if (settings.display === 'both') return true
     if (settings.focus) return settings.focus === 'both' || settings.focus === id
     if (settings.display === 'only')
       return used || !selected.some((k) => ['lt', 'rt', 'lb', 'rb'].includes(k.id))
-    return used
+    return used && mode === 'fitted' && selected.every((k) => /^[lr][bt]$/.test(k.id))
   })
   const detailIds = new Set<string>(shoulders.flatMap((id) => [id, id[0] + 'b']))
   const isolated =

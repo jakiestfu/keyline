@@ -9,7 +9,9 @@ export type Options = {
   /** Camera offsets in degrees. Also works for static SVGs rendered in Node. */
   rotation?: Rotation
   /** Fitted by default. Show the full device or a single action explicitly. */
-  mode?: 'full' | 'fitted' | 'single'
+  mode?: 'full' | 'fitted' | 'single' | 'list'
+  /** Reading direction of the list. Physical key order is preserved. */
+  direction?: 'ltr' | 'rtl'
   action?: string
   device?: 'keyboard' | 'gamepad' | 'auto'
   layout?: Board | 'auto'
@@ -20,6 +22,8 @@ export type Options = {
   language?: keyof typeof languages | 'auto'
   legends?: Legends
   labels?: boolean
+  /** Placement of action labels in full and fitted front views. */
+  labelLayout?: 'auto' | 'spatial' | 'columns'
   /** Let the host supply input without listening to hardware or pointer presses. */
   input?: 'automatic' | 'manual'
   interactive?: boolean

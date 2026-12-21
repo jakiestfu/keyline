@@ -124,7 +124,9 @@ try {
   })
   await page.locator('[data-list]').focus()
   await page.keyboard.down('j')
-  assert.equal(await page.locator('[data-input=south][data-pressed]').count(), 1)
+  // One physical input updates the diagram and its badge, with one announcement.
+  assert.equal(await page.locator('[data-input=south][data-pressed]').count(), 2)
+  assert.equal(await page.locator('[data-input=south][data-kind=badge][data-pressed]').count(), 1)
   await page.keyboard.up('j')
   await page.evaluate(() => {
     pads[0].axes[0] = 0.65

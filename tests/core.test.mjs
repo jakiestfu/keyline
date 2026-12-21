@@ -59,17 +59,21 @@ test('default views fit head-on and fade only the surrounding device', () => {
   )
 })
 
-test('trigger bindings default to quarter close-ups alongside a fitted front or on their own', () => {
+test('only shoulder-only fitted and single views automatically show a close-up', () => {
   const fire = { label: 'Fire', gamepad: { button: 'rt' } }
   const jump = { label: 'Jump', gamepad: { button: 'south' } }
   const opts = { device: 'gamepad', controller: 'switch2' }
   for (const bindings of [[fire], [jump, fire]]) {
     const svg = renderSvg(bindings, opts)
     assert.equal(svg, renderSvg(bindings, { ...opts, mode: 'fitted', triggers: triggerPresets.quarter }))
-    assert.match(svg, /data-shoulder="rt"/)
+    assert.equal(svg.includes('data-shoulder="rt"'), !bindings.includes(jump))
     assert.equal(svg.includes('<radialGradient id="fit-'), bindings.includes(jump))
     assert.equal(svg.includes('data-input="south"'), bindings.includes(jump))
-    assert.equal((svg.match(/<radialGradient/g) ?? []).length, bindings.length)
+    assert.equal((svg.match(/<radialGradient/g) ?? []).length, 1)
+    const full = renderSvg(bindings, { ...opts, mode: 'full' })
+    assert.doesNotMatch(full, /data-shoulder/)
+    assert.match(full, /data-input="rt"[^>]*data-kind="badge"/)
+    assert.match(renderSvg(bindings, { ...opts, triggers: { display: 'bound' } }), /data-shoulder="rt"/)
   }
 })
 
@@ -211,7 +215,8 @@ test('quarter views, isolated controls and pressure stay deterministic', () => {
         ...(mode === 'single' ? { action: '1' } : {}),
       })
     assert(!draw({ view: 'front' }).includes('data-shoulder'))
-    assert.doesNotMatch(draw({ view: 'front' }), /data-input="[lr]t"/)
+    assert.doesNotMatch(draw({ view: 'front' }), /data-kind="lever"/)
+    assert.match(draw({ view: 'front' }), /data-input="rt"[^>]*data-kind="badge"/)
     assert.match(draw({ view: 'front' }), /data-input="rb"/)
     const idle = draw({ display: 'only' })
     assert.match(idle, /<radialGradient/)
@@ -465,7 +470,8 @@ test('Switch 2 shoulder close-ups follow the chosen side and keep distinct butto
       triggers: { view: 'front' },
     })
     assert.match(c, /data-input="c"[^>]*data-pressed/)
-    assert.doesNotMatch(c, /data-input="[lr]t"/)
+    assert.doesNotMatch(c, /data-kind="lever"/)
+    assert.match(c, /data-input="rt"[^>]*data-kind="badge"/)
   }
 })
 

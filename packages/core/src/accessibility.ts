@@ -56,6 +56,8 @@ export type InputDescription = {
 export type ActionDescription = {
   id: string
   label: string
+  sublabel?: string
+  group?: string
   kind: 'input' | 'chord' | 'group' | 'anyOf'
   inputs: InputDescription[]
   instruction: string
@@ -154,13 +156,17 @@ function padName(id: string, legend: string, sony: boolean, moving: boolean) {
   const face: Record<string, string> = { '×': 'Cross', '○': 'Circle', '□': 'Square', '△': 'Triangle' }
   return (Object.hasOwn(face, legend) ? face[legend] : legend || id) + ' button'
 }
+export function actionName({ group, label, sublabel }: ActionDescription) {
+  return (group ? group + ' · ' : '') + label + (sublabel ? ' (' + sublabel + ')' : '')
+}
+
 export function describeView(view: View, options: Options): ControlsDescription {
   const { board, profile, pad, joyCon, definition } = view.device
   const a = options.accessibility,
     m = messages(options)
   const device =
     a?.deviceName || (joyCon ? definition.name.replace(' pair', '') + ' ' + m[joyCon] : definition.name)
-  const actions = view.actions.map(({ id, label, kind, parts, stick }) => {
+  const actions = view.actions.map(({ id, label, kind, parts, stick, sublabel, group }) => {
     const inputs = parts.map((part): InputDescription => {
       const available = typeof part !== 'string'
       const code = available ? part.id : part
@@ -211,9 +217,18 @@ export function describeView(view: View, options: Options): ControlsDescription 
         .join(kind === 'anyOf' ? ' ' + m.or + ' ' : ', ') + (kind === 'chord' ? ' ' + m.together : '')
     const available =
       kind === 'anyOf' ? inputs.some((i) => i.available) : inputs.every((i) => i.available)
-    return { id, label, kind, inputs, instruction, available }
+    return {
+      id,
+      label,
+      kind,
+      inputs,
+      instruction,
+      available,
+      ...(sublabel && { sublabel }),
+      ...(group && { group }),
+    }
   })
-  const list = actions.map((a) => a.label + ' — ' + a.instruction).join('. ')
+  const list = actions.map((a) => actionName(a) + ' — ' + a.instruction).join('. ')
   const fallback = view.isolated ? m.shoulders : m.empty
   const summary =
     actions.length > 1 ? device + ', ' + actions.length + ' ' + m.actions : list || fallback

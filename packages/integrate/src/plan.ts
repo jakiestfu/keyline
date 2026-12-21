@@ -81,7 +81,7 @@ export function nativeProfiles(setup: Setup) {
       initialProfile(setup),
       ...(setup.bindings.some((b) => b.gamepad) ? ['xbox', 'dualsense', 'switch2', 'standard'] : []),
       ...(setup.options.device === 'gamepad' &&
-      setup.bindings.some((b) => Object.keys(b).some((k) => !['gamepad', 'id', 'label'].includes(k)))
+      setup.bindings.some((b) => b.key || b.code || b.codes || b.keys || b.chord || b.anyOf)
         ? ['ansi']
         : []),
     ]),

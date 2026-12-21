@@ -7,12 +7,12 @@ import project from '../project.ts'
 import '../home/scene.css'
 ---
 <Page title={project.tagline}>
+  <button class="theme-toggle" type="button" aria-label="Dark mode" aria-pressed="false" hidden>
+    <Moon aria-hidden="true" size={21} strokeWidth={1.7} />
+    <Sun aria-hidden="true" size={21} strokeWidth={1.7} />
+  </button>
   <main>
     <div class="scene">
-      <button class="theme-toggle" type="button" aria-label="Dark mode" aria-pressed="false" hidden>
-        <Moon aria-hidden="true" size={21} strokeWidth={1.7} />
-        <Sun aria-hidden="true" size={21} strokeWidth={1.7} />
-      </button>
       <Orbit />
       <div class="intro">
         <h1>
@@ -25,6 +25,7 @@ import '../home/scene.css'
           <a class="launch outline" href="./integrate/">Add to game</a>
         </div>
         <nav class="resources" aria-label="Resources">
+          <a href="./examples/">Examples</a>
           <a href="./docs/" data-astro-reload>Docs</a>
           <a href={project.repository} target="_blank" rel="noopener noreferrer">GitHub</a>
         </nav>

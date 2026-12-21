@@ -4,7 +4,7 @@ import { resolveAgainst, selectDevice, selectView, type ResolvedGroup } from './
 import type { Options } from './bindings/options.js'
 import type { Source } from './bindings/controls.js'
 
-export { Controls, type Binding, type Source } from './bindings/controls.js'
+export { Controls, type Binding, type GamepadInput, type Source } from './bindings/controls.js'
 export type { Options, Rotation } from './bindings/options.js'
 export type Group = ResolvedGroup<KeyShape>
 

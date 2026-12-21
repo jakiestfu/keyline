@@ -3,7 +3,7 @@ import { Controls, type Source } from '../bindings/controls.js'
 import type { Options } from '../bindings/options.js'
 import type { InputState } from './input.js'
 
-function reserved(e: KeyboardEvent) {
+export function reserved(e: KeyboardEvent) {
   const target = e.target as Element | null
   if (
     e.repeat ||
@@ -56,7 +56,7 @@ export function keyboardInput(input: InputState, useKeyboard: () => void) {
     })
     for (const group of groups) {
       const pad = bindings.get(group.id)
-      if (!pad || !('button' in pad) || !group.keys.length) continue
+      if (!pad?.button || !group.keys.length) continue
       const chord = group.kind === 'chord'
       if (chord && group.missing.length) continue
       const entries = pairs.get(pad.button) ?? []

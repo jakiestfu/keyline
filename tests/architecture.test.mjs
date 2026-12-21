@@ -52,7 +52,9 @@ test('package subpaths resolve via Node ESM, including every built-in descriptor
   const ids = [...Object.keys(boards), ...Object.keys(pads)]
   for (const id of ids) assert.ok(exports['./devices/' + id])
   for (const entry of Object.values(exports))
-    assert.ok(readFileSync('packages/core/' + entry.types).length > 0)
+    assert.ok(
+      readFileSync('packages/core/' + (typeof entry === 'string' ? entry : entry.types)).length > 0,
+    )
   execFileSync(
     process.execPath,
     [

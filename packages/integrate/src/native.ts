@@ -1,3 +1,4 @@
+import type { Binding } from '@keyline/core'
 import { actionIds, initialProfile, type Plan } from './plan.js'
 import type { Project } from './recipes.js'
 
@@ -8,7 +9,10 @@ export function packConfig(p: Plan) {
   const profiles = [
     ...new Set(p.jobs.map((job) => initialProfile({ bindings: p.bindings, options: job.options }))),
   ]
-  const controls = p.bindings.map((b) => ({ ...b, id: b.id ?? nativeActionId(b.label) }))
+  const controls: (Binding & { id: string })[] = p.bindings.map((b) => ({
+    ...b,
+    id: b.id ?? nativeActionId(b.label),
+  }))
   const ids = actionIds(p.bindings)
   const actions =
     mode === 'prompt'

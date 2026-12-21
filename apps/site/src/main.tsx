@@ -1,3 +1,4 @@
+import { cliExample } from './playground'
 import { useState } from 'react'
 import { AlertCircle, RotateCcw, Undo2, Redo2 } from 'lucide-react'
 import project from './project.ts'
@@ -19,10 +20,7 @@ export default function App() {
   const source = editing
     ? raw
     : tab === 'cli'
-      ? project.command +
-        " -o controls.svg <<'KEYLINE'\n" +
-        JSON.stringify({ controls: config.bindings, options: playground.view.options }, null, 2) +
-        '\nKEYLINE'
+      ? cliExample(config.bindings, playground.view.options)
       : code
   return (
     <div className={'app' + (large ? ' expanded' : '')}>

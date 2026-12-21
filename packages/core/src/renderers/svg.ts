@@ -4,6 +4,7 @@ import type { Bounds } from '../layout/callouts.js'
 import { fmt } from '../projection.js'
 import { joySticks } from '../thumbstick.js'
 import { closeupSvg } from './shoulders.js'
+import { legendSvg } from './legend.js'
 import { esc } from './xml.js'
 import { text, type Paint } from './input.js'
 
@@ -69,12 +70,19 @@ function leaderSvg(
   return (
     `<g fill="none"><path d="${path}" stroke="${paint.paper}" stroke-width="${projected ? 4 : 3.4}"/>` +
     `<path d="${path}" stroke-width="${projected ? 1.2 : 1.1}"/><circle cx="${x}" cy="${y}" r="2.5" fill="${paint.ink}" stroke="none"/></g>` +
-    text(line.end, rail, line.label, size, 540)
+    text(line.end, rail, line.label, size, 540) +
+    (line.rows
+      ?.map((row, i) => text(line.end, rail + size * 1.24 * (i + 1), row, size * 0.87, 440))
+      .join('') ?? '')
   )
 }
 
 function serialize(layer: Layer, model: View, options: Options, paint: Paint): string {
   switch (layer.type) {
+    case 'rule':
+    case 'caption':
+    case 'token':
+      return legendSvg(layer, paint)
     case 'front':
       return frontSvg(layer, model, paint, !!options.highContrast)
     case 'projection':
@@ -117,9 +125,11 @@ export function svgDocument(
       esc(a?.label?.trim() || alt) +
       '"'
   const sizing =
-    model.single && !model.rotating
-      ? ' width="' + Math.min(340, box[2]) + '" style="max-width:100%"'
-      : ''
+    model.mode === 'list' && options.labels === false && model.device.groups.length === 1
+      ? ' height="1.8em" width="' + fmt((1.8 * box[2]) / box[3]) + 'em"'
+      : model.single && !model.rotating
+        ? ' width="' + Math.min(340, box[2]) + '" style="max-width:100%"'
+        : ''
   const pose = scene.pose
     ? ` data-yaw="${scene.pose.yaw}" data-pitch="${scene.pose.pitch}"` +
       (options.rotatable ? ' style="touch-action:pinch-zoom;user-select:none;cursor:grab"' : '')

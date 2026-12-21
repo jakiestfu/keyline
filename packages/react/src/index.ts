@@ -1,21 +1,27 @@
 'use client'
-import { createElement, useEffect, useState, useRef, type CSSProperties } from 'react'
+import { createElement, useContext, useEffect, useState, useRef, type CSSProperties } from 'react'
 import { mount, renderViewer, type ControlsDescription, type Source, type Options } from '@keyline/core'
+import { Context } from './context.js'
+export { ControlsProvider, useControls, Prompt } from './context.js'
 export type ViewerProps = Options & {
-  controls: Source
+  controls?: Source
   viewerRef?: { current: ReturnType<typeof mount> | null }
   onDescriptionChange?: (description: ControlsDescription) => void
   className?: string
   style?: CSSProperties
 }
 export function Viewer({
-  controls,
+  controls: source,
   className,
   style,
   viewerRef,
   onDescriptionChange,
-  ...options
+  ...props
 }: ViewerProps) {
+  const parent = useContext(Context)
+  const controls = source ?? parent?.controls
+  if (!controls) throw Error('Pass controls to Viewer or wrap it in a ControlsProvider.')
+  const options = { ...parent?.options, ...props }
   const el = useRef<HTMLDivElement>(null)
   const api = useRef<ReturnType<typeof mount> | null>(null)
   const config = JSON.stringify(options)

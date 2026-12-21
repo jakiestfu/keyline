@@ -1,18 +1,30 @@
 import { isButton, type Button } from '../devices/buttons.js'
 
-type GamepadInput = { readonly button: Button } | { readonly stick: 'left' | 'right' }
-type Key = { readonly key: string } | { readonly code: string }
+type OneField<T> = {
+  [K in keyof T]: Readonly<Pick<T, K> & Partial<Record<Exclude<keyof T, K>, never>>>
+}[keyof T]
+
+export type GamepadInput = OneField<{ button: Button; stick: 'left' | 'right' }>
+type Key = OneField<{ key: string; code: string }>
+type KeyboardFields = {
+  key: string
+  code: string
+  keys: readonly string[]
+  codes: readonly string[]
+  chord: readonly string[]
+  anyOf: readonly Key[]
+}
+
 export type Binding = {
   readonly id?: string
   readonly label: string
-  readonly gamepad?: GamepadInput
+  /** Secondary instruction, such as "Hold to dash". */
+  readonly sublabel?: string
+  /** Actions with the same heading share a callout in a diagram. */
+  readonly group?: string
 } & (
-  | Key
-  | { readonly keys: readonly string[] }
-  | { readonly codes: readonly string[] }
-  | { readonly chord: readonly string[] }
-  | { readonly anyOf: readonly Key[] }
-  | { readonly gamepad: GamepadInput }
+  | (OneField<KeyboardFields> & { readonly gamepad?: GamepadInput })
+  | ({ readonly gamepad: GamepadInput } & Partial<Record<keyof KeyboardFields, never>>)
 )
 export type Source = Controls | readonly Binding[]
 
@@ -31,6 +43,8 @@ function snapshot(b: Binding, index: number, ids: Set<string>): Binding {
   if (!b || typeof b !== 'object' || Array.isArray(b) || !valid(b.label))
     throw Error('Binding ' + (index + 1) + ' needs a label.')
   if (b.id !== undefined && !valid(b.id)) throw Error('Invalid action ID.')
+  if (b.sublabel !== undefined && !valid(b.sublabel)) throw Error('Invalid sublabel for ' + b.label)
+  if (b.group !== undefined && !valid(b.group)) throw Error('Invalid group for ' + b.label)
   const id = b.id ?? String(index)
   if (ids.has(id)) throw Error('Duplicate ID ' + id)
   ids.add(id)

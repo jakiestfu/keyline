@@ -693,7 +693,7 @@ main {
   .segmented button {
     padding-inline: 6px;
   }
-  .selector span:first-child {
+  .bar .selector span:first-child {
     display: none;
   }
 }
@@ -713,7 +713,7 @@ main {
   .header-actions {
     gap: 0;
   }
-  .preview .selector span:first-child {
+  .preview .bar .selector span:first-child {
     display: none;
   }
   .preview .segmented button {
@@ -1243,5 +1243,52 @@ main {
   }
   .inspector-actions button:first-child {
     padding-right: 0;
+  }
+}
+
+.canvas.list .drawing:not(:has([data-instructions])) {
+  display: block;
+  max-width: clamp(328px, 38svh, 400px);
+  height: auto;
+  max-height: 94%;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.canvas.list .drawing:not(:has([data-instructions])) > svg {
+  height: auto;
+}
+@media (max-width: 1250px) {
+  .preview .bar .segmented:has(button:nth-child(5)) button {
+    padding-inline: 4px;
+    font-size: 12px;
+  }
+  .preview .bar .selector {
+    min-width: 0;
+  }
+}
+
+.label-layout .selector {
+  min-width: 0;
+  padding-inline: 6px;
+  height: 34px;
+  font-size: 13px;
+  gap: 5px;
+}
+@media (max-width: 1200px) {
+  .preview .label-layout .selector {
+    width: 30px;
+    padding: 0;
+    justify-content: center;
+  }
+  .preview .label-layout .selector > span:not(:first-child) {
+    display: none;
+  }
+}
+@media (max-width: 440px) {
+  .preview .switches {
+    gap: 6px;
+  }
+  .preview .bar .segmented button {
+    padding-inline: 4px;
   }
 }

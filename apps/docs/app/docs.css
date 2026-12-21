@@ -313,6 +313,19 @@ td:first-child {
   }
 }
 @media (max-width: 590px) {
+  header .github {
+    display: none;
+  }
+  header > div {
+    gap: 10px;
+    font-size: 12px;
+  }
+  .brand {
+    font-size: 17px;
+  }
+  .editor {
+    padding: 6px 10px;
+  }
   .example {
     display: none;
   }

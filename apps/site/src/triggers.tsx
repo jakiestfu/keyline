@@ -84,6 +84,7 @@ function Cameras({ controller, settings, change, rotating }: MenuProps) {
                     ? (settings.zoom ?? 2.5)
                     : undefined,
                 ...preset,
+                display: rotating || preset.view === 'front' ? undefined : (settings.display ?? 'only'),
               })
             }
           >
@@ -203,8 +204,8 @@ export function TriggerMenu({ controller, settings, change, rotating }: MenuProp
                       }
                     >
                       <option value="auto">Automatic</option>
-                      <option value="both">Both shoulders</option>
-                      <option value="bound">Bound only</option>
+                      <option value="both">Add both close-ups</option>
+                      <option value="bound">Add bound close-ups</option>
                       <option value="only">Shoulder close-up</option>
                     </select>
                   </label>

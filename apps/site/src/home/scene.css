@@ -38,7 +38,7 @@ body {
   overflow: hidden;
 }
 .theme-toggle:not([hidden]) {
-  position: absolute;
+  position: fixed;
   z-index: 2;
   top: calc(env(safe-area-inset-top) + clamp(8px, 1.6vw, 26px));
   right: calc(env(safe-area-inset-right) + clamp(8px, 1.6vw, 26px));
@@ -46,14 +46,27 @@ body {
   height: 44px;
   display: grid;
   place-items: center;
-  color: inherit;
+  /* White in difference mode inverts the surface beneath the icon as it scrolls. */
+  color: white;
+  mix-blend-mode: difference;
   background: transparent;
   border: 0;
   border-radius: 50%;
   cursor: pointer;
 }
 .theme-toggle:hover {
-  background: var(--soft);
+  background: rgb(255 255 255 / 10%);
+}
+.theme-toggle:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+@media (forced-colors: active) {
+  .theme-toggle:not([hidden]) {
+    mix-blend-mode: normal;
+    color: ButtonText;
+    background: ButtonFace;
+  }
 }
 .theme-toggle[aria-pressed='false'] svg:last-child,
 .theme-toggle[aria-pressed='true'] svg:first-child {

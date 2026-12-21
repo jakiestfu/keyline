@@ -19,6 +19,8 @@ const view = mount(document.querySelector('#controls'), controls, {
 // Later, call view.destroy() on teardown.
 ```
 
+Use `satisfies readonly Binding[]` for typed mappings. A `sublabel` adds a secondary instruction such as “Hold to dash”. Set the same `group` on related inputs to stack their labels in a single callout. Both fields are optional and descriptive. See the [examples](https://jakiestfu.github.io/keyline/examples/) and [JSON Schema](./bindings.schema.json) for raw arrays and CLI files.
+
 ## Choose an entry point
 
 The root export still includes the viewer and rendering helpers. Smaller entry points are available for tools and game engines.
@@ -195,7 +197,11 @@ const view = mount(document.querySelector('#controls'), controls, {
 
 ## Rendering
 
-The default fitted view faces the device head-on and fades the surrounding context radially. Trigger bindings use an angled quarter view. Use `key` or `keys` for characters and `code` or `codes` for physical positions. For a single prompt pass `{mode:'single',action:'equip'}`. For the entire device pass `{mode:'full'}`. The exported boards, pads and buttons describe the catalog. Explicit layout and controller selections override browser hints. Set ink and paper to two contrasting hex colors. Set opaque to true for a filled background or labels to false to hide callouts.
+Use `labelLayout: 'spatial'` for callouts or `'columns'` for action lists beside a full or fitted diagram. The default `'auto'` uses columns on gamepads with shoulder bindings or five or more actions.
+
+Use `mode: 'list'` for a standalone SVG menu with group headings, secondary labels and input badges. Set `direction: 'rtl'` to put inputs on the left. To build a custom menu, call `controlMenu(controls, options)` for the resolved `description`, ordered `sections` and physical `columns.left` and `columns.right`. Each section has an optional `name` and an array of `actions` with IDs, inputs and readable instructions.
+
+The default fitted view faces the device head-on and fades the surrounding context radially. Only fitted shoulder-only selections and single shoulder actions automatically use an angled quarter view. Mixed controls stay front-facing. Use `triggers: { display: 'bound' }` to add explicit close-ups. Use `key` or `keys` for characters and `code` or `codes` for physical positions. For a single prompt pass `{mode:'single',action:'equip'}`. For the entire device pass `{mode:'full'}`. The exported boards, pads and buttons describe the catalog. Explicit layout and controller selections override browser hints. Set ink and paper to two contrasting hex colors. Set opaque to true for a filled background or labels to false to hide callouts.
 
 Import `triggerPresets` from the core package to use the playground cameras. For example, `triggers: { ...triggerPresets.low, display: 'only', focus: 'rt' }` gives a low quarter view of the right trigger. The presets are `flat`, `low`, `quarter`, `high`, `side`, `iso`, `rearQuarter`, `rear` and `front`. A fixed opening in the shoulder clips the moving lever. The legend fits the exposed face when there is enough room.
 

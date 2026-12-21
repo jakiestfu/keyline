@@ -131,7 +131,7 @@ export function webExample(
   local = false,
 ) {
   const react = lang === 'react'
-  const meshes = options.device === 'gamepad' && !local
+  const meshes = options.device === 'gamepad' && options.mode !== 'list' && !local
   const install =
     'npm install ' +
     (react ? project.react : project.package) +

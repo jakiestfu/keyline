@@ -17,6 +17,7 @@ assert.deepEqual(
   [
     'docs' + sep + 'index.html',
     'editor' + sep + 'index.html',
+    'examples' + sep + 'index.html',
     'index.html',
     'integrate' + sep + 'index.html',
   ],
@@ -24,7 +25,7 @@ assert.deepEqual(
 const png = readFileSync(site + '/og.png')
 assert.equal(png.readUInt32BE(16), 1200)
 assert.equal(png.readUInt32BE(20), 630)
-for (const path of ['', 'docs/', 'editor/', 'integrate/']) {
+for (const path of ['', 'docs/', 'editor/', 'examples/', 'integrate/']) {
   const head = readFileSync(site + '/' + path + 'index.html', 'utf8').split('</head>')[0]
   assert(head.includes(`property="og:url" content="${project.homepage}${path}"`))
   assert(head.includes(`property="og:image" content="${project.homepage}og.png"`))
@@ -93,5 +94,5 @@ assert.match(home, /href="\.\/docs\/"/)
 assert.match(home, /href="\.\/integrate\/"/)
 assert.match(readFileSync(site + '/integrate/index.html', 'utf8'), /When do you need the graphics/)
 console.log(
-  'Four static pages with social previews. All hero and feature diagrams match Keyline output.',
+  'Five static pages with social previews. All hero and feature diagrams match Keyline output.',
 )

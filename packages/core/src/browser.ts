@@ -6,7 +6,7 @@ import { identifyGamepad, type GamepadIdentity } from './devices/identify.js'
 import { createInputState, type InputReading, type InputSource } from './runtime/input.js'
 import { gamepadSelection, sampleGamepad, watchGamepads } from './runtime/gamepad.js'
 import { drawing } from './runtime/drawing.js'
-import { keyboardInput } from './runtime/keyboard.js'
+import { keyboardInput, reserved } from './runtime/keyboard.js'
 import { pointerInput } from './runtime/pointer.js'
 import type { Board, Legends } from './boards.js'
 import type { Options, Source, Rotation } from './model.js'
@@ -17,6 +17,44 @@ export type InputProfile =
 export type TriggerTravel = { id: TriggerId; value: number; active: boolean }
 export function platformLayout(platform: string): Board {
   return /Mac|iPhone|iPad/i.test(platform) ? 'macbook' : 'ansi'
+}
+// Headless menus use the same press thresholds and identity rules as mounted diagrams.
+export function watchInputProfile(
+  change: (profile: InputProfile) => void,
+  device: 'auto' | 'gamepad' = 'auto',
+) {
+  const events = new AbortController()
+  const { signal } = events
+  const selection = gamepadSelection()
+  let padActive = false
+  const keyboard = () => {
+    padActive = false
+    change({ device: 'keyboard', layout: platformLayout(navigator.platform) })
+  }
+  if (device === 'auto') {
+    keyboard()
+    window.addEventListener(
+      'keydown',
+      (event) => {
+        if (padActive && !reserved(event)) keyboard()
+      },
+      { signal },
+    )
+  }
+  watchGamepads(document, signal, (pads) => {
+    const { pad, used, changed } = selection.select(pads, device === 'gamepad')
+    if (pad && (used || (changed && padActive)) && (!padActive || changed)) {
+      padActive = true
+      change({ device: 'gamepad', controller: identifyGamepad(pad).profile })
+    } else if (!pad && padActive) {
+      if (device === 'auto') keyboard()
+      else {
+        padActive = false
+        change({ device: 'gamepad' })
+      }
+    }
+  })
+  return () => events.abort()
 }
 function tracksGamepads({ device = 'keyboard', interactive, controller, input }: Options) {
   if (input === 'manual') return false

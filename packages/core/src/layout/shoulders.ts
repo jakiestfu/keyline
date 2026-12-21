@@ -9,7 +9,7 @@ export type Closeup = {
   x: number
   y: number
   zoom: number
-  caption: string
+  caption: string[]
   captionSize: number
 }
 
@@ -27,14 +27,18 @@ export function closeups(
     settings,
   } = viewModel
   const { left, right, top, bottom } = box
-  const captions = shoulders.map((id) =>
-    labels
-      ? groups
-          .filter((g) => g.keys.some((k) => k.id === id || k.id === id[0] + 'b'))
-          .map((g) => g.keys[0].legend + ' · ' + g.label)
-          .join(' / ')
-      : '',
-  )
+  const captions = shoulders.map((id) => {
+    if (!labels) return []
+    const rows: string[] = []
+    for (const g of groups) {
+      const key = g.keys.find((k) => k.id === id || k.id === id[0] + 'b')
+      if (!key) continue
+      if (g.group && !rows.includes(g.group)) rows.push(g.group)
+      rows.push(key.legend + ' · ' + g.label)
+      if (g.sublabel) rows.push(g.sublabel)
+    }
+    return rows
+  })
   const views = shoulders.map((id) => shoulder(profile, id, settings))
   const { width: w, height: h } = views[0]
   const zoom = isolated
@@ -45,10 +49,11 @@ export function closeups(
       )
   const captionSize =
     scale * (isolated ? Math.max(15, w / 24) : Math.max(15, Math.min(23, (right - left) / 36)) / zoom)
-  const cell = Math.max(w, ...captions.map((c) => extent(c, captionSize) + 22)) * zoom
+  const cell = Math.max(w, ...captions.flat().map((c) => extent(c, captionSize) + 22)) * zoom
   const center = (left + right) / 2
   const gap = shoulders.length === 2 ? Math.max(cell, (right - left) * 0.51) : 0
-  const rowHeight = (h + (captions.some(Boolean) ? captionSize * 1.75 : 0)) * zoom
+  const lines = Math.max(...captions.map((rows) => rows.length))
+  const rowHeight = (h + (lines ? captionSize * (1.75 + 1.24 * (lines - 1)) : 0)) * zoom
   const below = settings.placement === 'below' && !isolated
   const rowStart = below ? bottom : top - rowHeight
 

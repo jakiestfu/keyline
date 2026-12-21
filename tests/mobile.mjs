@@ -178,6 +178,16 @@ async function testHomepage(page, home) {
   await palette(true)
   await theme.tap()
   await palette(false)
+  const corner = await theme.boundingBox()
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+  assert.deepEqual(await theme.boundingBox(), corner)
+  assert.equal(await theme.evaluate((el) => getComputedStyle(el).mixBlendMode), 'difference')
+  await theme.tap()
+  await palette(true)
+  assert.deepEqual(await theme.boundingBox(), corner)
+  await theme.tap()
+  await palette(false)
+  await page.evaluate(() => scrollTo(0, 0))
   assert(
     await page.evaluate(() => {
       const footer = document.querySelector('footer')

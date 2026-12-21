@@ -26,7 +26,9 @@ export default async function Guide() {
           token.href = project.repository + '/blob/main/' + token.href.slice(2)
         if (
           token.href === project.homepage + 'editor/' ||
-          token.href === project.homepage + 'integrate/'
+          token.href === project.homepage + 'integrate/' ||
+          token.href === project.homepage + 'bindings.schema.json' ||
+          token.href.startsWith(project.homepage + 'examples/')
         )
           token.href = '../' + token.href.slice(project.homepage.length)
         return false
