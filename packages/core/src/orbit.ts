@@ -1,6 +1,8 @@
+import { bounds, padded } from './layout/callouts.js'
+import { showStroke } from './geometry/surfaces.js'
 import { hull, plane } from './geometry/plane.js'
 import { model, oneJoyCon } from './models.js'
-import { drawModel } from './hidden.js'
+import { traceModel } from './hidden.js'
 import type { Options, resolve } from './model.js'
 import type { KeyShape } from './boards.js'
 import { camera, fmt, smooth, type Point, type Project } from './projection.js'
@@ -31,8 +33,8 @@ function caseMesh(
   z: number,
   depth: number,
   taper = 0,
-  steps = 4,
 ) {
+  const steps = 4
   const points: Point[] = []
   for (let corner = 0; corner < 4; corner++) {
     const u = x + (corner === 0 || corner === 3 ? w - r : r),
@@ -50,12 +52,20 @@ function caseMesh(
   return { art: path(smooth(outline, true)), bounds: range(outline) }
 }
 
+// Cache only unpainted axial geometry. The mesh identity changes when the
+// optional detailed pack loads, so no procedural projection can survive it.
+function trace(...args: Parameters<typeof traceModel>) {
+  const { shell, controls, visible, extent } = traceModel(...args)
+  return { shell, controls, visible, box: range(extent) }
+}
+const fronts = new WeakMap<object, ReturnType<typeof trace>>()
+const platesByLayout = new WeakMap<object, ReturnType<typeof caseMesh>[]>()
+
 export function orbit(
   device: Device,
   options: Options,
   paint: Paint,
   selection?: { left: number; right: number; top: number; bottom: number },
-  moving = false,
 ) {
   const { keys, width, height, pad, profile, groups } = device
   const bound = new Set(groups.flatMap((g) => g.keys))
@@ -63,8 +73,12 @@ export function orbit(
     pitch = finite(options.rotation?.pitch)
   const settings = options.triggers ?? {}
   const focus = settings.focus === 'lt' ? 'lt' : 'rt'
-  const preset =
-    pad && settings.view && settings.view !== 'front' ? frame(focus, settings).project : camera(180, 0)
+  const angled =
+    pad &&
+    (options.rotation || options.rotatable || device.joyCon) &&
+    settings.view &&
+    settings.view !== 'front'
+  const preset = angled ? frame(focus, settings).project : camera(180, 0)
   const turn = camera(-yaw, pitch)
   const direction: Project = (point) => turn(preset(point))
   const pair = pad ? model(profile, width, height, keys) : undefined
@@ -72,24 +86,55 @@ export function orbit(
   const keyboard = device.definition.kind === 'keyboard' ? device.definition : undefined
   const slim = keyboard?.mac
   const rise = slim ? 5 : 19
-  const pivotX = selection ? (width - selection.left - selection.right) / 2 : (hand?.center ?? 0)
-  const pivotY = selection ? (selection.top + selection.bottom) / 2 : height / 2
+  const front = !selection && !hand && !angled && !yaw && !pitch && options.mode !== 'single'
+  const pivotX = front
+    ? width / 2
+    : selection
+      ? (width - selection.left - selection.right) / 2
+      : (hand?.center ?? 0)
+  const pivotY = front ? 0 : selection ? (selection.top + selection.bottom) / 2 : height / 2
   const p: Project = ([x, y, z]) => direction([x - pivotX, y - pivotY, selection ? z + rise / 2 : z])
   const facing = direction([0, 0, -1])[2],
     top = direction([0, -1, 0])[2],
     side = direction([1, 0, 0])[2]
   const mesh = hand ?? pair
+  let foreground = ''
   if (mesh) {
-    const result = drawModel(mesh, p, direction, keys, bound, facing, top, paint, moving)
+    const cacheable = front && !paint.travel('lt') && !paint.travel('rt')
+    let result = cacheable ? fronts.get(mesh) : undefined
+    if (!result) {
+      result = trace(mesh, p, direction, keys, facing, top, paint.travel)
+      if (cacheable) fronts.set(mesh, result)
+    }
+    let art = mesh.metadata + result.shell
+    for (const { key, shape } of result.controls) {
+      const active = bound.has(key)
+      const control = paint.projected(
+        key.id,
+        active,
+        key.kind === 'stick' ? 'stick' : 'mesh',
+        active ? 2 : 1.35,
+        shape,
+      )
+      if (front && active) foreground += control
+      else art += control
+    }
     return {
       width: hand?.width,
-      art: mesh.metadata + result.art,
+      front,
+      foreground,
+      art,
       visible: result.visible,
-      box: range(result.extent),
+      box: result.box,
       yaw,
       pitch,
     }
   }
+  const skirt = showStroke('off-axis', facing)
+  const crop =
+    front && (options.mode ?? 'fitted') === 'fitted' && bound.size
+      ? padded(bounds([...bound]), 65)
+      : undefined
   const extent: Point[] = []
   const layers: { depth: number; art: string }[] = []
   const visible = new Map<string, KeyShape>()
@@ -111,25 +156,70 @@ export function orbit(
     const origin = p([width / 2 - k.x - inset, k.y + inset, z])
     // The input group wraps both the top and the walls, so a press inverts
     // all exposed surfaces together.
-    const detail = keyFace({ ...k, w: k.w - 2 * inset, h: k.h - 2 * inset }, bound.has(k))
-    const surface = facing > 0.005 ? `<g transform="${plane(direction, origin)}">${detail}</g>` : ''
-    const content = group(k, art + surface, 'cap', box)
-    layer(depth, content)
+    const edge =
+      crop &&
+      (k.x + k.w / 2 > crop.right - 12 ||
+        k.x + k.w / 2 < crop.left + 12 ||
+        k.y + k.h / 2 > crop.bottom - 7 ||
+        k.y + k.h / 2 < crop.top + 7)
+    const cap = inset ? { ...k, w: k.w - 2 * inset, h: k.h - 2 * inset } : k
+    const detail = keyFace(edge ? { ...cap, legend: '' } : cap, bound.has(k))
+    const transform = front ? `translate(${fmt(origin[0])} ${fmt(origin[1])})` : plane(direction, origin)
+    const surface = facing > 0.005 ? `<g transform="${transform}">${detail}</g>` : ''
+    if (front) {
+      visible.set(k.id, k)
+      const active = bound.has(k)
+      const content = paint.group(
+        k.id,
+        active,
+        'cap',
+        active ? 1.65 : 1.05,
+        surface,
+        '',
+        active || options.highContrast ? 1 : 0.38,
+      )
+      if (active) foreground += content
+      else layer(depth, content)
+    } else layer(depth, group(k, art + surface, 'cap', box))
   }
   let shell = ''
   if (device.kind === 'keyboard') {
     const thickness = slim ? 8 : 20
-    const plates = keyboard?.split ? [-1, 1] : [0]
-    for (const half of selection ? [] : plates) {
-      const row = keys.filter((k) => !half || Math.sign(k.x + k.w / 2 - width / 2) === half)
-      const a = Math.min(...row.map((k) => k.x)),
-        b = Math.max(...row.map((k) => k.x + k.w))
-      const plate = caseMesh(p, width / 2 - b - 8, -8, b - a + 16, height + 16, 14, 0, thickness)
+    const plates = selection ? [] : keyboard?.split ? [-1, 1] : [0]
+    const platesGeometry =
+      (front && platesByLayout.get(device.definition)) ||
+      plates.map((half) => {
+        const row = keys.filter((k) => !half || Math.sign(k.x + k.w / 2 - width / 2) === half)
+        const a = Math.min(...row.map((k) => k.x)),
+          b = Math.max(...row.map((k) => k.x + k.w))
+        return caseMesh(p, width / 2 - b - 8, -8, b - a + 16, height + 16, 14, 0, thickness)
+      })
+    if (front) platesByLayout.set(device.definition, platesGeometry)
+    for (const plate of platesGeometry) {
       shell += plate.art
       const { x, y, w, h } = plate.bounds
       extent.push([x, y, 0], [x + w, y + h, 0])
     }
     for (const k of selection ? bound : keys) {
+      if (
+        crop &&
+        (k.x > crop.right || k.y > crop.bottom || k.x + k.w < crop.left || k.y + k.h < crop.top)
+      )
+        continue
+      // Looking straight down, stroke the outer ring once. Only an oblique
+      // camera needs the inset top, connecting edges and projected skirt.
+      if (!skirt) {
+        const box = selection
+          ? {
+              x: k.x - (selection.left + selection.right) / 2,
+              y: k.y - (selection.top + selection.bottom) / 2,
+              w: k.w,
+              h: k.h,
+            }
+          : k
+        face(k, -rise, '', box, 0)
+        continue
+      }
       const taper = slim || k.shape === 'iso' ? 0 : 4.5
       const x = width / 2 - k.x - k.w
       const center = p([x + k.w / 2, k.y + k.h / 2, -rise])
@@ -143,7 +233,6 @@ export function orbit(
         -rise,
         rise,
         taper,
-        moving && !selection ? 2 : 4,
       )
       // At a quarter view both near walls are visible. Follow the rounded
       // corner's diagonal from its narrow top ring down to the skirt.
@@ -167,9 +256,11 @@ export function orbit(
       }
       face(k, -rise, mesh.art, mesh.bounds, center[2], taper)
     }
-    layer(facing >= 0 ? -Infinity : Infinity, shell)
+    layer(facing >= 0 ? -Infinity : Infinity, front ? '<g stroke-width="1.35">' + shell + '</g>' : shell)
   }
   return {
+    front,
+    foreground,
     art: layers
       .sort((a, b) => a.depth - b.depth)
       .map((l) => l.art)

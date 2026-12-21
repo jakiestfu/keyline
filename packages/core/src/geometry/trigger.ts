@@ -3,13 +3,15 @@ import type { TriggerId } from '../bindings/triggers.js'
 import { loft, rad, type Project } from '../projection.js'
 import { sn30Switch, sn30Press } from './sn30.js'
 import { isSwitch2, switch2Cap } from './nintendo.js'
-import { sweep, type Component } from './surfaces.js'
+import { compactRings, sweep, type Component } from './surfaces.js'
 
 const identity: Project = (p) => p
 export function buildTrigger(pad: Pad, id: TriggerId, x: number, z: number) {
   const side = id === 'lt' ? 1 : -1
   if (pad === 'sn30' || isSwitch2(pad)) {
-    const part = sweep(pad === 'sn30' ? sn30Switch(side, true) : switch2Cap(pad, side, x, 0, identity))
+    const part = sweep(
+      pad === 'sn30' ? sn30Switch(side, true) : compactRings(switch2Cap(pad, side, x, 0, identity)),
+    )
     part.press = pad === 'sn30' ? [0, sn30Press, 0] : [0, 0, -6]
     part.id = id
     return part
@@ -18,12 +20,11 @@ export function buildTrigger(pad: Pad, id: TriggerId, x: number, z: number) {
   const [width, h, lip, angle, taper] = shoulder
   const compact = z < 42
   const sony = style === 'sony'
-  // The third-generation DualShock has a narrower bumper. Its trigger
-  // sits closer to the outer edge than the two later Sony models.
+  // The DualShock 4 lever is centered. Other profiles have an offset hinge.
   const margin = pad === 'dualshock3' ? 15 : sony ? 8 : 3
   const w = width / 2 - margin,
     b = w - taper
-  const inset = compact ? 4 : sony && pad !== 'dualshock3' ? 14 : 9
+  const inset = compact ? 4 : pad === 'dualshock' ? 0 : pad === 'dualsense' ? 14 : 9
   const axis = (x - inset) * side
   // Hinge through the cap rather than the leading edge of the skirt.
   // This keeps the finger pad clear of the housing throughout the stroke.

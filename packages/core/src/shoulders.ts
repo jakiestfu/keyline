@@ -1,6 +1,6 @@
 import { gamepad, type Pad } from './pads.js'
 import { model } from './models.js'
-import { drawModel, triggerArt } from './hidden.js'
+import { traceModel, triggerArt } from './hidden.js'
 import { projectPart } from './geometry/trigger.js'
 import { visibleContours } from './geometry/occlusion.js'
 import { camera, tableCamera, rad, type Point } from './projection.js'
@@ -47,7 +47,7 @@ function build(pad: Pad, focus: TriggerId, settings: TriggerOptions, device: Ret
   // Cache one fixed surface per camera. A pressure event only projects the
   // moving cap and intersects it with these same housing triangles.
   const bars = new Map<string, string>()
-  const fixed = drawModel(
+  const fixed = traceModel(
     {
       parts: device.parts.filter((part) => part.id !== 'lt' && part.id !== 'rt'),
       lines: device.lines,
@@ -55,21 +55,15 @@ function build(pad: Pad, focus: TriggerId, settings: TriggerOptions, device: Ret
     project,
     project,
     keys,
-    new Set(),
     facing,
     elevation,
-    {
-      travel: () => 0,
-      projected: (id, _active, _kind, _stroke, art) => {
-        if (id === 'lb' || id === 'rb') {
-          bars.set(id, art)
-          return ''
-        }
-        return art
-      },
-    },
+    () => 0,
   )
-  const shell = device.metadata + fixed.art
+  let shell = device.metadata + fixed.shell
+  for (const { key, shape } of fixed.controls) {
+    if (key.id === 'lb' || key.id === 'rb') bars.set(key.id, shape)
+    else shell += shape
+  }
   const fixtures = fixed.projected.map(({ part, points }) => ({ part, points }))
   const points = fixed.extent
   const pair = ([focus, focus === 'lt' ? 'rt' : 'lt'] as const).map((id) => {

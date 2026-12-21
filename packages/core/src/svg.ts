@@ -14,14 +14,9 @@ export function renderSvg(controls: Source, options: Options = {}): string {
 
 // The companion list replaces the image for assistive technology in an embed.
 // Standalone SVG downloads always retain their own accessible name.
-export function renderInlineFrame(
-  controls: Source,
-  options: Options = {},
-  semanticOptions = options,
-  moving = false,
-) {
+export function renderInlineFrame(controls: Source, options: Options = {}, semanticOptions = options) {
   const a = options.accessibility
-  return renderFrame(controls, options, semanticOptions, !!(a?.text || a?.tester), moving)
+  return renderFrame(controls, options, semanticOptions, !!(a?.text || a?.tester))
 }
 
 export function renderFrame(
@@ -29,15 +24,15 @@ export function renderFrame(
   options: Options = {},
   semanticOptions = options,
   hideImage = false,
-  moving = false,
 ) {
   const view = resolveView(controls, options)
   const description = describeView(view, semanticOptions)
   const paint = createPaint(options)
   const caps = view.single && !view.device.pad
   const projection =
-    view.rotating && (!caps || view.selected.length)
-      ? orbit(view.device, options, paint, caps ? bounds(view.selected) : undefined, moving)
+    (!view.single && !view.isolated && view.mode !== 'list') ||
+    (view.rotating && (!caps || view.selected.length))
+      ? orbit(view.device, options, paint, caps ? bounds(view.selected) : undefined)
       : undefined
   const scene = compose(view, description, options, projection)
   return { svg: svgDocument(scene, view, options, paint, description.alt, hideImage), description }

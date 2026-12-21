@@ -10,6 +10,8 @@ export type KeyShape = {
   h: number
   legend: string
   shape?: string
+  symbol?: string
+  rocker?: boolean
   art?: string
   /** Standalone artwork for controls that share an outline on the device. */
   prompt?: string

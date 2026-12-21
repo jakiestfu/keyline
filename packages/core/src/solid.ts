@@ -7,10 +7,6 @@ import { gamepads } from './devices/catalog.js'
 // Closed XY profile in front-view coordinates. Subsequent points are line,
 // quadratic or cubic Bezier segments, according to the number of coordinates.
 export type Contour = number[][]
-type Mesh = Point[][]
-export function projectSolid(mesh: Mesh, project: Project) {
-  return mesh.map((row) => row.map(project))
-}
 type Depth = [x: number, face: number, back: number]
 function depthProfile(p: Pad, r: number): Depth[] {
   if (p === 'deck')
@@ -270,7 +266,41 @@ export function createSolid(
     // The outer edge rolls down to meet the grip. The upper edge is tangent
     // to the original front silhouette, including the thin Xbox rim.
     const lip = Math.min(-7, (z < 42 ? 6 : 18) - z)
-    const low = pad === 'dualsense' ? 65 : 49
+    if (pad === 'switch2') {
+      // The bumper wraps over the shell. Its inner tip sits below the
+      // center ridge and the outer tip follows the downward shoulder arc.
+      return loft(
+        [
+          [-b, 12, 36, -40, lip - 5],
+          [-b + 15, 3, 39, -54, lip],
+          [-b + 28, 0, 40, -59, lip],
+          [8, 5, 45, -63, lip],
+          [39, 12, 51, -59, lip - 2],
+          [b - 8, 25, 57, -52, lip - 6],
+          [b, 47, 56, -42, lip - 10],
+        ],
+        0.6,
+        ([u, y, d]) => [center + side * u, y, d + z],
+        2,
+      )
+    }
+    if (pad === 'dualsense' || pad === 'dualshock') {
+      // Both triggers sit behind a narrow shoulder lip. The hinge location
+      // is shared with the corresponding controller's trigger assembly.
+      return loft(
+        [
+          [-b, 5, 31, -50, lip - 6],
+          [-b + 7, 0, 34, -58, lip],
+          [0, 1, 37, -61, lip],
+          [b - 5, 9, 41, -56, lip - 3],
+          [b, 17, 42, -45, lip - 7],
+        ],
+        0.55,
+        ([u, y, d]) => [center + side * u, y, d + z],
+        2,
+      )
+    }
+    const low = 49
     return loft(
       [
         [-b, 8, 39, -z - 11, lip - 5],

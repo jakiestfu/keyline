@@ -162,3 +162,12 @@ export function leaders(groups: Group[], middle: number, size: number, keys: Key
   }
   return lines
 }
+
+export function padded(b: Bounds, margin: number): Bounds {
+  return {
+    left: b.left - margin,
+    top: b.top - margin,
+    right: b.right + margin,
+    bottom: b.bottom + margin,
+  }
+}

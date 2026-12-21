@@ -1,3 +1,4 @@
+import { rocker } from './geometry/rocker.js'
 import { isSwitch2, switch2Housing } from './geometry/nintendo.js'
 import { joySticks } from './thumbstick.js'
 import type { KeyShape } from './boards.js'
@@ -7,7 +8,14 @@ import { buildTrigger } from './geometry/trigger.js'
 import { gamepad, type Pad } from './pads.js'
 import { loft, type Point } from './projection.js'
 
-import { extent, sweep, stickParts, topology, type Component } from './geometry/surfaces.js'
+import {
+  compactRings,
+  extent,
+  sweep,
+  stickParts,
+  topology,
+  type Component,
+} from './geometry/surfaces.js'
 export type { Component } from './geometry/surfaces.js'
 type Loader = (id: Pad, width: number, height: number, keys: KeyShape[]) => Component[] | undefined
 let load: Loader | undefined
@@ -23,7 +31,7 @@ function proceduralModel(pad: Pad, keys: KeyShape[]) {
   const { solid, width, height } = gamepad(pad)
   const meshes: Component[] = []
   const add = (rows: Point[][], id = '') => {
-    const part = sweep(rows)
+    const part = sweep(compactRings(rows))
     part.id = id
     meshes.push(part)
     return part
@@ -98,7 +106,7 @@ function proceduralModel(pad: Pad, keys: KeyShape[]) {
     const z = extent(points, 2)
     const sx = pad === 'joycon' ? 1 : width / extent(points, 0).size
     const sz = (depth * height) / size[1] / z.size
-    // Preserve the original vertices shared with the static front drawing.
+    // Preserve the source vertices when fitting the assembly to its physical depth.
     const fit = ([x, y, d]: Point): Point => [x * sx, y, (d - z.center) * sz]
     for (const part of meshes) {
       part.points = part.points.map(fit)
@@ -114,8 +122,18 @@ export function model(pad: Pad, width: number, height: number, keys: KeyShape[])
   const loaded = cache.get(definition)
   if (loaded) return loaded
   const imported = load?.(pad, width, height, keys)
-  const parts = imported ?? proceduralModel(pad, keys)
-  for (const part of parts) topology(part)
+  let parts = imported ?? proceduralModel(pad, keys)
+  const directions = new Set(keys.filter((k) => k.rocker).map((k) => k.id))
+  if (directions.size) {
+    const targets = parts.filter((p) => directions.has(p.id))
+    if (targets.length) parts = [...parts.filter((p) => !directions.has(p.id)), rocker(targets)]
+  }
+  for (const part of parts) {
+    // On Sony controllers the touch surface and rim are coplanar at
+    // zero yaw/pitch. The shell carries the rim even with the pad hidden.
+    if (part.name === 'touchpad' && pad === 'dualsense') part.strokes = 'off-axis'
+    topology(part)
+  }
   const metadata = imported ? credit(pad) : ''
   const result = { parts, lines: details(pad, parts), metadata }
   cache.set(definition, result)

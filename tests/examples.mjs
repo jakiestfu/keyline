@@ -34,12 +34,24 @@ try {
   await art.locator('svg[aria-label*="Switch 2 Pro"]').waitFor()
   assert.match(await source.innerText(), /switch2/)
   await button('Switch 2 handheld').click()
-  await button('React').click()
+  assert.equal(await button('React').getAttribute('aria-pressed'), 'true')
+  assert.equal(await source.evaluate((el) => getComputedStyle(el).whiteSpace), 'pre')
+  await page.getByRole('link', { name: 'Silksong', exact: true }).hover()
+  await page.evaluate(() => {
+    const box = (s) => document.querySelector(s).getBoundingClientRect()
+    const nav = box('.gallery nav')
+    const title = box('.gallery h1')
+    if (Math.abs(nav.right - title.left - 1) > 0.5 || title.bottom !== nav.top - 1)
+      throw Error('Header divider')
+    if (box('.code-note').top !== box('.example-settings').top) throw Error('Footer divider')
+    if (box('.gallery nav a:hover').top - box('.gallery nav a[aria-current]').bottom < 4)
+      throw Error('Sidebar gap')
+  })
   assert.match(await source.innerText(), /controller="switch2Handheld"/)
   const alignment = await source.evaluate((el) =>
     Math.abs(el.scrollHeight - el.parentElement.querySelector('.numbers').scrollHeight),
   )
-  assert(alignment < 2, 'Wrapped code and gutter should be aligned')
+  assert(alignment < 2, 'Code and gutter should be aligned')
   for (const name of ['JS', 'React', 'CLI', 'JSON']) {
     await button(name).click()
     await button('Copy code').click()
@@ -81,7 +93,7 @@ try {
   await art.locator('[data-list]').waitFor()
   assert.match(await art.innerText(), /Hold to sprint/)
   await button('Xbox').click()
-  await button('3D').click()
+  await button('Rotate').click()
   await button('Rotate right').click()
   await page.waitForFunction(
     () =>
@@ -92,6 +104,8 @@ try {
   await page.getByRole('link', { name: 'Open editor' }).click()
   await page.locator('.drawing > svg[aria-label*="Needolin"]').waitFor()
   await page.goto(example.href + '#photoshop')
+  await art.locator('svg[aria-label*="Brush"]').first().waitFor()
+  await page.goto(example.href + '#vscode')
   await button('Windows').click()
   assert.match(await source.innerText(), /ControlLeft/)
   await page.setViewportSize({ width: 320, height: 740 })

@@ -149,6 +149,7 @@ export function sideLabels(
   clip: Bounds,
   keys: KeyShape[],
   groups: Group[],
+  anchors: KeyShape[],
   actions: ActionDescription[],
   size: number,
   pad: boolean,
@@ -161,7 +162,7 @@ export function sideLabels(
     const edge = left ? clip.left : clip.right
     const blocks = sides[left ? 'left' : 'right']
       .flatMap(({ actions, name: heading }) => {
-        const targets = keys.filter((k) =>
+        const targets = anchors.filter((k) =>
           actions.some((a) => a.inputs.some((input) => input.id === k.id)),
         )
         if (!targets.length) return []
@@ -173,7 +174,7 @@ export function sideLabels(
         const y = key.y + key.h / 2
         // Leave a clear horizontal channel past intervening legends (especially Start/Select).
         const obstacles = pad
-          ? keys.filter((k) => sign * (k.x + k.w / 2 - x) > 0 && cluster(k.id) !== id)
+          ? anchors.filter((k) => sign * (k.x + k.w / 2 - x) > 0 && cluster(k.id) !== id)
           : []
         let lane = y
         for (let d = 0; d < 90; d += 3) {

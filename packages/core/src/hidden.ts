@@ -5,7 +5,7 @@ import type { Component } from './models.js'
 import { esc } from './renderers/xml.js'
 import type { Paint } from './renderers/input.js'
 import { projectPart } from './geometry/trigger.js'
-import { motionPart } from './geometry/surfaces.js'
+import { showStroke } from './geometry/surfaces.js'
 import type { KeyShape } from './boards.js'
 
 import { visibility, type Segment } from './geometry/visibility.js'
@@ -61,33 +61,32 @@ export function triggerArt(project: Project, contours: Point[][], name: string, 
   const label = shoulderLegend(project, contours[0], name, 16, slope)
   return `<path d="${path}" fill-rule="evenodd"/>` + label
 }
-export function drawModel(
+export function traceModel(
   { parts, lines: details }: { parts: Component[]; lines: Point[][] },
   project: Project,
   direction: Project,
   keys: KeyShape[],
-  bound: Set<KeyShape>,
   facing: number,
   top: number,
-  paint: Pick<Paint, 'travel' | 'projected'>,
-  moving = false,
+  travel: Paint['travel'],
 ) {
   const depth = visibility()
   const extent: Point[] = []
-  const projected = parts.map((source) => {
-    const part = moving ? motionPart(source) : source
+  const sign = (area: number) => (Math.abs(area) < 1e-7 ? 0 : Math.sign(area))
+  const projected = parts.map((part) => {
     const { faces, id } = part
-    const { points, t } = projectPart(part, project, id === 'lt' || id === 'rt' ? paint.travel(id) : 0)
+    const { points, t } = projectPart(part, project, id === 'lt' || id === 'rt' ? travel(id) : 0)
     extent.push(...points)
     const winding = []
     for (let i = 0; i < faces.length; i += 3)
-      winding.push(depth.add(points[faces[i]], points[faces[i + 1]], points[faces[i + 2]], part))
+      winding.push(sign(depth.add(points[faces[i]], points[faces[i + 1]], points[faces[i + 2]], part)))
     return { part, points, winding, t }
   })
   // Retain edge-on faces at axial views. A zero-area neighbor can carry the entire rim.
   const grips = new Map<string, string>()
   const strokes = new Map<string, Segment[]>()
   for (const { part, points, winding } of projected) {
+    if (!showStroke(part.strokes, facing)) continue
     const { id, edges } = part
     const lines = strokes.get(id) ?? []
     strokes.set(id, lines)
@@ -98,6 +97,16 @@ export function drawModel(
       const rim = hull(points)
       for (let j = 0; j < rim.length; j++) depth.visible(rim[j], rim[(j + 1) % rim.length], lines, part)
       continue
+    }
+    if (part.regions && facing > 0.04) {
+      // Regions are paint and hit targets only. Their perimeters must never
+      // introduce a seam on the continuous physical control.
+      for (const { id, vertices } of part.regions) {
+        const spans: Segment[] = []
+        for (let i = 1; i < vertices.length; i++)
+          depth.visible(points[vertices[i - 1]], points[vertices[i]], spans, part)
+        strokes.set(id, spans)
+      }
     }
     if (part.grip) {
       // Each cut starts on the ring. Keep the paths separate so smoothing
@@ -115,15 +124,9 @@ export function drawModel(
     for (let i = 0; i < edges.length; i += 5) {
       const a = edges[i + 2],
         b = edges[i + 3]
-      // The crown is convex. Interior edges cannot change its projected hull.
-      if (part.grip && b !== -1 && winding[a] > 1e-7 === winding[b] > 1e-7) continue
-      if (
-        (!id || (moving && (id === 'lb' || id === 'rb'))) &&
-        b !== -1 &&
-        !edges[i + 4] &&
-        winding[a] * winding[b] > 0
-      )
-        continue
+      // Internal triangulation cannot contribute to an outline. Preserve
+      // the edge-on boundary at an exact axial camera.
+      if (b !== -1 && !edges[i + 4] && winding[a] === winding[b]) continue
       depth.visible(points[edges[i]], points[edges[i + 1]], lines)
     }
   }
@@ -166,33 +169,42 @@ export function drawModel(
       height = hi - lo
     if (width < 4 || height < 4) continue
     visible.set(id, { ...k, x: left, y: lo, w: width, h: height })
-    const active = bound.has(k)
     let shape: string
     if (contours && target) shape = triggerArt(direction, contours, k.legend, target.t)
-    else {
+    else if (k.rocker) {
+      const center: Point = [(left + right) / 2, (lo + hi) / 2, 0]
+      const angle = ['up', 'right', 'down', 'left'].indexOf(id) * 90
+      const inset = polygon.map(
+        ([x, y, z]): Point => [
+          center[0] + (x - center[0]) * 0.92,
+          center[1] + (y - center[1]) * 0.92,
+          z,
+        ],
+      )
+      shape = `<path stroke="none" d="${smooth(inset, true)}"/><path transform="${plane(direction, center)} rotate(${angle})" d="M-4 3L0 -3L4 3Z" fill="currentColor" stroke="none"/>`
+    } else {
       const size = Math.min(16, k.w * 0.48, k.h * 0.54, width * 0.72, height * 0.72)
       const legend =
         id === 'rb' || id === 'lb'
           ? top > 0.48
             ? shoulderLegend(direction, polygon, k.legend, 16, Math.PI / 2)
             : ''
-          : facing > 0.37 && size > 8 && k.legend
-            ? `<text transform="${plane(direction, [(left + right) / 2, (lo + hi) / 2, 0])}" dy=".34em" font-size="${fmt(size)}" font-weight="550" stroke="none" fill="currentColor">${esc(k.legend)}</text>`
-            : ''
+          : facing > 0.37 && k.symbol
+            ? `<g transform="${plane(direction, [(left + right) / 2, (lo + hi) / 2, 0])}"><path d="${k.symbol}" stroke="currentColor" fill="none"/></g>`
+            : facing > 0.37 && size > 8 && k.legend
+              ? `<text transform="${plane(direction, [(left + right) / 2, (lo + hi) / 2, 0])}" dy=".34em" font-size="${fmt(size)}" font-weight="550" stroke="none" fill="currentColor">${esc(k.legend)}</text>`
+              : ''
       const groove = grips.get(id)
       const rim = groove
         ? `<path d="${groove}" stroke-width="1.45" stroke="currentColor" fill="none"/>`
         : ''
       shape = `<path d="${smooth(polygon, true)}"/>` + rim + legend
     }
-    const control = paint.projected(id, active, 'mesh', active ? 2 : 1.35, shape)
-    controls.push({ depth: Math.max(...pts.map((p) => p[2])), control })
+    controls.push({ depth: Math.max(...pts.map((p) => p[2])), key: k, shape })
   }
   return {
-    art: `<g stroke-width="1.45">${art}${controls
-      .sort((a, b) => a.depth - b.depth)
-      .map((l) => l.control)
-      .join('')}</g>`,
+    shell: `<g stroke-width="1.45">${art}</g>`,
+    controls: controls.sort((a, b) => a.depth - b.depth),
     visible,
     projected,
     extent,

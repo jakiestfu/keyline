@@ -181,7 +181,8 @@ export function derive(config: Config) {
     options.device = 'keyboard'
     options.layout = device as keyof typeof boards
   }
-  if (pad || device === 'auto') options.triggers = triggers
+  if ((pad || device === 'auto') && Object.values(triggers).some((value) => value !== undefined))
+    options.triggers = triggers
   if (rotatable) {
     options.rotatable = true
     options.rotation = config.rotation

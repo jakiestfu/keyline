@@ -117,18 +117,50 @@ export function details(pad: Pad, parts: Component[]) {
     }
   }
   if (pad.startsWith('dual')) {
+    // Fill the missing panel seams on the compact shell with model-space
+    // samples. Imported Sony shells already carry these physical edges.
+    if (!parts.some((p) => p.name === 'top_shell'))
+      for (const s of [-1, 1]) {
+        if (pad === 'dualsense')
+          line([
+            [s * 130, 22],
+            [s * 115, 28],
+            [s * 93, 125],
+            [s * 104, 145],
+            [s * 162, 189],
+            [s * 205, 241],
+            [s * 228, 288],
+            [s * 252, 372],
+            [s * 259, 388],
+          ])
+        if (pad === 'dualshock') {
+          ring(s * 94, 195, 51)
+          line([
+            [s * 148, 253],
+            [s * 160, 273],
+            [s * 172, 287],
+            [s * 187, 295],
+            [s * 212, 302],
+            [s * 240, 306],
+            [s * 261, 306],
+            [s * 278, 299],
+            [s * 290, 289],
+            [s * 299, 269],
+          ])
+        }
+      }
     if (pad === 'dualshock') box(0, 78, 197, 110, 14)
     if (pad === 'dualsense') {
       box(0, 227, 34, 10, 5)
       if (!parts.some((p) => p.name.includes('touch')))
         line([
-          [-109, 34],
+          [-112, 20],
           [-82, 136],
           [-75, 143],
           [75, 143],
           [82, 136],
-          [109, 34],
-          [-109, 34],
+          [112, 20],
+          [-112, 20],
         ])
     }
     if (pad !== 'dualshock3') {
@@ -160,14 +192,19 @@ export function details(pad: Pad, parts: Component[]) {
   if (pad === 'switch2') {
     for (const s of [-1, 1]) {
       line([
-        [s * 228, 51],
-        [s * 236, 85],
-        [s * 236, 127],
-        [s * 225, 174],
-        [s * 204, 219],
-        [s * 178, 256],
-        [s * 157, 280],
-        [s * 132, 287],
+        [s * 231, 54],
+        [s * 239, 75],
+        [s * 243, 97],
+        [s * 243, 133],
+        [s * 239, 158],
+        [s * 231, 184],
+        [s * 220, 208],
+        [s * 204, 234],
+        [s * 186, 257],
+        [s * 171, 272],
+        [s * 155, 282],
+        [s * 139, 286],
+        [s * 123, 287],
         [0, 287],
       ])
       line(

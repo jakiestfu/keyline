@@ -1,5 +1,12 @@
 import { grip } from '../thumbstick.js'
 import type { Point } from '../projection.js'
+// Stroke choices affect linework only. Hidden surfaces still occlude other parts.
+// Test the camera normal, never the interaction state or the requested crop.
+export type StrokePolicy = 'always' | 'off-axis' | 'never'
+export function showStroke(policy: StrokePolicy = 'always', facing: number) {
+  return policy === 'always' || (policy === 'off-axis' && facing < 1 - 1e-8)
+}
+
 export type Component = {
   id: string
   name: string
@@ -11,6 +18,8 @@ export type Component = {
   press?: Point
   grip?: Point[][]
   ring?: number
+  strokes?: StrokePolicy
+  regions?: { id: string; vertices: number[] }[]
 }
 export function extent(points: Point[], axis: number) {
   let min = Infinity,
@@ -24,7 +33,7 @@ export function extent(points: Point[], axis: number) {
 
 // Retain adjacency for occluding contours. Creases are selected by dihedral
 // angle once, independent of camera orientation or rigid trigger movement.
-export function topology({ points, faces, edges, name }: Component) {
+export function topology({ points, faces, edges, name, id, ring, grip }: Component) {
   const seen = new Map<number, number>(),
     normals: Point[] = []
   for (let i = 0; i < faces.length; i += 3) {
@@ -53,13 +62,31 @@ export function topology({ points, faces, edges, name }: Component) {
       } else {
         const [nx, ny, nz] = normals[edges[index + 2]]
         edges[index + 3] = i / 3
-        edges[index + 4] = name !== 'scan' && (nx * x + ny * y + nz * z) / d < 0.49 ? 1 : 0
+        // A partly submerged button can expose its top face without
+        // exposing the silhouette of its walls. Keep cap rings and sharp
+        // creases for clipping, never the triangles inside the flat lid.
+        const step = Math.abs(v - u)
+        const rim =
+          id &&
+          !grip &&
+          ring &&
+          (step === 1 || step === ring - 1) &&
+          Math.floor(u / ring) === Math.floor(v / ring)
+        const crease = name !== 'scan' && (nx * x + ny * y + nz * z) / d < (id ? 0.95 : 0.49)
+        edges[index + 4] = rim || crease ? 1 : 0
       }
     }
   }
 }
 // Sweep the measured sections around the shell. Both sides share the
 // same samples so that the center plane has a single welded seam.
+export function compactRings(rows: Point[][]) {
+  // Keep the four extrema and the same angular samples in every pose.
+  // Tiny swept parts don't need 32 samples around each station.
+  if (rows[0].length === 32 && rows.length > 4)
+    return rows.map((row) => row.filter((_, i) => i % 2 === 0))
+  return rows
+}
 export function sweep(rows: Point[][], part?: Component): Component {
   const n = rows[0].length,
     faces: number[] = []
@@ -80,30 +107,9 @@ export function sweep(rows: Point[][], part?: Component): Component {
   }
 }
 
-// Reuse the original 3D samples and hinge data at a lower tessellation while
-// moving. Keep both end caps and every station on short profiles.
-const motionParts = new WeakMap<Component, Component>()
-export function motionPart(part: Component) {
-  const n = part.ring
-  if (!n || n < 16 || n % 2) return part
-  const cached = motionParts.get(part)
-  if (cached) return cached
-  const rows: Point[][] = []
-  const last = part.points.length / n - 1
-  for (let i = 0; i <= last; i++) {
-    if (last >= 10 && i % 2 && i !== last) continue
-    const row = []
-    for (let j = 0; j < n; j += 2) row.push(part.points[i * n + j])
-    rows.push(row)
-  }
-  const mesh = sweep(rows, part)
-  topology(mesh)
-  motionParts.set(part, mesh)
-  return mesh
-}
 // Keep the fixed boot out of the cap's fill and input bounds. A single
 // convex outline around both pieces would bridge the gap under the lip.
 export function stickParts(rows: Point[][], id: string) {
   const { crown, stem, grooves } = grip(rows)
-  return [sweep(stem), { ...sweep(crown), id, grip: grooves }]
+  return [sweep(compactRings(stem)), { ...sweep(compactRings(crown)), id, grip: grooves }]
 }

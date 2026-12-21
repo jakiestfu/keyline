@@ -29,29 +29,8 @@ function fadeContext(art: string, span: Bounds) {
   )
 }
 
-function frontSvg(layer: Front, model: View, paint: Paint, contrast: boolean) {
-  const { device, selected } = model
-  const { pad } = device
-  const { clip, fade, background, foreground } = layer
-  let context = ''
-  if (device.kind === 'gamepad') {
-    context = '<g stroke-opacity=".76" fill="none" stroke-width="2">'
-    for (const d of device.body) context += `<path fill="${paint.paper}" d="${d}"/>`
-    context += device.markings.join(paint.paper) + '</g>'
-  }
-  for (const k of background) {
-    if (pad && (k.id === 'lb' || k.id === 'rb')) {
-      const active = selected.includes(k)
-      context = paint.key(k, active, active || contrast ? 1 : 0.72) + context
-    } else {
-      const y = k.y + k.h / 2
-      const crop = k.x + k.w / 2 > clip.right - 12 || y > clip.bottom - 7 || y < clip.top + 7
-      context += paint.key(crop ? { ...k, legend: '' } : k, false, contrast ? 1 : pad ? 0.62 : 0.38)
-    }
-  }
-  // Only fade contextual artwork, keeping bound inputs and labels sharp.
-  let content = fade ? fadeContext(context, fade) : context
-  for (const k of foreground) content += paint.key(k, true)
+function frontSvg({ clip, fade, background, foreground }: Front) {
+  const content = (fade ? fadeContext(background, fade) : background) + foreground
   const box = rectangle(clip)
   return `<svg x="${box[0]}" y="${box[1]}" width="${box[2]}" height="${box[3]}" viewBox="${box.join(' ')}" overflow="hidden">${content}</svg>`
 }
@@ -83,7 +62,7 @@ function serialize(layer: Layer, model: View, options: Options, paint: Paint): s
     case 'token':
       return legendSvg(layer, paint)
     case 'front':
-      return frontSvg(layer, model, paint, !!options.highContrast)
+      return frontSvg(layer)
     case 'projection':
       return layer.art
     case 'prompt':

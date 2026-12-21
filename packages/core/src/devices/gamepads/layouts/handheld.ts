@@ -6,9 +6,6 @@ export function handheld({
   lite,
   oled,
   hull,
-  art,
-  box,
-  path,
   stick,
   dpad,
   face,
@@ -48,20 +45,13 @@ export function handheld({
         [unit, h],
       ])
   }
-  if (oled || lite) {
-    const bezel = lite ? 124 : 153
-    art.body += box(bezel, 14, width - bezel * 2, h - 27, 14)
-    const screen = lite ? 487 : 620
-    art.body += box((width - screen) / 2, (h - (screen * 9) / 16) / 2, screen, (screen * 9) / 16, 4)
-  } else art.body += path('M137 10V405M239 10V405')
   const x = lite ? 74 : 72,
     upper = lite ? 110 : 111,
     lower = lite ? 220 : 219
-  stick('ls', x, upper, 30, 5)
-  stick('rs', width - x, lower, 30, 5)
+  stick('ls', x, upper, 30)
+  stick('rs', width - x, lower, 30)
   dpad(x, lower, lite ? 38 : 46, lite ? 'cross' : 'buttons')
   face(width - x, upper, 32, 13)
   menus(lite ? 112 : 111, 46, 24, 20, lite ? 304 : 296, 33, width - (lite ? 106 : 100))
-  art.body += box((lite ? 106 : 100) - 13, (lite ? 304 : 296) - 13, 26, 26, 4)
   shoulders(lite ? 73 : 84, lite ? 84 : 96, 19)
 }

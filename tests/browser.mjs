@@ -374,7 +374,8 @@ try {
   await page.setViewportSize({ width: 1400, height: 900 })
   await button('Rotate in 3D').click()
   await svg.locator('[data-kind="mesh"]').first().waitFor()
-  assert.equal(await key('rt').count(), 0)
+  assert.equal(await svg.locator('[data-input="rt"][data-kind="mesh"]').count(), 0)
+  assert.equal(await key('rt').getAttribute('data-kind'), 'badge')
   await button('Triggers').click()
   assert.equal(await button('Front only').getAttribute('aria-pressed'), 'true')
   await button('Isometric').click()
@@ -433,7 +434,18 @@ try {
   await page.mouse.move(cx, cy)
   await page.mouse.down()
   await page.mouse.move(cx + 104, cy + 63, { steps: 8 })
+  const paths = () =>
+    svg.locator('path').evaluateAll((nodes) => nodes.map((el) => el.getAttribute('d')).join(' '))
+  const settle = () =>
+    page.evaluate(
+      () =>
+        new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+    )
+  await settle()
+  const held = await paths()
   await page.mouse.up()
+  await settle()
+  assert(held && held === (await paths()), 'Releasing the mouse must preserve the projected lines')
   await screen('rotating')
   assert(Number(await svg.getAttribute('data-yaw')) > 10)
   assert(Number(await svg.getAttribute('data-pitch')) > 5)
@@ -619,12 +631,12 @@ try {
         return probe.firstChild
       }
       const svg = draw({ view: 'front' })
-      const shell = svg.querySelector('svg > g[stroke-opacity]')
+      const shell = svg.querySelector('svg[viewBox]')
       const bounds = shell.getBBox()
       const [mm, hm] = padSize[controller]
       const ratio = controller === 'joycon' ? 376 / 408 : controller === 'joycon2' ? 420 / 464 : mm / hm
-      if (Math.abs(bounds.width / (bounds.y + bounds.height) / ratio - 1) > 0.02)
-        issues.push([controller, 'aspect', bounds.width / (bounds.y + bounds.height) / ratio])
+      if (Math.abs(bounds.width / bounds.height / ratio - 1) > 0.02)
+        issues.push([controller, 'aspect', bounds.width / bounds.height / ratio])
       for (const view of ['quarter', 'flat', 'iso']) {
         const zoomed = draw({
           view,

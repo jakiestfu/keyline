@@ -1,5 +1,5 @@
 import type { Pad } from './pads.js'
-import { silhouette, smooth, loft, type Point, type Section } from './projection.js'
+import { loft, type Point, type Section } from './projection.js'
 
 export const joySticks = (pad: Pad) =>
   pad === 'joycon' || pad === 'joycon2' || pad === 'switchOLED' || pad === 'switch2Handheld'
@@ -51,24 +51,4 @@ export function frontGrip(r: number) {
   const inner = +(r * profile[0][1]).toFixed(2),
     outer = +(r * profile[2][1]).toFixed(2)
   return `<g transform="translate(${r} ${r})" fill="none" stroke="currentColor" stroke-width="1.45"><circle r="${inner}"/><path d="M${inner} 0H${outer}M-${inner} 0H-${outer}M0 ${inner}V${outer}M0 -${inner}V-${outer}"/></g>`
-}
-
-// Procedural views use the same projected sections without loading the optional pack.
-export function projectedGrip(rows: Point[][], facing: number) {
-  const { crown, stem, grooves } = grip(rows)
-  const rim =
-    facing > 0.14
-      ? `<path stroke="currentColor" stroke-width="1.45" fill="none" d="${
-          smooth(grooves[0].slice(0, -1), true) +
-          grooves
-            .slice(1)
-            .map((line) => smooth(line))
-            .join('')
-        }"/>`
-      : ''
-  return {
-    cap: `<path d="${silhouette(crown)}"/>` + rim,
-    base: `<path stroke-width="1.35" d="${silhouette(stem)}"/>`,
-    crown,
-  }
 }

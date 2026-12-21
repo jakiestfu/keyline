@@ -4,8 +4,6 @@ export function handheld2({
   width,
   joy,
   hull,
-  art,
-  box,
   capture,
   stick,
   dpad,
@@ -38,10 +36,6 @@ export function handheld2({
     ]
     hull(rail)
     hull(mirror(rail))
-    for (const x of [155, width - 155]) {
-      for (let i = 0; i < 4; i++) art.body += box(x - 2, 209 + 13 * i, 4, 5, 1)
-      for (const y of [77, 312]) art.body += box(x - 4, y, 9, 73, 4)
-    }
   } else {
     hull([
       [142, 2],
@@ -49,10 +43,9 @@ export function handheld2({
       [width - 142, 462],
       [142, 462],
     ])
-    art.body += box(194, 35, 700, 394, 6)
   }
-  stick('ls', 74, 121, 33, 5)
-  stick('rs', width - 74, 237, 33, 5)
+  stick('ls', 74, 121, 33)
+  stick('rs', width - 74, 237, 33)
   dpad(74, 237, 48, 'buttons')
   face(width - 74, 121, 34, 17)
   menus(116, 55, 24, 22, 320, 31, width - 103)

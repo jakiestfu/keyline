@@ -3,7 +3,7 @@
 import '../../packages/core/dist/meshes.js'
 import { model } from '../../packages/core/dist/models.js'
 import { gamepad } from '../../packages/core/dist/pads.js'
-import { drawModel } from '../../packages/core/dist/hidden.js'
+import { traceModel } from '../../packages/core/dist/hidden.js'
 import { camera, rad, fmt } from '../../packages/core/dist/projection.js'
 
 const { width, height, keys } = gamepad('switch')
@@ -177,7 +177,6 @@ function hud(i, { yaw, ls = zero, rs = zero, lt = 0, rt = 0 }) {
   }
   return a
 }
-const empty = new Set()
 export function render(i, state) {
   const {
     yaw,
@@ -194,15 +193,14 @@ export function render(i, state) {
   const project = ([x, y, z]) => view([x, y - height / 2, z])
   const facing = view([0, 0, -1])[2],
     top = view([0, -1, 0])[2]
-  const { art } = drawModel(
-    posed(ls, rs),
-    project,
-    { triggers: { travel: { lt, rt } } },
-    keys,
-    empty,
-    facing,
-    top,
+  const trace = traceModel(posed(ls, rs), project, view, keys, facing, top, (id) =>
+    id === 'lt' ? lt : rt,
   )
+  const art =
+    trace.shell +
+    trace.controls
+      .map(({ key, shape }) => `<g data-input="${key.id}" stroke-width="1.35">${shape}</g>`)
+      .join('')
   const [fx, fy] = project(focus)
   const side = i === 0 ? sin(yaw * rad) ** 2 : 0
   const mag = (1.78 - side * 0.22) * zoom

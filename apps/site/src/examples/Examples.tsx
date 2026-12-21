@@ -13,8 +13,8 @@ import { examples, exampleConfig } from './catalog'
 import '../style.css'
 import './examples.css'
 
-const tabs = { js: 'JS', react: 'React', cli: 'CLI', json: 'JSON' }
-const modes = ['full', 'fitted', 'single', 'list', '3D', 'text'] as const
+const tabs = { react: 'React', js: 'JS', cli: 'CLI', json: 'JSON' }
+const modes = ['full', 'fitted', 'single', 'list', 'Rotate', 'text'] as const
 const catalog = {
   Games: examples.filter((item) => (item.category ?? 'Games') === 'Games'),
   Applications: examples.filter((item) => item.category === 'Applications'),
@@ -40,8 +40,15 @@ function actionChoices(config: Config, options: Options) {
 export default function Examples() {
   const [example, select] = useState(examples[0])
   const [selection, set] = useState(() => exampleConfig(examples[0]))
-  const config = { ...selection, dark: useDark() }
-  const [tab, show] = useState<keyof typeof tabs>('js')
+  const config = {
+    ...selection,
+    dark: useDark(),
+    triggers:
+      selection.mode === 'single' || !selection.triggers.travel
+        ? selection.triggers
+        : { travel: selection.triggers.travel },
+  }
+  const [tab, show] = useState<keyof typeof tabs>('react')
 
   useEffect(() => {
     function load() {
@@ -60,7 +67,7 @@ export default function Examples() {
     window.addEventListener('controls-rotate', rotate)
     return () => window.removeEventListener('controls-rotate', rotate)
   }, [])
-  const view = config.rotatable ? '3D' : config.text ? 'text' : config.mode
+  const view = config.rotatable ? 'Rotate' : config.text ? 'text' : config.mode
   const lang = tab === 'react' ? tab : 'js'
   const { options, code, install } = derive({ ...config, lang })
   const source =
@@ -74,7 +81,7 @@ export default function Examples() {
           )
         : code
   const edit = '../editor/#play=' + encodeURIComponent(JSON.stringify({ ...config, lang }))
-  const change = (patch: Partial<Config>) => set({ ...config, ...patch })
+  const change = (patch: Partial<Config>) => set({ ...selection, ...patch })
   const device = (id: string) => {
     const next = exampleConfig(example, id)
     const current = config.bindings.find((b, i) => (b.id ?? String(i)) === config.action)
@@ -196,10 +203,10 @@ export default function Examples() {
                     aria-pressed={view === mode}
                     onClick={() =>
                       change({
-                        mode: mode === '3D' || mode === 'text' ? 'full' : mode,
-                        rotatable: mode === '3D',
+                        mode: mode === 'Rotate' || mode === 'text' ? 'full' : mode,
+                        rotatable: mode === 'Rotate',
                         text: mode === 'text',
-                        rotation: mode === '3D' ? { yaw: -26, pitch: -18 } : undefined,
+                        rotation: mode === 'Rotate' ? { yaw: -26, pitch: -18 } : undefined,
                       })
                     }
                   >

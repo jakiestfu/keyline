@@ -116,7 +116,7 @@ test('controller prompts distinguish position, gesture and device family', () =>
   assert.match(draw('switch2', 'south'), /<circle.*>B<\/text>/)
   assert.match(draw('xbox', 'south'), /<circle.*>A<\/text>/)
   assert.match(draw('dualsense', 'south'), /<circle.*<path/)
-  assert.match(draw('switch2', 'start'), /<rect[^>]+rx="14".*>\+<\/text>/)
+  assert.match(draw('switch2', 'start'), /<circle[^>]+r="14".*>\+<\/text>/)
   assert.match(draw('switch2Handheld', 'start'), /<path/)
   assert.match(draw('switch2', 'up'), /<path/)
   assert.match(draw('joycon2', 'up', { joyCon: 'left' }), /<circle.*>↑<\/text>/)
@@ -344,20 +344,26 @@ test('a single face action keeps its accessible name while angled-only is select
 })
 
 test('front, flat and rear use the same solids and keep travel inside a stable crop', async () => {
-  const { camera, silhouette } = await import('../packages/core/dist/projection.js')
+  const { camera } = await import('../packages/core/dist/projection.js')
   const { shoulder, angles } = await import('../packages/core/dist/shoulders.js')
-  const { projectSolid } = await import('../packages/core/dist/solid.js')
+  const { model } = await import('../packages/core/dist/models.js')
+  const { traceModel } = await import('../packages/core/dist/hidden.js')
   assert.deepEqual(angles({}), [38, 110])
   assert.deepEqual(angles({ view: 'flat', elevation: 0 }), [0, 90])
   for (const pad of Object.keys(pads)) {
-    const { solid, width, body } = gamepad(pad)
-    const project = camera(180, 0)
-    for (const mesh of solid.hulls) {
-      const projected = projectSolid(mesh, (p) => {
-        const [x, y, z] = project(p)
-        return [x + width / 2, y, z]
-      })
-      assert(body.includes(silhouette(projected)), pad)
+    const { keys, width, height } = gamepad(pad)
+    const direction = camera(180, 0)
+    const project = ([x, y, z]) => direction([x - width / 2, y, z])
+    const trace = traceModel(model(pad, width, height, keys), project, direction, keys, 1, 0, () => 0)
+    for (const pose of [
+      { mode: 'full' },
+      { mode: 'fitted' },
+      { mode: 'full', rotatable: true },
+      { mode: 'full', rotation: { yaw: 0, pitch: 0 } },
+    ]) {
+      const svg = renderSvg(sample, { device: 'gamepad', controller: pad, labels: false, ...pose })
+      assert(svg.includes(trace.shell), pad + ' shell')
+      for (const { key, shape } of trace.controls) assert(svg.includes(shape), pad + ' ' + key.id)
     }
     for (const focus of ['lt', 'rt']) {
       const full = shoulder(pad, focus, { view: 'quarter', zoom: 1 })
@@ -479,7 +485,7 @@ test('controller meshes hide occluded triggers and project independent analog tr
     const front = renderSvg(binding, opts)
     assert.match(front, /data-kind="mesh"/, controller)
     if (controller === 'xbox' || controller === 'dualsense')
-      assert.doesNotMatch(front, /data-input="[rl]t"/)
+      assert.doesNotMatch(front, /data-input="[rl]t"[^>]*data-kind="mesh"/)
     if (['deck', 'switchLite', 'switchOLED'].includes(controller)) assert.match(front, /CC BY 4.0/)
     const svgAt = (rt) => renderSvg(binding, { ...opts, triggers: { view: 'iso', travel: { rt } } })
     const paths = [0, 0.5, 1].map((value) => {

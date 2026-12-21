@@ -6,8 +6,7 @@ import { playstation } from './devices/gamepads/layouts/playstation.js'
 import { pro } from './devices/gamepads/layouts/pro.js'
 import { classic } from './devices/gamepads/layouts/classic.js'
 import { frontGrip, joySticks } from './thumbstick.js'
-import { camera, silhouette, type Project } from './projection.js'
-import { createSolid, projectSolid, type Contour, type Solid } from './solid.js'
+import { createSolid, type Contour, type Solid } from './solid.js'
 import type { Geometry, KeyShape } from './boards.js'
 import { gamepads, padSize, type Pad } from './devices/catalog.js'
 import { gamepadInputs } from './devices/gamepads/inputs.js'
@@ -16,7 +15,7 @@ export { family } from './devices/identify.js'
 export { pads, padSize, type Pad } from './devices/catalog.js'
 export { buttons, extraButtons, type Button } from './devices/buttons.js'
 
-type Controller = Geometry & { kind: 'gamepad'; solid: Solid; body: string[]; markings: string[] }
+type Controller = Geometry & { kind: 'gamepad'; solid: Solid }
 const layouts = { classic, playstation, pro, handheld, handheld2, deck, retro }
 const cache = new WeakMap<object, Controller>()
 const path = (d: string) => `<path d="${d}"/>`
@@ -56,17 +55,8 @@ function createLayout(p: Pad) {
           ? 10
           : 0
   const yScale = handheld2 || deck || oled || joy || lite ? 1 : height / ((sn ? 265 : 400) - lift)
-  const art = { body: '', fragments: [] as string[] }
   const contours: Contour[] = []
   const hull = (curve: Contour) => contours.push(curve)
-  const cameraFront = camera(180, 0)
-  const project: Project = (v) => {
-    const [x, y, z] = cameraFront(v)
-    return [x + width / 2, y, z]
-  }
-  // Keep circular parts circular when mapping authored outlines to their physical aspect ratio.
-  const outline = (d: string) =>
-    (art.body += `<g transform="scale(1 ${yScale}) translate(0 ${-lift})">${path(d)}</g>`)
   const add = (
     id: Button,
     x: number,
@@ -89,14 +79,7 @@ function createLayout(p: Pad) {
     keys.push(k)
     return k
   }
-  const circle = (x: number, y: number, r: number) => (art.body += ring(x, (y - lift) * yScale, r))
-  // Keep the shape data cached, leaving a slot for the current paper color at each socket.
-  const socket = (x: number, y: number, r: number) => {
-    art.fragments.push(art.body + '<circle fill="')
-    art.body = `" cx="${x}" cy="${(y - lift) * yScale}" r="${r}"/>`
-  }
-  const stick = (id: 'ls' | 'rs', x: number, y: number, r: number, bezel = 9) => {
-    socket(x, y, r + bezel)
+  const stick = (id: 'ls' | 'rs', x: number, y: number, r: number) => {
     add(
       id,
       x,
@@ -115,7 +98,7 @@ function createLayout(p: Pad) {
           ? ring(r, r, r) +
             `<g transform="translate(${r} ${r}) scale(${r / 17})" stroke="currentColor" fill="none">${path(symbols[i])}</g>`
           : undefined
-      add(
+      const key = add(
         id,
         x + [0, d, -d, 0][i] * (sn ? 1.12 : 1),
         y + ([d, 0, 0, -d][i] * (sn ? 0.87 : 1)) / yScale,
@@ -124,6 +107,7 @@ function createLayout(p: Pad) {
         'circle',
         art,
       )
+      if (art) key.symbol = symbols[i]
     })
   }
   const dpad = (
@@ -134,14 +118,12 @@ function createLayout(p: Pad) {
   ) => {
     const ids = ['up', 'right', 'down', 'left'] as const
     const factor = r / 44
-    const transform = `translate(${x} ${(y - lift) * yScale}) scale(${factor})`
     const outline =
       style === 'dish'
         ? 'M-17 -42H17L42 -17V17L17 42H-17L-42 17V-17Z M-17 -42V-17H-42M42 -17H17V-42M17 42V17H42M-42 17H-17V42'
         : style === 'cross'
           ? cross
           : ''
-    if (outline) art.body += `<g transform="${transform}">${path(outline)}</g>`
     ids.forEach((id, i) => {
       const d = (style === 'buttons' ? 31 : 28) * factor,
         t = style === 'buttons' ? 12.5 * factor : 16 * factor
@@ -164,6 +146,7 @@ function createLayout(p: Pad) {
         style === 'buttons' ? 'circle' : 'pad',
         art,
       )
+      if (style === 'cross') key.rocker = true
       // A direction on a shared rocker needs its surrounding cross or dish.
       if (outline)
         key.prompt = `<g transform="translate(${t} ${t}) rotate(${i * 90}) scale(${t / 44})" stroke-width="4">${path(outline)}<path d="M-11 -20L0 -36L11 -20Z" stroke="none" fill="currentColor"/></g>`
@@ -181,6 +164,10 @@ function createLayout(p: Pad) {
     for (const id of ['select', 'start'] as const) {
       const start = id === 'start'
       const key = add(id, start ? width - x : x, y, w, h, 'pill')
+      if (definition.layout === 'pro') {
+        key.kind = 'circle'
+        key.symbol = start ? 'M-6 0H6M0 -6V6' : 'M-6 0H6'
+      }
       if (sn) key.promptLegend = start ? 'Start' : 'Select'
       if (definition.legends?.[id] !== undefined) continue
       if (handheld2 || definition.layout === 'handheld') {
@@ -197,6 +184,7 @@ function createLayout(p: Pad) {
               ? 'M-3 -5L4 0L-3 5Z'
               : 'M3 -5L-4 0L3 5Z'
             : 'M-2 -2H6V4H-2ZM-4 2H-6V-4H2'
+        key.symbol = icon
         key.art =
           box(0, 0, w, h, Math.min(w, h) / 2) +
           `<g transform="translate(${w / 2} ${h / 2})" stroke="currentColor" fill="none">${path(icon)}</g>`
@@ -211,13 +199,19 @@ function createLayout(p: Pad) {
         definition.style === 'xbox'
           ? 'M7 7Q21 13 26 26M25 7Q11 13 6 26'
           : 'M8 15L16 8L24 15H22V23H10V15Z'
+      home.symbol =
+        definition.style === 'xbox'
+          ? 'M-9 -9Q5 -3 10 10M9 -9Q-5 -3 -10 10'
+          : 'M-8 -1L0 -8L8 -1H6V7H-6V-1Z'
       home.art =
         ring(homeSize / 2, homeSize / 2, homeSize / 2) +
         `<g transform="scale(${homeSize / 32})" stroke="currentColor" fill="none">${path(icon)}</g>`
     }
   }
-  const capture = (x: number, y: number) =>
-    add('capture', x, y, 25, 25, 'pad', box(0, 0, 25, 25, 4) + detail(ring(12.5, 12.5, 8)))
+  const capture = (x: number, y: number) => {
+    const cap = add('capture', x, y, 25, 25, 'pad', box(0, 0, 25, 25, 4) + detail(ring(12.5, 12.5, 8)))
+    cap.symbol = 'M8 0A8 8 0 1 1 -8 0A8 8 0 1 1 8 0'
+  }
   const shoulders = (x: number, w: number, low: number, span = 0.63) => {
     for (const right of [false, true]) {
       const a = right ? width - x : x
@@ -231,18 +225,11 @@ function createLayout(p: Pad) {
     definition,
     width,
     height,
-    yScale,
-    lift,
     joy,
     lite,
     oled,
     hull,
-    outline,
-    art,
-    box,
     capture,
-    path,
-    circle,
     stick,
     dpad,
     face,
@@ -251,7 +238,8 @@ function createLayout(p: Pad) {
     shoulders,
     keys,
     contours,
-    project,
+    yScale,
+    lift,
   }
 }
 export type Layout = ReturnType<typeof createLayout>
@@ -262,33 +250,9 @@ export function gamepad(p: Pad): Controller {
   if (cached) return cached
   const layout = createLayout(p)
   layouts[definition.layout](layout)
-  const { width, height, keys, contours, project, yScale, lift, art } = layout
+  const { width, height, keys, contours, yScale, lift } = layout
   const solid = createSolid(p, width, contours, yScale, lift, keys)
-  // The opaque face hides the rear levers and the lower part of each bumper.
-  const body = solid.hulls.map((h) => silhouette(projectSolid(h, project)))
-  const markings = [...art.fragments, art.body]
-  for (const k of keys) {
-    if (k.id === 'lb' || k.id === 'rb') {
-      const offset: Project = (p) => {
-        const [x, y, z] = project(p)
-        return [x - k.x, y - k.y, z]
-      }
-      k.art = path(silhouette(projectSolid(solid.bumpers[k.id], offset)))
-    }
-    const part = solid.controls.find((c) => c.id === k.id)
-    if (part) {
-      const [x, y] = project(part.center)
-      // The axial silhouette of a turned cap is a circle. Recover its
-      // radius from the widest ring to keep the SVG arc mathematically exact.
-      if (part.mesh) {
-        const radius = Math.max(...part.mesh.map((row) => Math.abs(project(row[0])[0] - x)))
-        k.w = k.h = +(2 * radius).toFixed(4)
-      }
-      k.x = x - k.w / 2
-      k.y = y - k.h / 2
-    }
-  }
-  const result: Controller = { kind: 'gamepad', keys, width, height, body, markings, solid }
+  const result: Controller = { kind: 'gamepad', keys, width, height, solid }
   cache.set(definition, result)
   return result
 }

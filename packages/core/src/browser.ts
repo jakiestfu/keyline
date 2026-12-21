@@ -186,7 +186,6 @@ export function mount(root: HTMLElement, source: Source, options: Options = {}) 
         legends: { ...legends, ...options.legends },
       },
       options,
-      pointer.moving(),
     )
     surface.replace(svg, controller, options)
     ui.sync(description, options, held)

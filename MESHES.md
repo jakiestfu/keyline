@@ -1,6 +1,8 @@
 # Controller geometry
 
-The optional mesh entry point registers a compact model pack in the current instance of the core. Import it in both server and browser entries for identical output. The playground imports it when selecting a gamepad or automatic input. The editor ZIP and CLI include the same geometry for gamepads. The close-up and orbit cameras share one triangle renderer. The static front diagram uses a simplified outline and analytic control shapes. Keyboard cases and keycaps are procedural.
+The optional mesh entry point registers a compact model pack in the current instance of the core. Import it in both server and browser entries for identical output. The playground imports it when selecting a gamepad or automatic input. The editor ZIP and CLI include the same geometry for gamepads. Full, Fitted, rotation and shoulder close-ups project the same mesh. Fitted changes the crop and fade. The camera controls which strokes appear. Head-on keycaps show their outer rim once, with the walls and top edges visible at oblique angles. The mesh stays fixed through drag, inertia and release.
+
+Cross-shaped directional pads use a single [Sculta solid](scripts/models/rocker.sculta) fitted to each model’s control envelope. Its four press regions share one continuous rim. The profile is an approximation based on [Nintendo’s front diagram](https://en-americas-support.nintendo.com/app/answers/detail/a_id/68527/). Separate direction buttons and dished pads keep their device-specific geometry.
 
 ## Sources and limits
 

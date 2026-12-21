@@ -187,34 +187,81 @@ export const examples: Example[] = [
     category: 'Applications',
     id: 'photoshop',
     title: 'Photoshop',
-    topic: 'History · Modifier shortcuts',
+    topic: 'Painting and retouching',
     reference:
-      'https://helpx.adobe.com/photoshop/desktop/get-started/set-up-toolbars-panels/use-undo-redo-commands.html',
+      'https://helpx.adobe.com/content/dam/help/en/photoshop/using/default-keyboard-shortcuts/photoshop-keyboard-shortcuts.pdf#page=5',
     devices: { macbook: 'macOS', ansi: 'Windows' },
-    mode: 'single',
-    action: '1',
-    bindings: (device) => {
-      const modifier = device === 'macbook' ? 'MetaLeft' : 'ControlLeft'
-      return [
-        { label: 'Undo', chord: [modifier, 'KeyZ'] },
-        { label: 'Redo', chord: [modifier, 'ShiftLeft', 'KeyZ'] },
-      ]
-    },
+    bindings: [
+      { label: 'Eraser', key: 'e' },
+      { label: 'Clone stamp', key: 's' },
+      { label: 'Default colors', key: 'd' },
+      { label: 'Swap colors', key: 'x' },
+      { label: 'Brush', key: 'b' },
+    ],
   },
   {
     category: 'Applications',
     id: 'blender',
     title: 'Blender',
-    topic: '3D viewport · Numeric keypad',
+    topic: 'Object transforms · Choose a tool, then an axis',
     reference:
-      'https://studio.blender.org/training/blender-fundamentals-45-lts/blender_4-5_lts_viewport-navigation/',
-    devices: { ansi: 'Full size', '96': '96%', 'magic-wide': 'Magic Keyboard' },
+      'https://studio.blender.org/training/blender-fundamentals-45-lts/blender_4-5_lts_selecting-transform/',
+    devices: { tkl: 'Tenkeyless', macbook: 'MacBook' },
     bindings: [
-      { label: 'Front', code: 'Numpad1' },
-      { label: 'Right', code: 'Numpad3' },
-      { label: 'Top', code: 'Numpad7' },
-      { label: 'Projection', code: 'Numpad5' },
-      { label: 'Orbit', codes: ['Numpad2', 'Numpad4', 'Numpad6', 'Numpad8'] },
+      { label: 'Move', key: 'g' },
+      { label: 'Rotate', key: 'r' },
+      { label: 'Scale', key: 's' },
+      { label: 'Constrain to axis', keys: ['x', 'y', 'z'] },
+    ],
+  },
+  {
+    category: 'Applications',
+    id: 'ableton-live',
+    title: 'Ableton Live',
+    topic: 'Computer MIDI keyboard · Play with the letter keys',
+    reference: 'https://www.ableton.com/en/manual/routing-and-i-o/',
+    devices: { macbook: 'MacBook', ansi: 'Full size' },
+    bindings: [
+      { label: 'Black keys', keys: ['w', 'e', 't', 'y', 'u'] },
+      { label: 'White keys', keys: ['a', 's', 'd', 'f', 'g', 'h', 'j'] },
+      { label: 'Octave', sublabel: 'Down / up', keys: ['z', 'x'] },
+      { label: 'Velocity', sublabel: 'Lower / raise', keys: ['c', 'v'] },
+    ],
+  },
+  {
+    category: 'Applications',
+    id: 'vscode',
+    title: 'VS Code',
+    topic: 'Navigating and editing code',
+    reference: 'https://code.visualstudio.com/docs/reference/default-keybindings',
+    devices: { macbook: 'macOS', ansi: 'Windows' },
+    mode: 'list',
+    bindings: (device) => {
+      const mod = device === 'macbook' ? 'MetaLeft' : 'ControlLeft'
+      return [
+        { group: 'Navigation', label: 'Open file', chord: [mod, 'KeyP'] },
+        { group: 'Navigation', label: 'Go to symbol', chord: [mod, 'ShiftLeft', 'KeyO'] },
+        { group: 'Navigation', label: 'Command palette', chord: [mod, 'ShiftLeft', 'KeyP'] },
+        { group: 'Editing', label: 'Select next match', chord: [mod, 'KeyD'] },
+        { group: 'Editing', label: 'Select all matches', chord: [mod, 'ShiftLeft', 'KeyL'] },
+        { group: 'Editing', label: 'Toggle line comment', chord: [mod, 'Slash'] },
+      ]
+    },
+  },
+  {
+    category: 'Applications',
+    id: 'youtube',
+    title: 'YouTube',
+    topic: 'Playback · Step through frames while paused',
+    reference: 'https://support.google.com/youtube/answer/7631406?hl=en',
+    devices: { ansi: 'Full size', macbook: 'MacBook' },
+    bindings: [
+      { label: 'Back 10 s', key: 'j' },
+      { label: 'Play / pause', key: 'k' },
+      { label: 'Ahead 10 s', key: 'l' },
+      { label: 'Mute', key: 'm' },
+      { label: 'Previous frame', code: 'Comma' },
+      { label: 'Next frame', code: 'Period' },
     ],
   },
 ]

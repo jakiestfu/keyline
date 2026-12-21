@@ -69,6 +69,8 @@ Each action has a label and a keyboard binding, a gamepad binding or both. Use s
 
 [Ocarina of Time](https://jakiestfu.github.io/keyline/examples/#ocarina-of-time) groups directions and shows secondary actions. [Silksong](https://jakiestfu.github.io/keyline/examples/#silksong) uses button positions across consoles. Labels describe the controls. Your game handles the timing of taps and holds.
 
+For desktop shortcuts, see how [Ableton Live](https://jakiestfu.github.io/keyline/examples/#ableton-live) maps piano notes to letter keys and [VS Code](https://jakiestfu.github.io/keyline/examples/#vscode) groups shortcuts by task on macOS and Windows. [Download 16 keyboard examples](https://jakiestfu.github.io/keyline/downloads/keyboard-examples.zip) with SVGs, JSON and an offline gallery.
+
 Use `satisfies readonly Binding[]` in TypeScript. The same group name joins callouts in a diagram. Single prompts keep their individual action labels and sublabels.
 
 ```ts

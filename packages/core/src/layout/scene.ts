@@ -2,7 +2,7 @@ import type { KeyShape } from '../boards.js'
 import { messages, type ControlsDescription } from '../accessibility.js'
 import type { Options, resolveView } from '../model.js'
 import type { orbit } from '../orbit.js'
-import { bounds, extent, leaders, type Bounds, type Callout } from './callouts.js'
+import { bounds, padded, extent, leaders, type Bounds, type Callout } from './callouts.js'
 import { closeups, type Closeup } from './shoulders.js'
 
 import { listScene, tokenFor, sideLabels, type LegendLayer } from './legend.js'
@@ -12,8 +12,8 @@ export type Front = {
   type: 'front'
   clip: Bounds
   fade?: Bounds
-  background: KeyShape[]
-  foreground: KeyShape[]
+  background: string
+  foreground: string
 }
 export type Layer =
   | LegendLayer
@@ -177,6 +177,7 @@ function promptScene(
 
 function frontScene(
   view: View,
+  projection: Projection,
   description: ControlsDescription,
   options: Options,
   scale: number,
@@ -188,51 +189,51 @@ function frontScene(
     detailIds,
     mode,
   } = view
-  const bound = new Set(selected)
-  const front = selected.filter((k) => !detailIds.has(k.id))
+  // A hidden lever shares the projected bumper anchor. Its badge still
+  // carries the actual trigger identity and receives pressure events.
+  const anchor = (key: KeyShape) => {
+    const hit =
+      projection.visible.get(key.id) ??
+      (key.kind === 'trigger' ? projection.visible.get(key.id[0] + 'b') : undefined)
+    return hit ? { ...key, x: hit.x, y: hit.y, w: hit.w, h: hit.h } : key
+  }
+  const targets = pad ? keys.map(anchor) : keys
+  const front = selected.filter((k) => !detailIds.has(k.id)).map(anchor)
   const dense = pad && (groups.length >= 5 || selected.some((k) => /^[lr][bt]$/.test(k.id)))
   const sides = options.labelLayout === 'columns' || (options.labelLayout !== 'spatial' && dense)
   const fit = mode === 'fitted' && front.some((k) => k.kind !== 'trigger')
   const margin = pad ? 97 : 65
-  const full = { left: 0, top: 0, right: width, bottom: height }
+  const { x, y, w, h } = projection.box
+  const full = { left: x - 2, top: y - 2, right: x + w + 2, bottom: y + h + 2 }
   const b = fit ? bounds(front) : full
   // Fade around the full selection even if it touches a device edge.
-  const crop = {
-    left: b.left - margin,
-    right: b.right + margin,
-    top: b.top - margin,
-    bottom: b.bottom + margin,
-  }
+  const crop = padded(b, margin)
   const clip = fit
     ? {
-        left: Math.max(0, crop.left),
-        right: Math.min(width, crop.right),
-        top: Math.max(0, crop.top),
-        bottom: Math.min(height, crop.bottom),
+        left: Math.max(full.left, crop.left),
+        right: Math.min(full.right, crop.right),
+        top: Math.max(full.top, crop.top),
+        bottom: Math.min(full.bottom, crop.bottom),
       }
     : full
   const { left, right, top, bottom } = clip
   const fade = fit && !options.highContrast && options.fade !== false ? crop : undefined
-  const background: KeyShape[] = [],
-    foreground: KeyShape[] = []
-  for (const k of keys) {
-    if (k.x > right || k.y > bottom || k.x + k.w < left || k.y + k.h < top || k.kind === 'trigger')
-      continue
-    if (bound.has(k) && (!pad || (k.id !== 'lb' && k.id !== 'rb'))) foreground.push(k)
-    else background.push(k)
-  }
-  const layers: Layer[] = [{ type: 'front', clip, fade, background, foreground }]
+  const layers: Layer[] = [
+    { type: 'front', clip, fade, background: projection.art, foreground: projection.foreground },
+  ]
   const box = { ...clip }
+  const scene: Scene = { box, layers }
+  if (view.rotating) scene.pose = { yaw: projection.yaw, pitch: projection.pitch }
   if (labels) {
     const size = scale * Math.max(14, Math.min(25, (right - left) / 39))
     const mainGroups = groups.filter((g) => !g.keys.some((k) => detailIds.has(k.id)))
     if (sides) {
-      const scene = { box, layers }
       sideLabels(
         scene,
         clip,
         keys,
         mainGroups,
+        targets,
         description.actions.filter((a) => mainGroups.some((g) => g.id === a.id)),
         Math.max(18, (right - left) / 36) * scale,
         pad,
@@ -241,7 +242,12 @@ function frontScene(
       return scene
     }
     const center = fit ? (b.top + b.bottom) / 2 : height / 2
-    for (const line of leaders(mainGroups, center, size, keys)) {
+    for (const line of leaders(
+      mainGroups.map((g) => ({ ...g, keys: g.keys.map(anchor) })),
+      center,
+      size,
+      targets,
+    )) {
       const sign = line.top ? -1 : 1
       const rail = line.top ? top - size * 2 : bottom + size * 2
       const start = line.y + sign * (pad ? 0 : -2.5)
@@ -260,7 +266,7 @@ function frontScene(
       })
     }
   }
-  return { box, layers }
+  return scene
 }
 
 export function compose(
@@ -288,10 +294,13 @@ export function compose(
       messages(options).or,
     )
   }
-  if (projection) scene = projectedScene(view, projection, scale, labels)
+  if (projection)
+    scene = projection.front
+      ? frontScene(view, projection, description, options, scale, labels)
+      : projectedScene(view, projection, scale, labels)
   else if (isolated) scene = { box: { left: 0, top: 0, right: 0, bottom: 0 }, layers: [] }
   else if (single && groups.length) scene = promptScene(view, description, scale, labels)
-  else scene = frontScene(view, description, options, scale, labels)
+  else scene = listScene(description, view.device.keys, 16 * scale, labels, false, messages(options).or)
   const { box, layers } = scene
   if (shoulders.length) layers.push(...closeups(view, box, scale, labels))
   const notes = description.actions

@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>
+    {{name}} · Keyboard examples</title
+  ><style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      background: #faf9f5;
+      color: #121212;
+      font: 15px system-ui;
+      margin: 0;
+      letter-spacing: -0.025em;
+    }
+    button,
+    select,
+    a {
+      color: inherit;
+      font: inherit;
+      letter-spacing: inherit;
+      cursor: pointer;
+    }
+    button,
+    select {
+      border: 1px solid #12121232;
+      background: transparent;
+      border-radius: 8px;
+      padding: 9px 13px;
+    }
+    button:hover,
+    select:hover {
+      background: #edece6;
+    }
+    header,
+    footer,
+    .tools {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 16px 4vw;
+    }
+    header {
+      border-bottom: 1px solid #12121230;
+    }
+    strong {
+      font-size: 22px;
+      letter-spacing: -0.05em;
+    }
+    h1 {
+      margin: 0;
+      border-left: 1px solid #12121230;
+      padding-left: 14px;
+      font-size: 16px;
+      font-weight: 500;
+    }
+    main {
+      max-width: 1300px;
+      margin: auto;
+    }
+    .tools {
+      padding-top: 26px;
+    }
+    .push {
+      margin-left: auto;
+    }
+    #art {
+      height: clamp(310px, 62vh, 720px);
+      display: grid;
+      grid-template-rows: minmax(0, 1fr) auto;
+      justify-items: center;
+      padding: 24px 4vw;
+      gap: 12px;
+    }
+    #art > svg {
+      height: 100%;
+      width: 100%;
+      min-height: 0;
+    }
+    #art.single > svg {
+      max-width: 390px;
+    }
+    #art.list > svg {
+      max-width: 430px;
+    }
+    #art [data-camera] {
+      display: flex;
+      gap: 6px;
+    }
+    footer {
+      border-top: 1px solid #12121230;
+    }
+    a {
+      text-underline-offset: 3px;
+    }
+    details {
+      margin: 0 4vw 40px;
+    }
+    summary {
+      cursor: pointer;
+      font-weight: 600;
+      padding: 10px 0;
+    }
+    pre {
+      overflow: auto;
+      padding: 18px 20px;
+      background: #eeede7;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+    #save {
+      background: #121212;
+      color: #faf9f5;
+      border-radius: 30px;
+    }
+    select {
+      max-width: 100%;
+    }
+    @media (max-width: 670px) {
+      .tools select {
+        flex: 1;
+      }
+      #case {
+        flex-basis: 100%;
+      }
+      .push {
+        margin: 0;
+      }
+      h1 {
+        font-size: 14px;
+      }
+      footer {
+        font-size: 13px;
+      }
+      #art {
+        height: 48svh;
+      }
+    }
+  </style>
+  <body>
+    <header>
+      <strong>{{name}}</strong>
+      <h1>Keyboard examples</h1>
+    </header>
+    <main>
+      <div class="tools">
+        <select id="case" aria-label="Example"></select
+        ><select id="layout" aria-label="Layout"></select
+        ><select id="mode" aria-label="View">
+          <option value="fitted">Fitted</option>
+          <option value="full">Full</option>
+          <option value="single">Single</option>
+          <option value="list">List</option>
+          <option value="rotate">Rotate</option></select
+        ><select id="action" aria-label="Action"></select
+        ><button class="push" id="save">Download SVG</button>
+      </div>
+      <div id="art"></div>
+      <footer>
+        <span id="help">Press a mapped key to highlight it.</span
+        ><a class="push" id="ref" target="_blank" rel="noopener noreferrer">Control reference</a>
+      </footer>
+      <details>
+        <summary>{{name}} configuration</summary>
+        <button id="json">Download JSON</button>
+        <pre></pre>
+      </details>
+    </main>
+    <!-- gallery -->
+  </body>
+</html>
