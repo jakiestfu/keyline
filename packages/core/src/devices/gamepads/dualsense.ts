@@ -10,7 +10,7 @@ export const dualsense = {
   layout: 'playstation',
   size: [160, 106],
   depth: 66,
-  shoulder: [94, 75, 12, 14, 6],
+  shoulder: [80, 76, 13, 21, 12],
   names: { select: 'Create', start: 'Options', home: 'PlayStation button' },
 } as const satisfies GamepadDefinition
 export default dualsense

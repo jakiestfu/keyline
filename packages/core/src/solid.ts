@@ -213,87 +213,34 @@ export function createSolid(
     ),
   )
   const z = depth[0][2]
-  // Carry the molded shoulder around the pocket. Ease the extra material
-  // into the palm rest without moving the XY outline seen from the front.
-  const shoulder = keys.find((k) => k.id === 'lb')!
-  const centerX = r - shoulder.x - shoulder.w / 2
-  const [span, reach, lip] = gamepads[pad].shoulder
-  // The tablet and magnetic rails have a uniform depth behind the controls.
-  for (const mesh of pad === 'sn30' || pad === 'switch2'
-    ? []
-    : pad === 'switch2Handheld' || pad === 'joycon2'
-      ? hulls.slice(0, 2)
-      : hulls)
-    for (const ring of mesh) {
-      const dx = Math.abs(Math.abs(ring[0][0]) - centerX)
-      const blend = Math.min(1, Math.max(0, (span * 0.48 + 57 - dx) / 57))
-      const shoulderDepth = z + 33 + lip * 0.8
-      for (let j = 7; j <= 15; j++) {
-        const v = ring[j]
-        const depth = shoulderDepth - (Math.max(0, j - 11) ** 2 * (shoulderDepth - 14)) / 23
-        const falloff = Math.min(1, Math.max(0, (reach + 130 - v[1]) / 115))
-        const weight = blend * blend * (3 - 2 * blend) * falloff
-        v[2] += Math.max(0, depth - v[2]) * weight
-        // Wrap the outside cheek forward around the shoulder cutout.
-        const forward = Math.min(1, Math.max(0, (j - 8) / 4))
-        v[1] -= (v[1] - ring[16][1]) * forward * weight * 0.52
-      }
-    }
   const bumper = (id: 'lb' | 'rb') => {
     const k = keys.find((k) => k.id === id)!
     const side = id === 'lb' ? 1 : -1
     if (pad === 'sn30') return sn30Switch(side, false)
     const b = k.w / 2
     const center = r - k.x - b
-    // The outer edge rolls down to meet the grip. The upper edge is tangent
-    // to the original front silhouette, including the thin Xbox rim.
-    const lip = Math.min(-7, (z < 42 ? 6 : 18) - z)
-    if (pad === 'switch2') {
-      // The bumper wraps over the shell. Its inner tip sits below the
-      // center ridge and the outer tip follows the downward shoulder arc.
-      return loft(
-        [
-          [-b, 12, 36, -40, lip - 5],
-          [-b + 15, 3, 39, -54, lip],
-          [-b + 28, 0, 40, -59, lip],
-          [8, 5, 45, -63, lip],
-          [39, 12, 51, -59, lip - 2],
-          [b - 8, 25, 57, -52, lip - 6],
-          [b, 47, 56, -42, lip - 10],
-        ],
-        0.6,
-        ([u, y, d]) => [center + side * u, y, d + z],
-        2,
-      )
-    }
-    if (pad === 'dualsense' || pad === 'dualshock') {
-      // Both triggers sit behind a narrow shoulder lip. The hinge location
-      // is shared with the corresponding controller's trigger assembly.
-      return loft(
-        [
-          [-b, 5, 31, -50, lip - 6],
-          [-b + 7, 0, 34, -58, lip],
-          [0, 1, 37, -61, lip],
-          [b - 5, 9, 41, -56, lip - 3],
-          [b, 17, 42, -45, lip - 7],
-        ],
-        0.55,
-        ([u, y, d]) => [center + side * u, y, d + z],
-        2,
-      )
-    }
-    const low = 49
+    // Stations run from the inside edge to the outer shoulder. Measured
+    // front and back limits control the width of the finger contact patch.
+    const sony = gamepads[pad].style === 'sony'
+    const pro = gamepads[pad].layout === 'pro'
+    const deck = pad === 'deck'
+    const compact = handheld && !deck
+    const front = compact ? -17 : deck ? -28 : pad === 'dualsense' ? -69 : -55
+    const back = compact ? 5 : deck ? 13 : pad === 'dualsense' ? -5 : pro ? -13 : -17
+    const rise = sony ? 13 : pro ? 34 : compact ? 37 : 23
+    const bend = pro ? 10 : sony || compact ? 0 : 6
     return loft(
       [
-        [-b, 8, 39, -z - 11, lip - 5],
-        [-b + 9, 0, 41, -z - 26, lip],
-        [b * 0.08, 0, 45, -z - 33, lip],
-        [b * 0.62, 7, 48, -z - 29, lip - 1],
-        [b * 0.89, 24, low, -z - 21, lip - 6],
-        [b, low - 3, low + 6, -z - 10, lip - 10],
+        [-b, 5, 30, front + 5, back - 7],
+        [-b + 9, 0, 35, front + 1, back - 4],
+        [-b * 0.42, 0, 38, front, back],
+        [b * 0.3, 3, 41, front + 3, back - bend * 0.25],
+        [b * 0.78, rise * 0.41, 48, front + 9, back - bend * 0.7],
+        [b, rise, rise + 21, front + (back - front) * 0.52, back - bend],
       ],
-      0.6,
-      ([u, y, d]) => [center + side * u, y, d + z],
+      0.56,
+      ([u, y, d]) => [center + side * u, y, d],
+      2,
     )
   }
   const controls = keys

@@ -10,7 +10,7 @@ export const joycon = {
   layout: 'handheld',
   size: [35.9, 102],
   depth: 28.4,
-  shoulder: [86, 56, 7, 0, 13],
+  shoulder: [88, 53, 8, 0, 10],
   detachable: true,
 } as const satisfies GamepadDefinition
 export default joycon

@@ -10,7 +10,7 @@ export const deck = {
   layout: 'deck',
   size: [298, 117],
   depth: 49,
-  shoulder: [78, 79, 16, 15, 8],
+  shoulder: [104, 66, 18, 17, 16],
   names: { select: 'View', start: 'Menu', home: 'Home' },
 } as const satisfies GamepadDefinition
 export default deck

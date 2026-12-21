@@ -48,7 +48,8 @@ export function createPaint(options: Options) {
       ? Math.min(5, Math.max(0.5, Number(options.strokeWidth) || 2))
       : 0
   const down = options.pressed
-  function travel(id: 'lt' | 'rt') {
+  function travel(id: string) {
+    if (id !== 'lt' && id !== 'rt') return Number(!!down?.includes(id))
     return pressure(id, options.triggers, down?.includes(id))
   }
   function group(

@@ -302,7 +302,7 @@ export function compose(
   else if (single && groups.length) scene = promptScene(view, description, scale, labels)
   else scene = listScene(description, view.device.keys, 16 * scale, labels, false, messages(options).or)
   const { box, layers } = scene
-  if (shoulders.length) layers.push(...closeups(view, box, scale, labels))
+  if (shoulders.length) layers.push(...closeups(view, box, scale, labels, options.pressed))
   const notes = description.actions
     .filter((a) => a.inputs.some((i) => !i.available))
     .map(

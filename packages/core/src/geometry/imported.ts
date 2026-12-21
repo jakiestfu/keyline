@@ -44,18 +44,19 @@ function scanBody(data: number[][][], height: number, pad: Pad) {
     top = Math.min(...ys),
     bottom = Math.max(...ys)
   const shell: Point[][] = []
-  const offset = pad === 'sn30' ? 6 : pad === 'xbox' ? 15 : 9
+  const offset = pad === 'sn30' ? 11 : pad === 'xbox' ? 15 : 9
   for (let j = 1 - data.length; j < data.length; j++) {
     const x = 300 * Math.sin((j * Math.PI) / (data.length - 1) / 2)
     const row: Point[] = data[Math.abs(j)].map(([v, d]) => {
       const y = offset + ((v - top) * (height - offset)) / (bottom - top)
       let z = -d * (pad === 'sn30' ? 0.416 : 0.387)
       // Leave a seat for the trigger, omitted by the convex skin extraction.
-      if (pad !== 'sn30' && z > 8) {
+      if (pad !== 'sn30') {
+        const seat = pad === 'xbox' ? -12 : 8
         const distance = Math.abs(Math.abs(x) - 176)
         const opening =
           Math.min(1, Math.max(0, (64 - distance) / 22)) * Math.min(1, Math.max(0, (115 - y) / 40))
-        z -= opening * (z - 8) * 0.64
+        z -= opening * Math.max(0, z - seat) * (pad === 'xbox' ? 0.94 : 0.64)
       }
       return [x, y, z]
     })
@@ -317,10 +318,9 @@ function fitLevers(parts: Component[], pad: Pad) {
   for (const lever of parts) {
     if (lever.id !== 'lt' && lever.id !== 'rt') continue
     if (pad === 'xbox') lever.pivot[1] = 25
-    if (pad !== 'deck') lever.sweep = 17 * rad
-    // Keep a half millimeter of physical clearance at the hinge so the
-    // compressed skirt cannot break through the bumper under full travel.
-    const clearance = pad === 'xboxOne' ? 0 : 2
+    // Seat each hinge behind the bumper, including its pressed position.
+    const clearance = pad === 'xboxOne' ? 0 : pad === 'xbox' ? 8 : 11
+    const setback = pad === 'xbox' ? 0 : 3
     lever.pivot[2] += clearance
     const [cx, cy, cz] = lever.pivot
     for (const p of lever.points) {
@@ -329,8 +329,9 @@ function fitLevers(parts: Component[], pad: Pad) {
       if (pad !== 'xbox') p[0] = cx + (p[0] - cx) * 0.96
       const y = p[1] - cy,
         z = p[2] + clearance - cz
-      p[1] = cy + y * c + z * s
+      p[1] = cy + y * c + z * s + setback
       p[2] = cz - y * s + z * c
     }
+    lever.pivot[1] += setback
   }
 }

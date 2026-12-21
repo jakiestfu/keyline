@@ -10,7 +10,7 @@ export const dualshock = {
   layout: 'playstation',
   size: [161, 100],
   depth: 57,
-  shoulder: [90, 78, 16, 15, 7],
+  shoulder: [68, 65, 13, 24, 9],
   names: { select: 'Share', start: 'Options', home: 'PlayStation button' },
 } as const satisfies GamepadDefinition
 export default dualshock

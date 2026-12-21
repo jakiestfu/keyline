@@ -108,7 +108,7 @@ export function mount(root: HTMLElement, source: Source, options: Options = {}) 
       previewing.set(id, { timer, move })
       surface.paint({ id, value: 1, x: move ? 1 : 0 })
       ui.feedback(id, 1, 'preview', move ? 1 : 0, 0, move)
-      if (options.rotatable || rotation || options.joyCon) queueDraw()
+      refreshPose(id)
     }
   })
   function stopPreview(id: string) {
@@ -119,10 +119,15 @@ export function mount(root: HTMLElement, source: Source, options: Options = {}) 
     if (!live) return
     surface.paint(held.get(id) ?? { id, value: 0 })
     ui.feedback(id, 0, 'preview', 0, 0, preview.move)
-    if (options.rotatable || rotation || options.joyCon) queueDraw()
+    refreshPose(id)
   }
   function cancelPreviews() {
     for (const id of previewing.keys()) stopPreview(id)
+  }
+  const orbiting = () => rotation || options.rotatable || options.joyCon
+  const bumper = (id: string) => id === 'lb' || id === 'rb'
+  function refreshPose(id: string) {
+    if (bumper(id) || orbiting()) queueDraw()
   }
   function queueDraw() {
     if (live && !redraw)
@@ -163,13 +168,16 @@ export function mount(root: HTMLElement, source: Source, options: Options = {}) 
       options.controller && options.controller !== 'auto'
         ? options.controller
         : (last.device === 'gamepad' && last.controller) || selectedPad?.profile || 'standard'
+    const bumpers = ['lb', 'rb'].filter((id) => held.has(id) || previewing.has(id))
+    const pressed = bumpers.length ? [...(options.pressed ?? []), ...bumpers] : options.pressed
     const { svg, description } = renderInlineFrame(
       source,
       {
         ...options,
+        pressed,
         highContrast: options.highContrast ?? contrast?.matches,
         rotation,
-        ...((rotation || options.rotatable || options.joyCon) && current() === 'gamepad'
+        ...(orbiting() && current() === 'gamepad'
           ? {
               triggers: {
                 ...options.triggers,
@@ -187,7 +195,7 @@ export function mount(root: HTMLElement, source: Source, options: Options = {}) 
       },
       options,
     )
-    surface.replace(svg, controller, options)
+    surface.replace(svg, controller, options, pressed)
     ui.sync(description, options, held)
     for (const state of held.values()) surface.paint(state)
     for (const [id, { move }] of previewing) surface.paint({ id, value: 1, x: move ? 1 : 0 })
@@ -200,8 +208,9 @@ export function mount(root: HTMLElement, source: Source, options: Options = {}) 
     if (value !== (prev?.value ?? 0)) ui.feedback(id, value, origin)
     if (x !== (prev?.x ?? 0) || y !== (prev?.y ?? 0))
       ui.feedback(id, Math.min(1, Math.hypot(x, y)), origin, x, y, true)
+    if (bumper(id)) queueDraw()
     if (id === 'lt' || id === 'rt') {
-      if (options.rotatable || rotation || options.joyCon) queueDraw()
+      if (orbiting()) queueDraw()
       root.dispatchEvent(
         new win.CustomEvent<TriggerTravel>('controls-travel', {
           bubbles: true,

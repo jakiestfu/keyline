@@ -66,5 +66,5 @@ export function classic({ p, definition, hull, stick, dpad, face, menus, shoulde
     face(old ? 465 : one ? 452 : 451, old ? 120 : 132, old || one ? 44 : 40, 18)
     menus(old ? 235 : 253, old ? 132 : 129, 27, 23, old ? 130 : 68, old ? 62 : 41)
   }
-  shoulders(old ? 132 : 139, old ? 114 : 124, 30)
+  shoulders(old ? 132 : generic ? 139 : 152, old ? 106 : generic ? 124 : 134, 30)
 }

@@ -10,7 +10,7 @@ export const xbox = {
   layout: 'classic',
   size: [153, 102],
   depth: 61,
-  shoulder: [72, 83, 19, 16, 10],
+  shoulder: [92, 74, 16, 17, 12],
   names: { select: 'View', start: 'Menu', home: 'Xbox button' },
 } as const satisfies GamepadDefinition
 export default xbox

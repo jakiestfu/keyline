@@ -53,5 +53,5 @@ export function handheld({
   dpad(x, lower, lite ? 38 : 46, lite ? 'cross' : 'buttons')
   face(width - x, upper, 32, 13)
   menus(lite ? 112 : 111, 46, 24, 20, lite ? 304 : 296, 33, width - (lite ? 106 : 100))
-  shoulders(lite ? 73 : 84, lite ? 84 : 96, 19)
+  shoulders(lite ? 61 : 60, lite ? 106 : 108, 19)
 }

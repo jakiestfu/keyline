@@ -80,7 +80,7 @@ export function traceModel(
   const sign = (area: number) => (Math.abs(area) < 1e-7 ? 0 : Math.sign(area))
   const projected = parts.map((part) => {
     const { faces, id } = part
-    const { points, t } = projectPart(part, project, id === 'lt' || id === 'rt' ? travel(id) : 0)
+    const { points, t } = projectPart(part, project, part.sweep || part.press ? travel(id) : 0)
     vertices.push(...points)
     const winding = []
     for (let i = 0; i < faces.length; i += 3)

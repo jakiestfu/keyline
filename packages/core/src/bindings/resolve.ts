@@ -44,9 +44,7 @@ function keyboardParts(b: Binding, add: (code: string, character?: boolean) => v
   else if (b.code) add(b.code)
   else if (b.anyOf) {
     for (const k of b.anyOf) k.key !== undefined ? add(k.key, true) : add(k.code)
-  } else if (b.keys) for (const key of b.keys) add(key, true)
-  else if (b.codes) for (const code of b.codes) add(code)
-  else if (b.chord) for (const code of b.chord) add(code)
+  } else for (const key of b.keys ?? b.codes ?? b.chord ?? []) add(key, !!b.keys)
 }
 
 // Resolve against plain input records. A renderer can supply richer records

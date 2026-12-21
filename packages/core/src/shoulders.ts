@@ -40,7 +40,13 @@ export function frame(focus: TriggerId, settings: TriggerOptions) {
 }
 
 const cache = new Map<string, ReturnType<typeof build>>()
-function build(pad: Pad, focus: TriggerId, settings: TriggerOptions, device: ReturnType<typeof model>) {
+function build(
+  pad: Pad,
+  focus: TriggerId,
+  settings: TriggerOptions,
+  device: ReturnType<typeof model>,
+  pressed: readonly string[],
+) {
   const { project } = frame(focus, settings)
   const { keys } = gamepad(pad)
   const facing = project([0, 0, -1])[2],
@@ -58,14 +64,14 @@ function build(pad: Pad, focus: TriggerId, settings: TriggerOptions, device: Ret
     keys,
     facing,
     elevation,
-    () => 0,
+    (id) => Number(pressed.includes(id)),
   )
   let shell = device.metadata + fixed.shell
   for (const { key, shape } of fixed.controls) {
     if (key.id === 'lb' || key.id === 'rb') bars.set(key.id, shape)
     else shell += shape
   }
-  const fixtures = fixed.projected.map(({ part, points }) => ({ part, points }))
+  const fixtures = fixed.projected
   const points = fixed.extent
   const pair = ([focus, focus === 'lt' ? 'rt' : 'lt'] as const).map((id) => {
     const part = device.parts.find((part) => part.id === id)!
@@ -75,7 +81,8 @@ function build(pad: Pad, focus: TriggerId, settings: TriggerOptions, device: Ret
     const end = projectPart(part, project, 1)
     bounds.push(...end.points)
     const bar = fixtures.find((item) => item.part.id === barId)!
-    bounds.push(...bar.points)
+    // Frame the whole stroke, even with one bumper held.
+    bounds.push(...bar.part.points.map(project), ...projectPart(bar.part, project, 1).points)
     points.push(...bounds)
     const range = projectedBounds(bounds)
     const { left, right, top, bottom } = range
@@ -101,13 +108,18 @@ function build(pad: Pad, focus: TriggerId, settings: TriggerOptions, device: Ret
     height = span.bottom - top + 14
   return { device, shell, pair, left, top, width, height }
 }
-export function shoulder(pad: Pad, focus: TriggerId, settings: TriggerOptions) {
-  const key = [pad, focus, ...angles(settings)].join('-')
+export function shoulder(
+  pad: Pad,
+  focus: TriggerId,
+  settings: TriggerOptions,
+  pressed: readonly string[] = [],
+) {
+  const key = [pad, focus, ...angles(settings), pressed.includes('lb'), pressed.includes('rb')].join('-')
   let view = cache.get(key)
   const { width: w, height: h, keys } = gamepad(pad)
   const device = model(pad, w, h, keys)
   if (view?.device !== device) {
-    view = build(pad, focus, settings, device)
+    view = build(pad, focus, settings, device, pressed)
     if (cache.size >= 32) cache.delete(cache.keys().next().value!)
     cache.set(key, view)
   }

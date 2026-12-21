@@ -1,5 +1,5 @@
 import type { Pad } from '../devices/catalog.js'
-import { loft, type Point, type Project, type Section } from '../projection.js'
+import { loft, type Point, type Section } from '../projection.js'
 
 export const isSwitch2 = (pad: Pad) =>
   pad === 'switch2' || pad === 'joycon2' || pad === 'switch2Handheld'
@@ -19,23 +19,18 @@ const joyCon: Section[] = [
   [62, 83, 100, 18, 28],
 ]
 const pro: Section[] = [
-  [-39, 14, 27, 27, 52],
-  [-34, 8, 40, 23, 70],
-  [-14, 6, 51, 22, 79],
-  [14, 9, 55, 22, 83],
-  [37, 16, 60, 22, 82],
-  [58, 28, 63, 23, 74],
-  [64, 41, 59, 25, 59],
-  [67, 47, 54, 29, 46],
+  [-49, 15, 31, 4, 19],
+  [-44, 9, 39, 0, 31],
+  [-22, 7, 52, -1, 65],
+  [7, 9, 57, -3, 69],
+  [33, 17, 63, -5, 65],
+  [55, 27, 65, -8, 53],
+  [65, 42, 59, -10, 24],
+  [68, 47, 54, -10, 10],
 ]
 
-export function switch2Cap(pad: Pad, dir: number, x: number, value: number, project: Project) {
-  return loft(
-    pad === 'switch2' ? pro : joyCon,
-    0.58,
-    ([u, y, z]) => project([dir * (x + u), y, z - 6 * value]),
-    3,
-  )
+export function switch2Cap(pad: Pad, dir: number, x: number) {
+  return loft(pad === 'switch2' ? pro : joyCon, 0.58, ([u, y, z]) => [dir * (x + u), y, z], 3)
 }
 
 // Fit the housing to the fixed shoulder socket. The shell stays continuous

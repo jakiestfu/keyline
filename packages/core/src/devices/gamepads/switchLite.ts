@@ -9,6 +9,6 @@ export const switchLite = {
   layout: 'handheld',
   size: [208, 91.1],
   depth: 28.4,
-  shoulder: [84, 55, 6, 0, 11],
+  shoulder: [94, 52, 6, 0, 12],
 } as const satisfies GamepadDefinition
 export default switchLite

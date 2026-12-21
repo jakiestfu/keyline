@@ -613,6 +613,38 @@ try {
     return { values, value }
   })
   assert.deepEqual(travel, { values: [0.25, 0.61, 0.61, 1, 0.61, 0.25], value: '0.25' })
+  const strokes = await page.evaluate(async () => {
+    const { mount } = await import('../downloads/core-3d.js')
+    const results = []
+    for (const rotatable of [false, true]) {
+      const el = document.createElement('div')
+      const api = mount(
+        el,
+        [
+          { label: 'Aim', gamepad: { button: 'lb' } },
+          { label: 'Fire', gamepad: { button: 'lt' } },
+        ],
+        {
+          device: 'gamepad',
+          controller: 'switch2',
+          rotatable,
+          triggers: { view: 'quarter', focus: 'lt', travel: { lt: 0.4 } },
+        },
+      )
+      const outline = () => el.querySelector('[data-input="lb"] path').getAttribute('d')
+      const rest = outline()
+      api.press('lb', 1)
+      await new Promise(requestAnimationFrame)
+      const moved = outline() !== rest
+      const travel = el.querySelector('[data-input="lt"]').dataset.travel
+      api.press('lb', 0)
+      await new Promise(requestAnimationFrame)
+      results.push({ moved, travel, released: outline() === rest })
+      api.destroy()
+    }
+    return results
+  })
+  for (const stroke of strokes) assert.deepEqual(stroke, { moved: true, travel: '0.4', released: true })
   // Inspect the complete controller catalog from the same portable ESM used in downloads.
   await page.setViewportSize({ width: 1100, height: 1150 })
   await page.evaluate(async () => {

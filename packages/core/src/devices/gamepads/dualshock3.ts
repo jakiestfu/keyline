@@ -10,7 +10,7 @@ export const dualshock3 = {
   layout: 'playstation',
   size: [157, 94],
   depth: 62,
-  shoulder: [95, 67, 5, 12, 4],
+  shoulder: [67, 62, 5, 22, 5],
   names: { select: 'Select', start: 'Start', home: 'PlayStation button' },
 } as const satisfies GamepadDefinition
 export default dualshock3

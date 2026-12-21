@@ -137,13 +137,15 @@ function padName(id: string, legend: string, sony: boolean, moving: boolean) {
       ' stick' +
       (!moving && sony ? ' (' + id[0].toUpperCase() + '3)' : '')
     )
-  if (/^[lr][bt]$/.test(id))
+  if (/^[lr][bt]$/.test(id)) {
+    const trigger = id[1] === 't'
     return (
-      (id.endsWith('t') ? 'Squeeze ' : 'Press ') +
+      (trigger ? 'Squeeze ' : 'Press ') +
       side +
-      (id.endsWith('t') ? ' trigger' : ' shoulder button') +
+      (trigger ? ' trigger' : ' shoulder button') +
       (legend ? ' (' + legend + ')' : '')
     )
+  }
   if (['up', 'down', 'left', 'right'].includes(id)) return 'D-pad ' + id
   if (id === 'start' || id === 'select') {
     const start = id === 'start'
@@ -161,7 +163,7 @@ export function actionName({ group, label, sublabel }: ActionDescription) {
 }
 
 export function describeView(view: View, options: Options): ControlsDescription {
-  const { board, profile, pad, joyCon, definition } = view.device
+  const { pad, joyCon, definition } = view.device
   const a = options.accessibility,
     m = messages(options)
   const device =
@@ -171,13 +173,8 @@ export function describeView(view: View, options: Options): ControlsDescription 
       const available = typeof part !== 'string'
       const code = available ? part.id : part
       const legend = available ? part.legend : ''
-      const gesture = !pad
-        ? 'key'
-        : stick
-          ? 'move'
-          : code === 'lt' || code === 'rt'
-            ? 'trigger'
-            : 'button'
+      const trigger = pad && (code === 'lt' || code === 'rt')
+      const gesture = !pad ? 'key' : stick ? 'move' : trigger ? 'trigger' : 'button'
       const token = code + (stick ? '.move' : '')
       const override = a?.names?.[token] ?? definition.names?.[token]
       const name =
@@ -187,10 +184,7 @@ export function describeView(view: View, options: Options): ControlsDescription 
             ? padName(code, legend, definition.kind === 'gamepad' && definition.style === 'sony', stick)
             : keyboardName(code, legend, definition.kind === 'keyboard' && !!definition.mac)
       const pressed = available && options.pressed?.includes(code)
-      const travel =
-        available && pad && (code === 'lt' || code === 'rt')
-          ? pressure(code, options.triggers, pressed)
-          : 0
+      const travel = available && trigger ? pressure(code, options.triggers, pressed) : 0
       return {
         id: code,
         legend,
@@ -215,8 +209,7 @@ export function describeView(view: View, options: Options): ControlsDescription 
                   : ''),
         )
         .join(kind === 'anyOf' ? ' ' + m.or + ' ' : ', ') + (kind === 'chord' ? ' ' + m.together : '')
-    const available =
-      kind === 'anyOf' ? inputs.some((i) => i.available) : inputs.every((i) => i.available)
+    const available = inputs[kind === 'anyOf' ? 'some' : 'every']((i) => i.available)
     return {
       id,
       label,
@@ -233,7 +226,7 @@ export function describeView(view: View, options: Options): ControlsDescription 
   const summary =
     actions.length > 1 ? device + ', ' + actions.length + ' ' + m.actions : list || fallback
   const alt = actions.length > 1 ? device + '. ' + list : summary
-  return { device, profile: pad ? profile : board, summary, alt, actions, unavailable: m.unavailable }
+  return { device, profile: definition.id, summary, alt, actions, unavailable: m.unavailable }
 }
 export function describeControls(controls: Source, options: Options = {}) {
   return describeView(bindingView(controls, options), options)

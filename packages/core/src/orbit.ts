@@ -97,7 +97,7 @@ export function orbit(
   const mesh = hand ?? pair
   let foreground = ''
   if (mesh) {
-    const cacheable = front && !paint.travel('lt') && !paint.travel('rt')
+    const cacheable = front && !['lt', 'rt', 'lb', 'rb'].some(paint.travel)
     let result = cacheable ? fronts.get(mesh) : undefined
     if (!result) {
       result = trace(mesh, p, direction, keys, facing, top, paint.travel)

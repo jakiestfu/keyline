@@ -25,7 +25,7 @@ export function playstation({ p, hull, stick, dpad, face, menus, shoulders }: La
     dpad(116, 148, 54, 'split')
     face(484, 148, 46, 19)
     menus(242, 142, 31, 16, 209, 36)
-    shoulders(114, 89, 41)
+    shoulders(118, 76, 41)
   } else if (ds4) {
     // Shell station heights sampled from the detailed model, in layout units.
     hull([

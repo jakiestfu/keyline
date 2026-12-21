@@ -10,7 +10,7 @@ export const switch2 = {
   layout: 'pro',
   size: [148, 105],
   depth: 60.2,
-  shoulder: [97, 64, 8, 0, 7],
+  shoulder: [117, 63, 8, 0, 7],
   extras: true,
 } as const satisfies GamepadDefinition
 export default switch2

@@ -4,7 +4,7 @@ import { stickParts } from './thumbstick.js'
 import type { KeyShape } from './boards.js'
 import { details } from './details.js'
 import { gamepads } from './devices/catalog.js'
-import { buildTrigger } from './geometry/trigger.js'
+import { buildTrigger, fitMotion } from './geometry/trigger.js'
 import { gamepad, type Pad } from './pads.js'
 import { loft, type Point } from './projection.js'
 
@@ -40,8 +40,9 @@ function proceduralModel(pad: Pad, keys: KeyShape[]) {
         // The controller wall curves away from the lever's path.
         const dx = Math.abs(Math.abs(x) - axis)
         const channel =
-          Math.min(1, Math.max(0, (60 - dx) / 15)) * Math.min(1, Math.max(0, (122 - y) / 34))
-        return [x, y, z - Math.max(0, z - solid.z + 12) * channel]
+          Math.min(1, Math.max(0, (bumper.w / 2 + 12 - dx) / 17)) *
+          Math.min(1, Math.max(0, (122 - y) / 34))
+        return [x, y, z - Math.max(0, z + 16) * channel * 0.9]
       }),
     )
     if (pad === 'switch2') {
@@ -121,6 +122,7 @@ export function model(pad: Pad, width: number, height: number, keys: KeyShape[])
     // On Sony controllers the touch surface and rim are coplanar at
     // zero yaw/pitch. The shell carries the rim even with the pad hidden.
     if (part.name === 'touchpad' && pad === 'dualsense') part.strokes = 'off-axis'
+    fitMotion(part, pad)
     topology(part)
   }
   const metadata = imported ? credit(pad) : ''

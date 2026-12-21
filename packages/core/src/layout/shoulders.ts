@@ -19,6 +19,7 @@ export function closeups(
   box: Bounds,
   scale: number,
   labels: boolean,
+  pressed?: readonly string[],
 ): Closeup[] {
   const {
     device: { profile, groups },
@@ -39,7 +40,7 @@ export function closeups(
     }
     return rows
   })
-  const views = shoulders.map((id) => shoulder(profile, id, settings))
+  const views = shoulders.map((id) => shoulder(profile, id, settings, pressed))
   const { width: w, height: h } = views[0]
   const zoom = isolated
     ? 1

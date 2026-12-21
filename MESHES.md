@@ -39,22 +39,34 @@ Both packs fit the controller shell first, then place the same circular cap and 
 
 The [11 original cross sections](scripts/models/sticks.sculta) use hundredths of the cap radius. Run `node scripts/models/sticks.mjs` with Sculta 0.4.7 on PATH to validate each solid and regenerate the runtime profiles.
 
+## Triggers and bumpers
+
+Both mesh packs use the same motion settings. Analog triggers rotate about each model’s hinge. Digital triggers and bumpers move a short distance into the case. A close-up frames both ends of the stroke so pressing a shoulder button leaves the camera still.
+
+The values below describe the animation. Hinge angles, switch strokes and local clearances are estimates. Input runs from 0 to 1 and does not measure millimeters, force or adaptive resistance. For example, 0.5 illustrates half of the stroke even on a digital switch.
+
+- Bumpers travel about 0.7–0.8 mm toward the center of the controller. The [Steam Deck bumper](https://www.ifixit.com/Guide/Steam+Deck+Left+Bumper+Button+Replacement/148936) and [trigger assembly](https://www.ifixit.com/products/steam-deck-right-trigger-button-assembly) use L1/R1 and L2/R2.
+- [Published trigger widths, table 5](https://www.longdom.org/open-access-pdfs/the-ergonomic-development-of-video-game-controllers-2165-7556-1000209.pdf#page=7) give 9.22 mm for Xbox 360 and 13.22 mm for DualShock 4. The Xbox 360 model spans about 9.4 mm. The lightweight DualShock 4 narrows to roughly 13.4 mm at the finger contact area. Its full skirt spans about 18 mm. The paper does not specify the exact measurement plane.
+- [Nintendo’s Pro Controller](https://en-americas-support.nintendo.com/app/answers/detail/a_id/68527/) and [Joy-Con 2](https://en-americas-support.nintendo.com/app/answers/detail/a_id/68499/) diagrams guide the shoulder positions. The [Switch 2 digital switches](https://www.nintendolife.com/news/2025/04/heres-why-switch-2-joy-con-and-pro-controllers-dont-have-analogue-triggers) share a short linear press with their first-generation counterparts. The [SN30 Pro](https://download.8bitdo.com/Manual/Controller/SN30pro%2BSF30pro/SN30pro_Manual.pdf) has stacked switches along the top edge.
+
+[Shoulder tests](tests/shoulders.test.mjs) check both hands, cap widths, positions, travel, press clearance and camera stability across both packs.
+
 ## Sources and limits
 
-| Profile | Source | Motion |
+| Profile | Source | Modeled trigger motion |
 | --- | --- | --- |
 | Xbox One | Larf | Estimated 17° with the neutral position fitted to the bumper |
-| Xbox 360 | Larf | 25° |
-| DualSense | Larf | 30° |
-| DualShock 4 | Larf | 33° |
-| Switch Pro, Joy-Con pair | Larf | 15° |
+| Xbox 360 | Larf | 23° |
+| DualSense | Larf | 21° |
+| DualShock 4 | Larf | 24° |
+| Switch Pro, Joy-Con pair | Larf | 1.25 mm (Pro) or 1 mm (Joy-Con) |
 | Xbox Series | Wesk front plate, rear shell and trigger scan, Xbox One controls | Estimated 17° around a fitted pivot |
-| DualShock 3 | Wesk shell scans, repositioned DualShock 4 controls | DualShock 4 reference |
+| DualShock 3 | Wesk shell scans, repositioned DualShock 4 controls | 22° |
 | SN30 Pro | Wesk shell scans, fitted face controls and dedicated stacked shoulder switches | Estimated 0.96 mm linear stroke |
-| Steam Deck | wallmasterr | Estimated 18° |
-| Switch Lite, Switch OLED | Fahim Jaowad and rtql8d respectively | Estimated 8° |
-| Switch 2 Pro | Dedicated shell and controls based on [Nintendo's dimensions](https://www.nintendo.com/ph/hardware/switch2/accessories/controller.html) and [control diagrams](https://en-americas-support.nintendo.com/app/answers/detail/a_id/68527/) | Illustrated digital ZL and ZR press |
-| Switch 2, Joy-Con 2 pair | Shared Joy-Con 2 shells and control positions using [Nintendo's system and controller dimensions](https://www.nintendo.com/ph/hardware/switch2/specs/index.html) | Illustrated digital ZL and ZR press |
+| Steam Deck | wallmasterr | 17° |
+| Switch Lite, Switch OLED | Fahim Jaowad and rtql8d respectively | 1 mm |
+| Switch 2 Pro | Dedicated shell and controls based on [Nintendo's dimensions](https://www.nintendo.com/ph/hardware/switch2/accessories/controller.html) and [control diagrams](https://en-americas-support.nintendo.com/app/answers/detail/a_id/68527/) | 1.23 mm digital press |
+| Switch 2, Joy-Con 2 pair | Shared Joy-Con 2 shells and control positions using [Nintendo's system and controller dimensions](https://www.nintendo.com/ph/hardware/switch2/specs/index.html) | 1 mm digital press |
 | Generic | Procedural shell, no physical reference | Illustrated 15° sweep |
 
 [Larf's 3D Controller Overlay](https://github.com/larfingshnew/3d-controller-overlay/tree/77dde7b5ceea9493af4d7ac300ba5cd0a402187d) provides individual OBJ components and animation settings under MIT. The pivot and maximum rotation in each info.txt are authoring parameters. [Wesk's scan directory](https://bitbuilt.net/wesk/3D%20Scans/) supplies the STL files under [the Unlicense](https://bitbuilt.net/forums/threads/wesks-3d-scans-license.5444/). The section extractor aligns the shells, samples forty stations per half at 32 directions each and smooths the outer envelope. The Series trigger has 18 sections of 20 points each. The scan omits the installed pivot and end stops.

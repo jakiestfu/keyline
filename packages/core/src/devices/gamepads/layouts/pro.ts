@@ -47,13 +47,13 @@ export function pro({ p, hull, capture, stick, dpad, face, menus, add, shoulders
     menus(228, 86, 28, 28, 128, 31, 336)
     capture(263, 128)
     add('c', 300, 247, 25, 25, 'pad')
-    shoulders(142, 137, 25)
+    shoulders(141, 150, 25)
   } else {
     stick('ls', 134, 133, 35)
     stick('rs', 377, 207, 35)
     dpad(208, 207, 45)
     face(466, 133, 43, 20)
     menus(225, 88, 26, 24, 128, 28, 343)
-    shoulders(144, 129, 27)
+    shoulders(139, 142, 27)
   }
 }

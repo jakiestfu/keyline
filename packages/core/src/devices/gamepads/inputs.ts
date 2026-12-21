@@ -9,7 +9,7 @@ export function gamepadInputs(d: GamepadDefinition) {
   const sony = d.style === 'sony',
     nin = d.style === 'nintendo' || d.style === 'retro'
   const menu = sony ? (d.id === 'dualshock3' ? '' : '⋮') : null
-  const numbered = sony || d.style === 'retro'
+  const numbered = sony || d.style === 'retro' || d.layout === 'deck'
   const labels: Record<Button, string> = {
     ...directions,
     south,

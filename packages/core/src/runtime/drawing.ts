@@ -9,7 +9,11 @@ export function drawing(root: HTMLElement) {
   const nodes = new Map<string, SVGGElement[]>()
   let options: Options
   let shown: Pad
-  function replace(svg: string, controller: Pad, config: Options) {
+  // Occlusion uses the bumper pose of this frame. Release feedback must
+  // still fall back to the caller's static pressed inputs immediately.
+  let pose: Options['pressed']
+  function replace(svg: string, controller: Pad, config: Options, pressed: Options['pressed']) {
+    pose = pressed
     options = config
     shown = controller
     root.querySelector(':scope > svg')?.remove()
@@ -43,7 +47,7 @@ export function drawing(root: HTMLElement) {
       }
       if (el.dataset.kind === 'lever') {
         const focus = el.closest<SVGGElement>('[data-shoulder]')!.dataset.shoulder as TriggerId
-        const part = shoulder(shown, focus, options.triggers ?? {}).pair.find((p) => p.id === id)!
+        const part = shoulder(shown, focus, options.triggers ?? {}, pose).pair.find((p) => p.id === id)!
         el.innerHTML = value ? part.lever(value) : part.idle
       }
       if (el.dataset.kind === 'stick') el.style.translate = x * 8 + 'px ' + y * 8 + 'px'
