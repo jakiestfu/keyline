@@ -6,12 +6,11 @@
     <img src="apps/site/public/hero.svg" alt="Keyline — Pixel-perfect keyboard and gamepad diagrams for any game." width="1200">
   </picture>
 </a>
+<br><br>
 
 [![npm version](https://img.shields.io/npm/v/@keyline%2Fcore?logo=npm)](https://www.npmjs.com/package/@keyline/core)
-[![Monthly downloads](https://img.shields.io/npm/dm/@keyline%2Fcore)](https://www.npmjs.com/package/@keyline/core)
 [![TypeScript definitions](https://img.shields.io/badge/types-included-3178C6?logo=typescript&logoColor=white)](docs.md#bindings)
 [![CI](https://img.shields.io/github/actions/workflow/status/jakiestfu/keyline/pages.yml?branch=main&label=CI)](https://github.com/jakiestfu/keyline/actions/workflows/pages.yml)
-[![Last commit](https://img.shields.io/github/last-commit/jakiestfu/keyline)](https://github.com/jakiestfu/keyline/commits/main/)
 [![MIT license](https://img.shields.io/github/license/jakiestfu/keyline)](LICENSE)
 
 ---
