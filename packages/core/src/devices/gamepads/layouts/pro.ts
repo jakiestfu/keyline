@@ -40,8 +40,8 @@ export function pro({ p, hull, capture, stick, dpad, face, menus, add, shoulders
         ],
   )
   if (next) {
-    stick('ls', 139, 128, 38)
-    stick('rs', 373, 206, 38)
+    stick('ls', 139, 128, 36)
+    stick('rs', 373, 206, 36)
     dpad(212, 205, 45)
     face(455, 128, 46, 23)
     menus(228, 86, 28, 28, 128, 31, 336)

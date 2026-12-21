@@ -1,4 +1,3 @@
-import { grip } from '../thumbstick.js'
 import type { Point } from '../projection.js'
 // Stroke choices affect linework only. Hidden surfaces still occlude other parts.
 // Test the camera normal, never the interaction state or the requested crop.
@@ -30,6 +29,12 @@ export function extent(points: Point[], axis: number) {
     max = Math.max(max, p[axis])
   }
   return { min, max, center: (min + max) / 2, size: max - min }
+}
+
+export function projectedBounds(points: Point[]) {
+  const { min: left, max: right } = extent(points, 0)
+  const { min: top, max: bottom } = extent(points, 1)
+  return { left, right, top, bottom }
 }
 
 // Retain adjacency for occluding contours. Creases are selected by dihedral
@@ -73,7 +78,8 @@ export function topology({ points, faces, edges, name, id, ring, grip }: Compone
           ring &&
           (step === 1 || step === ring - 1) &&
           Math.floor(u / ring) === Math.floor(v / ring)
-        const crease = name !== 'scan' && (nx * x + ny * y + nz * z) / d < (id ? 0.95 : 0.49)
+        const crease =
+          name !== 'scan' && name !== 'boot' && (nx * x + ny * y + nz * z) / d < (id ? 0.95 : 0.49)
         edges[index + 4] = rim || crease ? 1 : 0
       }
     }
@@ -106,11 +112,4 @@ export function sweep(rows: Point[][], part?: Component): Component {
     edges: [],
     faces,
   }
-}
-
-// Keep the fixed boot out of the cap's fill and input bounds. A single
-// convex outline around both pieces would bridge the gap under the lip.
-export function stickParts(rows: Point[][], id: string) {
-  const { crown, stem, grooves } = grip(rows)
-  return [sweep(compactRings(stem)), { ...sweep(compactRings(crown)), id, grip: grooves }]
 }

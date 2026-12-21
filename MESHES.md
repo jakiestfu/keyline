@@ -18,6 +18,27 @@ The [Sculta profiles](scripts/models/) are original approximations. The [convert
 
 Within 60° of head-on, the renderer traces a shared rim once to keep the lower edge from darkening. Xbox and Steam Deck show direction markers only for assigned controls. Compact prompts always identify the requested direction.
 
+## Thumbsticks
+
+Both packs fit the controller shell first, then place the same circular cap and shaft at each stick tip. The socket lip follows the shell. Only the cap inverts on click. Single prompts reuse the cap’s grip markings.
+
+| Controller | Modeled diameter | Profile and reference |
+| --- | --- | --- |
+| Xbox Series, Xbox One | 16.3 mm | [Smaller dished cap](https://news.xbox.com/en-us/2013/06/06/xbox-one-controller-feature/) with a raised rim. The generic pad uses the same profile at 16 mm. |
+| Xbox 360 | 18.5 mm | Recessed cup with four raised grip marks |
+| DualShock 3 | 18.8 mm | Smooth convex dome |
+| DualShock 4 | 18.2 mm | [Recessed center and raised edge](https://blog.playstation.com/2013/06/14/dualshock-4-hands-on-impressions-from-e3/) |
+| DualSense | 17.6 mm | Shallow center with a rounded outer lip, scaled from the Larf model |
+| [Switch Pro](https://en-americas-support.nintendo.com/app/answers/detail/a_id/27538/) and [Switch 2 Pro](https://en-americas-support.nintendo.com/app/answers/detail/a_id/68527/) | 17.7 and 17.8 mm | Switch 2 Pro has a narrower shaft and a more rounded edge |
+| [Joy-Con](https://en-americas-support.nintendo.com/app/answers/detail/a_id/22634/), Switch OLED, [Switch Lite](https://www.ifixit.com/products/nintendo-switch-joy-con-joystick) | 15 mm | Low cap with four grip cuts |
+| [Joy-Con 2 and Switch 2 handheld](https://en-americas-support.nintendo.com/app/answers/detail/a_id/68499/) | 17.5 mm | Wider cap with a slim shaft and four grip cuts |
+| [Steam Deck](https://www.ifixit.com/products/steam-deck-left-thumbstick) | 16 mm | Broad flat touch surface |
+| [8BitDo SN30 Pro](https://support.8bitdo.com/faq/sn30-pro.html) | 17 mm | Rounded, low-profile lip |
+
+[Published measurements, table 4](https://www.longdom.org/open-access-pdfs/the-ergonomic-development-of-video-game-controllers-2165-7556-1000209.pdf#page=7) give 18.49 mm for Xbox 360 and 18.19 mm for DualShock 4. 8BitDo specifies 17 mm. Other diameters, shaft heights and curves are estimates from manufacturer diagrams and the models credited below. The mounting base extends inside the shell. Fine rubber textures are omitted at diagram scale.
+
+The [11 original cross sections](scripts/models/sticks.sculta) use hundredths of the cap radius. Run `node scripts/models/sticks.mjs` with Sculta 0.4.7 on PATH to validate each solid and regenerate the runtime profiles.
+
 ## Sources and limits
 
 | Profile | Source | Motion |
@@ -44,7 +65,7 @@ The [SN30 Pro dimensions](https://www.8bitdo.com/sn30-pro-g-classic-or-sn30-pro-
 
 The Switch 2 models are generated directly from the same cross sections and trigger geometry used in their close-ups. The Joy-Con 2 width includes its magnetic connector. The illustrated pair includes a gap. The Switch 2 Pro rear grip buttons are surface markings. These profiles use published dimensions and visual references. Their local contours and travel are estimates.
 
-Joy-Con and Joy-Con 2 sticks use a shared illustrated profile fitted to each socket, including on Switch OLED and Switch 2 handheld. The crown and stem render separately so the cap can invert on press. Shoulder lettering uses the orthographic camera to project the baseline and the upright direction of the type onto an estimated local plane. The plane turns with the hinge on analog levers. The text anchor fits the visible portion of the cap, so the markings can shift slightly as a button moves behind the shell.
+Shoulder lettering uses the orthographic camera to project the baseline and the upright direction of the type onto an estimated local plane. The plane turns with the hinge on analog levers. The text anchor fits the visible portion of the cap, so the markings can shift slightly as a button moves behind the shell.
 
 The Switch 2 Pro grip sections approximate the front and top silhouettes in Nintendo’s diagrams. The side profile, palm curvature and transition into the shoulder sockets are estimates. Each section retains all 32 angular samples at every camera angle.
 

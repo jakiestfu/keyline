@@ -538,7 +538,7 @@ test('Switch 2 shoulder close-ups follow the chosen side and keep distinct butto
 test('Joy-Con caps keep their four grip cuts and a separate stem through rotation', async () => {
   await import('../packages/core/dist/meshes.js')
   const { model } = await import('../packages/core/dist/models.js')
-  for (const controller of ['joycon', 'joycon2', 'switchOLED', 'switch2Handheld']) {
+  for (const controller of ['joycon', 'joycon2', 'switchLite', 'switchOLED', 'switch2Handheld']) {
     const { width, height, keys } = gamepad(controller)
     const { parts } = model(controller, width, height, keys)
     for (const id of ['ls', 'rs']) {

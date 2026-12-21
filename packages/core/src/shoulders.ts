@@ -1,3 +1,4 @@
+import { projectedBounds } from './geometry/surfaces.js'
 import { gamepad, type Pad } from './pads.js'
 import { model } from './models.js'
 import { traceModel, triggerArt } from './hidden.js'
@@ -76,14 +77,9 @@ function build(pad: Pad, focus: TriggerId, settings: TriggerOptions, device: Ret
     const bar = fixtures.find((item) => item.part.id === barId)!
     bounds.push(...bar.points)
     points.push(...bounds)
-    const x = bounds.map((p) => p[0]),
-      y = bounds.map((p) => p[1])
-    const left = Math.min(...x),
-      right = Math.max(...x),
-      low = Math.min(...y),
-      high = Math.max(...y)
-    const range = { left, right, top: low, bottom: high }
-    const center: Point = [(left + right) / 2, (low + high) / 2, 0]
+    const range = projectedBounds(bounds)
+    const { left, right, top, bottom } = range
+    const center: Point = [(left + right) / 2, (top + bottom) / 2, 0]
     const lever = (value: number) => {
       const target = value === 1 ? end : projectPart(part, project, value)
       return triggerArt(project, visibleContours(target, fixtures), key.legend, target.t)
@@ -98,12 +94,11 @@ function build(pad: Pad, focus: TriggerId, settings: TriggerOptions, device: Ret
       points.push([-point[0], point[1], 0])
     }
   }
-  const xs = points.map((p) => p[0]),
-    ys = points.map((p) => p[1])
-  const left = Math.min(...xs) - 18,
-    top = Math.min(...ys) - (onTable(settings) ? 10 : 45)
-  const width = Math.max(...xs) - left + 18,
-    height = Math.max(...ys) - top + 14
+  const span = projectedBounds(points)
+  const left = span.left - 18,
+    top = span.top - (onTable(settings) ? 10 : 45)
+  const width = span.right - left + 18,
+    height = span.bottom - top + 14
   return { device, shell, pair, left, top, width, height }
 }
 export function shoulder(pad: Pad, focus: TriggerId, settings: TriggerOptions) {

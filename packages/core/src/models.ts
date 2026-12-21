@@ -1,6 +1,6 @@
 import { rocker, splitCap } from './geometry/rocker.js'
 import { isSwitch2, switch2Housing } from './geometry/nintendo.js'
-import { joySticks } from './thumbstick.js'
+import { stickParts } from './thumbstick.js'
 import type { KeyShape } from './boards.js'
 import { details } from './details.js'
 import { gamepads } from './devices/catalog.js'
@@ -8,14 +8,7 @@ import { buildTrigger } from './geometry/trigger.js'
 import { gamepad, type Pad } from './pads.js'
 import { loft, type Point } from './projection.js'
 
-import {
-  compactRings,
-  extent,
-  sweep,
-  stickParts,
-  topology,
-  type Component,
-} from './geometry/surfaces.js'
+import { compactRings, extent, sweep, topology, type Component } from './geometry/surfaces.js'
 export type { Component } from './geometry/surfaces.js'
 type Loader = (id: Pad, width: number, height: number, keys: KeyShape[]) => Component[] | undefined
 let load: Loader | undefined
@@ -30,11 +23,11 @@ let cache = new WeakMap<object, Model>()
 function proceduralModel(pad: Pad, keys: KeyShape[]) {
   const { solid, width, height } = gamepad(pad)
   const meshes: Component[] = []
+  let fit = (point: Point) => point
   const add = (rows: Point[][], id = '') => {
     const part = sweep(compactRings(rows))
     part.id = id
     meshes.push(part)
-    return part
   }
   const bumper = keys.find((k) => k.id === 'lb')!
   const axis = (width - bumper.w) / 2 - bumper.x
@@ -62,41 +55,26 @@ function proceduralModel(pad: Pad, keys: KeyShape[]) {
     add(solid.bumpers[bar], bar)
     meshes.push(buildTrigger(pad, id, axis, solid.z))
   }
-  for (const {
-    id,
-    mesh,
-    center: [x, y, z],
-  } of solid.controls) {
-    const key = keys.find((k) => k.id === id)!
+  for (const { key, center } of solid.controls) {
+    const { id } = key
     if (key.dpad === 'split') {
-      const cap = splitCap(id, [x, y, z], key.w)
+      const cap = splitCap(id, center, key.w)
       cap.id = id
       meshes.push(cap)
-    } else if (mesh && joySticks(pad) && key.kind === 'stick') {
-      meshes.push(...stickParts(mesh, id))
-    } else if (mesh && key.kind === 'stick') {
-      // The Pro cap narrows to its stem at the fourth capMesh station.
-      // Only the crown moves with a press. Its inner rim has no Joy-Con cuts.
-      const [face] = mesh
-      const rim = face.map(([u, v, d]): Point => [x + (u - x) * 0.86, y + (v - y) * 0.86, d - 0.2])
-      add(mesh.slice(9))
-      add(mesh.slice(0, 10), id).grip = [[...rim, rim[0]]]
-    } else if (mesh) {
-      add(
-        mesh.filter((_, i) => i % 3 === 0),
-        id,
-      )
-    } else {
+    } else if (key.kind !== 'stick') {
+      const [x, y, z] = center
       const a = key.w / 2,
-        b = key.h / 2
+        b = key.h / 2,
+        circle = key.kind === 'circle',
+        bevel = circle ? 3 : 1
       add(
         loft(
           [
-            [0, -a + 1, a - 1, -b + 1, b - 1],
-            [2, -a, a, -b, b],
+            [0, -a + bevel, a - bevel, -b + bevel, b - bevel],
+            [circle ? 3 : 2, -a, a, -b, b],
             [12, -a, a, -b, b],
           ],
-          0.32,
+          circle ? 1 : 0.32,
           ([d, u, v]) => [x + u, y + v, z + d],
           1,
         ),
@@ -109,18 +87,19 @@ function proceduralModel(pad: Pad, keys: KeyShape[]) {
   // Dedicated Switch 2 and SN30 profiles already use that scale.
   const { depth, size } = gamepads[pad]
   if (depth && !isSwitch2(pad) && pad !== 'sn30') {
-    const points = meshes.flatMap((part) => part.points)
+    const points = meshes.flatMap((part) => part.points).concat(solid.controls.map((s) => s.center))
     const z = extent(points, 2)
     const sx = pad === 'joycon' ? 1 : width / extent(points, 0).size
     const sz = (depth * height) / size[1] / z.size
     // Preserve the source vertices when fitting the assembly to its physical depth.
-    const fit = ([x, y, d]: Point): Point => [x * sx, y, (d - z.center) * sz]
+    fit = ([x, y, d]) => [x * sx, y, (d - z.center) * sz]
     for (const part of meshes) {
       part.points = part.points.map(fit)
       part.pivot = fit(part.pivot)
-      if (part.grip) part.grip = part.grip.map((row) => row.map(fit))
     }
   }
+  for (const { key, center } of solid.controls)
+    if (key.kind === 'stick') meshes.push(...stickParts(pad, key.id, fit(center), key.w / 2))
   return meshes
 }
 
@@ -137,6 +116,7 @@ export function model(pad: Pad, width: number, height: number, keys: KeyShape[])
     const targets = parts.filter((p) => directions.has(p.id))
     parts = [...parts.filter((p) => !directions.has(p.id)), rocker(targets, style)]
   }
+  const lines = details(pad, parts)
   for (const part of parts) {
     // On Sony controllers the touch surface and rim are coplanar at
     // zero yaw/pitch. The shell carries the rim even with the pad hidden.
@@ -144,7 +124,7 @@ export function model(pad: Pad, width: number, height: number, keys: KeyShape[])
     topology(part)
   }
   const metadata = imported ? credit(pad) : ''
-  const result = { parts, lines: details(pad, parts), metadata }
+  const result = { parts, lines, metadata }
   cache.set(definition, result)
   return result
 }
@@ -154,14 +134,11 @@ export function oneJoyCon(pair: Model, hand: 'left' | 'right') {
   const belongs = ([x]: Point) => x > 0 === (hand === 'left')
   const parts = pair.parts.filter((part) => belongs(part.points[0]))
   const lines = pair.lines.filter((line) => belongs(line[0]))
-  let min = Infinity,
-    max = -Infinity
-  for (const part of parts)
-    for (const [x] of part.points) {
-      min = Math.min(x, min)
-      max = Math.max(x, max)
-    }
-  return { parts, lines, metadata: pair.metadata, center: (min + max) / 2, width: max - min }
+  const { center, size: width } = extent(
+    parts.flatMap((p) => p.points),
+    0,
+  )
+  return { parts, lines, metadata: pair.metadata, center, width }
 }
 
 function credit(profile: Pad) {

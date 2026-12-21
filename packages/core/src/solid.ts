@@ -1,8 +1,8 @@
+import { isCompactStick } from './thumbstick.js'
 import { sn30Switch } from './geometry/sn30.js'
-import { joySticks, thumbstick } from './thumbstick.js'
 import type { Pad } from './pads.js'
 import type { KeyShape } from './boards.js'
-import { loft, type Point, type Project, type Section } from './projection.js'
+import { loft, type Point, type Section } from './projection.js'
 import { gamepads } from './devices/catalog.js'
 // Closed XY profile in front-view coordinates. Subsequent points are line,
 // quadratic or cubic Bezier segments, according to the number of coordinates.
@@ -20,14 +20,8 @@ function depthProfile(p: Pad, r: number): Depth[] {
       [591, -34, 64],
       [r, 3, 18],
     ]
-  if (
-    p === 'joycon' ||
-    p === 'joycon2' ||
-    p === 'switch2Handheld' ||
-    p === 'switchOLED' ||
-    p === 'switchLite'
-  ) {
-    const z = ['switchLite', 'switch2Handheld', 'joycon2'].includes(p) ? 28 : 31
+  if (isCompactStick(p)) {
+    const z = p === 'joycon' || p === 'switchOLED' ? 31 : 28
     return [
       [0, -z, z],
       [r - 38, -z, z],
@@ -197,26 +191,6 @@ function buildShell(
   }
   return loft(stations, roundness, (v) => v, 1)
 }
-function capMesh(kind: KeyShape['kind'], [x, y, z]: Point, r: number, h: number) {
-  if (kind !== 'circle' && kind !== 'stick') return
-  const stem = kind === 'stick'
-  const axis: Project = ([v, u, d]) => [x + u, y + d, z + v]
-  const stations: Section[] = stem
-    ? [
-        [0, -r + 4, r - 4, -r + 4, r - 4],
-        [4, -r, r, -r, r],
-        [12, -r, r, -r, r],
-        [17, -r * 0.53, r * 0.53, -r * 0.53, r * 0.53],
-        [h * 0.7, -r * 0.5, r * 0.5, -r * 0.5, r * 0.5],
-        [h, -r, r, -r, r],
-      ]
-    : [
-        [0, -r + 3, r - 3, -r + 3, r - 3],
-        [3, -r, r, -r, r],
-        [h, -r, r, -r, r],
-      ]
-  return loft(stations, 1, axis, 3)
-}
 export function createSolid(
   pad: Pad,
   width: number,
@@ -227,13 +201,7 @@ export function createSolid(
 ) {
   const r = width / 2,
     depth = depthProfile(pad, r)
-  const handheld =
-    pad === 'deck' ||
-    pad === 'joycon' ||
-    pad === 'joycon2' ||
-    pad === 'switch2Handheld' ||
-    pad === 'switchLite' ||
-    pad === 'switchOLED'
+  const handheld = pad === 'deck' || isCompactStick(pad)
   const hulls = curves.map((c) =>
     buildShell(
       c,
@@ -335,15 +303,21 @@ export function createSolid(
         y = k.y + k.h / 2
       const face = depths(depth, x)[1]
       const height =
-        k.kind === 'stick' ? (pad === 'sn30' ? 41.5 : handheld ? 34 : 56) : k.kind === 'circle' ? 12 : 7
+        k.kind === 'stick'
+          ? pad === 'deck'
+            ? 46
+            : handheld
+              ? 34
+              : pad === 'switch2'
+                ? 56
+                : 42
+          : k.kind === 'circle'
+            ? 12
+            : 7
       const center: Point = [x, y, face - height]
       return {
-        id: k.id,
+        key: k,
         center,
-        mesh:
-          k.kind === 'stick' && joySticks(pad)
-            ? thumbstick(center, k.w / 2, height)
-            : capMesh(k.kind, center, k.w / 2, height),
       }
     })
   return { hulls, bumpers: { lb: bumper('lb'), rb: bumper('rb') }, controls, z }

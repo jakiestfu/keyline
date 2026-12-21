@@ -55,8 +55,8 @@ export function classic({ p, definition, hull, stick, dpad, face, menus, shoulde
             [542, 83, 518, 19, 445, 25],
           ],
     )
-    stick('ls', old ? 135 : one ? 148 : 149, old ? 118 : 132, 33)
-    stick('rs', old ? 378 : 377, old ? 211 : one ? 219 : 217, 33)
+    stick('ls', old ? 135 : one ? 148 : 149, old ? 118 : 132, old ? 36 : 32)
+    stick('rs', old ? 378 : 377, old ? 211 : one ? 219 : 217, old ? 36 : 32)
     dpad(
       old ? 214 : 222,
       old ? 211 : one ? 226 : 218,

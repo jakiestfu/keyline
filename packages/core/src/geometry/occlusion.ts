@@ -1,3 +1,4 @@
+import { projectedBounds } from './surfaces.js'
 import type { Point } from '../projection.js'
 import { det } from './visibility.js'
 
@@ -190,14 +191,7 @@ function loops(links: Map<string, Link>) {
 /** Closed vector outlines of the exposed target, including cutouts, largest first.
  * Coordinates are already projected. Larger Z is closer to the camera. */
 export function visibleContours(target: Mesh, occluders: Mesh[]): Point[][] {
-  const x = target.points.map((p) => p[0]),
-    y = target.points.map((p) => p[1])
-  const box = {
-    left: Math.min(...x),
-    right: Math.max(...x),
-    top: Math.min(...y),
-    bottom: Math.max(...y),
-  }
+  const box = projectedBounds(target.points)
   const edges: Edge[] = [],
     cap: Triangle[] = [],
     shell: Triangle[] = []

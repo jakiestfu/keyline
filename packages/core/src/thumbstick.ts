@@ -1,54 +1,43 @@
-import type { Pad } from './pads.js'
-import { loft, type Point, type Section } from './projection.js'
+import { gamepads, type Pad } from './devices/catalog.js'
+import type { Point } from './projection.js'
+import { sweep } from './geometry/surfaces.js'
+import { profiles } from './geometry/stick-profiles.js'
 
-export const joySticks = (pad: Pad) =>
-  pad === 'joycon' || pad === 'joycon2' || pad === 'switchOLED' || pad === 'switch2Handheld'
-
-// Section through the rubber pad, rolled lip, narrow stem and flared dust boot.
-// Heights run from the thumb surface towards the interior of the case.
-const profile = [
-  [0, 0.7],
-  [0.012, 0.79],
-  [0.065, 0.91],
-  [0.15, 0.98],
-  [0.22, 1],
-  [0.34, 0.99],
-  [0.4, 0.93],
-  [0.44, 0.8],
-  [0.45, 0.49],
-  [0.49, 0.39],
-  [0.68, 0.39],
-  [0.75, 0.46],
-  [0.86, 0.66],
-  [0.99, 0.78],
-  [1.1, 0.8],
-]
-export function thumbstick([x, y, z]: Point, r: number, height: number) {
-  return loft(
-    profile.map(([depth, radius]): Section => {
-      const a = r * radius
-      return [depth * height, -a, a, -a, a]
-    }),
-    1,
-    ([d, u, v]) => [x + u, y + v, z + d],
-    1,
-  )
+export const isCompactStick = (pad: Pad) => gamepads[pad].layout.startsWith('handheld')
+// Both packs supply a calibrated tip. Revolve the same meridian after
+// fitting the shell so the cap stays circular under anisotropic scaling.
+export function thumbstick(pad: Pad, [x, y, z]: Point, r: number) {
+  const { layout } = gamepads[pad]
+  const compact = isCompactStick(pad)
+  const p =
+    layout === 'handheld2'
+      ? profiles.joycon2
+      : compact
+        ? profiles.joycon
+        : (profiles[pad as keyof typeof profiles] ?? profiles.xbox)
+  const circle = (radius: number, d: number, cx = x, cy = y, n = 32): Point[] =>
+    Array.from({ length: n }, (_, j) => {
+      const a = (j * 2 * Math.PI) / n
+      return [cx + radius * Math.cos(a), cy + radius * Math.sin(a), z + d]
+    })
+  const rows = p.map(([a, d]) => circle((a * r) / 100, (d * r) / 100))
+  const grip: Point[][] = []
+  const loop = (row: Point[]) => grip.push([...row, row[0]])
+  if (pad !== 'dualshock3') loop(rows[1])
+  for (const i of [0, 8, 16, 24]) {
+    if (compact) grip.push([rows[1][i], rows[2][i]])
+    if (pad === 'xbox360') {
+      const [cx, cy] = rows[2][i]
+      loop(circle(r * 0.06, -0.1, cx, cy, 8))
+    }
+  }
+  return { rows, grip }
 }
 
-// The inner groove and four registration cuts follow the crown of the cap.
-export function grip(rows: Point[][]) {
-  const face = rows[0]
-  const grooves = [
-    [...face, face[0]],
-    ...[0, 1, 2, 3].map((i) => {
-      const j = (i * face.length) / 4
-      return [face[j], rows[1][j], rows[2][j]]
-    }),
-  ]
-  return { crown: rows.slice(0, 9), stem: rows.slice(8), grooves }
-}
-export function frontGrip(r: number) {
-  const inner = +(r * profile[0][1]).toFixed(2),
-    outer = +(r * profile[2][1]).toFixed(2)
-  return `<g transform="translate(${r} ${r})" fill="none" stroke="currentColor" stroke-width="1.45"><circle r="${inner}"/><path d="M${inner} 0H${outer}M-${inner} 0H-${outer}M0 ${inner}V${outer}M0 -${inner}V-${outer}"/></g>`
+export function stickParts(pad: Pad, id: string, tip: Point, r: number) {
+  const { rows, grip } = thumbstick(pad, tip, r)
+  // The shared waist keeps the fixed shaft flush with the clickable cap.
+  const boot = sweep(rows.slice(7))
+  boot.name = 'boot'
+  return [boot, { ...sweep(rows.slice(0, 8)), id, grip }]
 }

@@ -1,10 +1,10 @@
-import { joySticks, thumbstick } from '../thumbstick.js'
+import { stickParts } from '../thumbstick.js'
 import type { KeyShape } from '../boards.js'
 import { gamepads, type Pad } from '../devices/catalog.js'
 import { sn30Switch } from './sn30.js'
 import { buildTrigger } from './trigger.js'
 import { registerLoader } from '../models.js'
-import { extent, sweep, stickParts, type Component } from './surfaces.js'
+import { extent, sweep, type Component } from './surfaces.js'
 import { loft, rad, type Point } from '../projection.js'
 type Encoded = [string, string, number, string, ...number[]]
 type Pack = Partial<Record<Pad, Encoded[]>>
@@ -179,7 +179,6 @@ function load(
   if (pad === 'deck') parts = refineDeck(parts)
   // The first generation capture switch is represented by a draped square.
   if (pad === 'joycon') parts = parts.filter((p) => p.name !== 'misc')
-  fitSticks(parts, keys, pad)
   if (pad === 'joycon') {
     for (const p of parts) if (p.name === 'top_shell') p.name = 'envelope'
   }
@@ -189,6 +188,7 @@ function load(
     parts = parts.filter((part) => !['lb', 'rb', 'lt', 'rt'].includes(part.id))
   }
   calibrate(parts, pad, width, height)
+  fitSticks(parts, keys, pad)
   if (pad === 'sn30') {
     for (const id of ['lt', 'rt'] as const) {
       const bar = sweep(sn30Switch(id === 'lt' ? 1 : -1, false))
@@ -251,31 +251,7 @@ function fitSticks(parts: Component[], keys: KeyShape[], pad: Pad) {
       z = extent(points, 2).min
     const radius = keys.find((k) => k.id === id)!.w / 2
     for (let i = parts.length - 1; i >= 0; i--) if (parts[i].id === id) parts.splice(i, 1)
-    if (pad === 'joycon')
-      for (const part of parts)
-        if (part.name === 'top_shell')
-          for (const p of part.points) if (p[2] < 0 && Math.hypot(p[0] - x, p[1] - y) < 35) p[2] = -26.3
-    if (joySticks(pad)) {
-      parts.push(...stickParts(thumbstick([x, y, z], radius, 30), id))
-      continue
-    }
-    const height = pad === 'switchLite' ? 31 : pad === 'deck' ? 49 : 60
-    const rows = loft(
-      [
-        [0, -radius + 3, radius - 3, -radius + 3, radius - 3],
-        [3, -radius, radius, -radius, radius],
-        [height * 0.23, -radius, radius, -radius, radius],
-        [height * 0.32, -radius * 0.54, radius * 0.54, -radius * 0.54, radius * 0.54],
-        [height * 0.56, -radius * 0.48, radius * 0.48, -radius * 0.48, radius * 0.48],
-        [height * 0.86, -radius, radius, -radius, radius],
-        [height, -radius * 1.12, radius * 1.12, -radius * 1.12, radius * 1.12],
-      ],
-      1,
-      ([d, u, v]) => [x + u, y + v, z + d],
-      2,
-    )
-    const rim = rows[0].map(([a, b, c]): Point => [x + (a - x) * 0.84, y + (b - y) * 0.84, c - 0.2])
-    parts.push(sweep(rows.slice(6)), { ...sweep(rows.slice(0, 7)), id, grip: [[...rim, rim[0]]] })
+    parts.push(...stickParts(pad, id, [x, y, z], radius))
   }
 }
 

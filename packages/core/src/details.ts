@@ -7,7 +7,7 @@ import type { Point } from './projection.js'
 // Drape panel lines over the front or back skin once, in model coordinates.
 // These strokes go through the same hidden-line pass as the triangle edges.
 export function details(pad: Pad, parts: Component[]) {
-  const shell = parts.filter((part) => !part.id)
+  const shell = parts.filter((part) => !part.id && part.name !== 'boot')
   const lines: Point[][] = []
   let upper = false
   function index(edge: boolean) {
@@ -21,6 +21,15 @@ export function details(pad: Pad, parts: Component[]) {
     return scene.surface
   }
   let surface = index(false)
+  // Seat the rubber skirt on the front skin. The depth limit bridges
+  // open sockets on scanned bodies instead of sampling the rear panel.
+  for (const part of parts)
+    if (part.name === 'boot') {
+      const n = part.ring!
+      const rim = part.points.slice(-2 * n, -n)
+      for (const p of rim) p[2] = Math.min(p[2], -surface(p[0], p[1], -1) - 0.85)
+      lines.push([...rim, rim[0]])
+    }
   const at = (x: number, y: number, back: boolean): Point | undefined => {
     const sign = back ? 1 : -1
     const z = surface(x, y, sign)
@@ -124,7 +133,6 @@ export function details(pad: Pad, parts: Component[]) {
             [s * 259, 388],
           ])
         if (pad === 'dualshock') {
-          ring(s * 94, 195, 51)
           line([
             [s * 148, 253],
             [s * 160, 273],
@@ -275,21 +283,6 @@ export function details(pad: Pad, parts: Component[]) {
         ])
     }
     box(-389, 330, 64, 29, 14)
-  }
-  if (!['dualshock', 'xbox360'].includes(pad)) {
-    for (const id of ['ls', 'rs']) {
-      const part = parts.find((p) => p.id === id)
-      if (!part) continue
-      const xs = part.points.map((p) => p[0]),
-        ys = part.points.map((p) => p[1])
-      const x = (Math.max(...xs) + Math.min(...xs)) / 2,
-        y = (Math.max(...ys) + Math.min(...ys)) / 2
-      const radius = Math.max(...xs) - x
-      // The dust boot seats inside the bezel. Its contact line closes the
-      // visible stem at oblique angles and disappears under the cap head-on.
-      if (part.grip?.length === 5) ring(x, y, radius * 0.78)
-      ring(x, y, radius + (part.grip?.length === 5 ? 4 : 11))
-    }
   }
   if (!['deck', 'joycon', 'joycon2', 'switchLite', 'switchOLED', 'xbox360'].includes(pad)) {
     upper = true

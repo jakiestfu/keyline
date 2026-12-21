@@ -8,7 +8,7 @@ import { retro } from './devices/gamepads/layouts/retro.js'
 import { playstation } from './devices/gamepads/layouts/playstation.js'
 import { pro } from './devices/gamepads/layouts/pro.js'
 import { classic } from './devices/gamepads/layouts/classic.js'
-import { frontGrip, joySticks } from './thumbstick.js'
+import { thumbstick } from './thumbstick.js'
 import { createSolid, type Contour, type Solid } from './solid.js'
 import type { Geometry, KeyShape } from './boards.js'
 import { gamepads, padSize, type Pad } from './devices/catalog.js'
@@ -99,7 +99,14 @@ function createLayout(p: Pad) {
       2 * r,
       2 * r,
       'stick',
-      ring(r, r, r) + (joySticks(p) ? frontGrip(r) : detail(ring(r, r, r - 4))),
+      ring(r, r, r) +
+        detail(
+          path(
+            thumbstick(p, [r, r, 0], r)
+              .grip.map((row) => smooth(row))
+              .join(''),
+          ),
+        ),
     )
   }
   const face = (x: number, y: number, d: number, r: number) => {

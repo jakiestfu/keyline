@@ -1,3 +1,4 @@
+import { extent } from './geometry/surfaces.js'
 import { esc } from './renderers/xml.js'
 import { fmt, rad, type Project, type Point } from './projection.js'
 
@@ -53,10 +54,8 @@ export function shoulderLegend(
   if (det < 0.2 || !outline.length || !name) return ''
   const align = ([x, y]: Point): Point => [(d * x - c * y) / det, (a * y - b * x) / det, 0]
   const face = outline.map(align)
-  const xs = face.map((p) => p[0])
-  const left = Math.min(...xs),
-    right = Math.max(...xs)
-  let mid = (left + right) / 2
+  const { min: left, max: right, center } = extent(face, 0)
+  let mid = center
   const room = (x: number) => span(face, x)
   // Weight the center toward the broad part of the visible face.
   let area = 0,

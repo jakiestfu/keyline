@@ -1,5 +1,5 @@
 import { bounds, padded } from './layout/callouts.js'
-import { showStroke } from './geometry/surfaces.js'
+import { extent, showStroke } from './geometry/surfaces.js'
 import { hull, plane } from './geometry/plane.js'
 import { model, oneJoyCon } from './models.js'
 import { traceModel } from './hidden.js'
@@ -14,11 +14,9 @@ const path = (d: string) => '<path d="' + d + '"/>'
 const finite = (n?: number) => (Number.isFinite(n) ? fmt(n! % 360) : 0)
 
 function range(points: Point[]) {
-  const xs = points.map((p) => p[0]),
-    ys = points.map((p) => p[1])
-  const x = Math.min(...xs),
-    y = Math.min(...ys)
-  return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y }
+  const { min: x, size: w } = extent(points, 0)
+  const { min: y, size: h } = extent(points, 1)
+  return { x, y, w, h }
 }
 
 // Exact silhouette of the extrusion of a rounded key top. Only the two

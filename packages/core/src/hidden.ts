@@ -6,7 +6,7 @@ import type { Component } from './models.js'
 import { esc } from './renderers/xml.js'
 import type { Paint } from './renderers/input.js'
 import { projectPart } from './geometry/trigger.js'
-import { showStroke } from './geometry/surfaces.js'
+import { extent, showStroke } from './geometry/surfaces.js'
 import type { KeyShape } from './boards.js'
 
 import { visibility, type Segment } from './geometry/visibility.js'
@@ -76,12 +76,12 @@ export function traceModel(
   travel: Paint['travel'],
 ) {
   const depth = visibility()
-  const extent: Point[] = []
+  const vertices: Point[] = []
   const sign = (area: number) => (Math.abs(area) < 1e-7 ? 0 : Math.sign(area))
   const projected = parts.map((part) => {
     const { faces, id } = part
     const { points, t } = projectPart(part, project, id === 'lt' || id === 'rt' ? travel(id) : 0)
-    extent.push(...points)
+    vertices.push(...points)
     const winding = []
     for (let i = 0; i < faces.length; i += 3)
       winding.push(sign(depth.add(points[faces[i]], points[faces[i + 1]], points[faces[i + 2]], part)))
@@ -178,21 +178,15 @@ export function traceModel(
     const pts = contours ? contours.flat() : lines.flat()
     const polygon = contours ? contours[0] : hull(pts)
     if (!polygon || polygon.length < 3) continue
-    const x = pts.map((v) => v[0]),
-      y = pts.map((v) => v[1]),
-      left = Math.min(...x),
-      right = Math.max(...x),
-      lo = Math.min(...y),
-      hi = Math.max(...y)
-    const width = right - left,
-      height = hi - lo
+    const { min: left, size: width, center: cx } = extent(pts, 0),
+      { min: lo, size: height, center: cy } = extent(pts, 1)
+    const center: Point = [cx, cy, 0]
     if (width < 4 || height < 4) continue
     visible.set(id, { ...k, x: left, y: lo, w: width, h: height })
     let shape: string,
       marker = ''
     if (contours && target) shape = triggerArt(direction, contours, k.legend, target.t)
     else if (k.dpad) {
-      const center: Point = [(left + right) / 2, (lo + hi) / 2, 0]
       const angle = directionIndex(id) * 90
       const inset = polygon.map(
         ([x, y, z]): Point => [
@@ -220,9 +214,9 @@ export function traceModel(
             ? shoulderLegend(direction, polygon, k.legend, 16, Math.PI / 2)
             : ''
           : facing > 0.37 && k.symbol
-            ? `<g transform="${plane(direction, [(left + right) / 2, (lo + hi) / 2, 0])}"><path d="${k.symbol}" stroke="currentColor" fill="none"/></g>`
+            ? `<g transform="${plane(direction, center)}"><path d="${k.symbol}" stroke="currentColor" fill="none"/></g>`
             : facing > 0.37 && size > 8 && k.legend
-              ? `<text transform="${plane(direction, [(left + right) / 2, (lo + hi) / 2, 0])}" dy=".34em" font-size="${fmt(size)}" font-weight="550" stroke="none" fill="currentColor">${esc(k.legend)}</text>`
+              ? `<text transform="${plane(direction, center)}" dy=".34em" font-size="${fmt(size)}" font-weight="550" stroke="none" fill="currentColor">${esc(k.legend)}</text>`
               : ''
       const groove = grips.get(id)
       const rim = groove
@@ -230,13 +224,13 @@ export function traceModel(
         : ''
       shape = `<path d="${smooth(polygon, true)}"/>` + rim + legend
     }
-    controls.push({ depth: Math.max(...pts.map((p) => p[2])), key: k, shape, marker })
+    controls.push({ depth: extent(pts, 2).max, key: k, shape, marker })
   }
   return {
     shell: `<g stroke-width="1.45">${art}</g>`,
     controls: controls.sort((a, b) => a.depth - b.depth),
     visible,
     projected,
-    extent,
+    extent: vertices,
   }
 }

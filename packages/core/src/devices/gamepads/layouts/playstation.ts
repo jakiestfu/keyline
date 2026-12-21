@@ -46,8 +46,8 @@ export function playstation({ p, hull, stick, dpad, face, menus, shoulders }: La
       [502, 19, 480, 34, 414, 33],
       [300, 33],
     ])
-    stick('ls', 206, 214, 33)
-    stick('rs', 394, 214, 33)
+    stick('ls', 206, 214, 34)
+    stick('rs', 394, 214, 34)
     dpad(117, 130, 48, 'split')
     face(483, 130, 43, 19)
     menus(180, 69, 15, 31, 224, 33)
