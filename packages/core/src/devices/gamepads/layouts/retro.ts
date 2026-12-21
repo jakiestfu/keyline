@@ -12,7 +12,7 @@ export function retro({ hull, stick, dpad, face, menus, shoulders }: Layout) {
     [1, 64, 59, 11, 130, 11],
   ])
   dpad(123, 102, 53)
-  face(478, 102, 53, 21)
+  face(478, 102, 10.1, 28.5, 2, 22.1)
   stick('ls', 209, 183, 35.4)
   stick('rs', 391, 183, 35.4)
   menus(259, 101, 46, 15, 207, 28, 478)

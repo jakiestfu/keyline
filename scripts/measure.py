@@ -66,8 +66,8 @@ def trigger():
 
 result={
   'xbox':section('xbox/Front Plate.stl','xbox/Back Shell.stl',3,11,9),
-  'dualshock3':section('ps3/Front Shell.stl','ps3/Rear Shell.stl',4.5,15,10),
-  'sn30':section('sn30/SN30 Pro Front.stl','sn30/SN30 Pro Rear.stl',0,0,4.5),
+  'dualshock-3':section('ps3/Front Shell.stl','ps3/Rear Shell.stl',4.5,15,10),
+  'sn-30':section('sn30/SN30 Pro Front.stl','sn30/SN30 Pro Rear.stl',0,0,4.5),
   'trigger':trigger()
 }
 print(json.dumps(result,separators=(',',':')))

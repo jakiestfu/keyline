@@ -55,7 +55,7 @@ export function homeFeatures(initial: Config): Feature[] {
         'Choose a keyboard layout or controller model. In Auto mode, the diagram switches between keyboard and gamepad as the player does.',
       link: { label: 'How device detection works', href: './docs/#device-detection' },
       config: { ...example, mode: 'full', device: 'xbox', bigger: true },
-      devices: { Xbox: 'xbox', 'Switch 2': 'switch2Handheld', '60%': '60', Split: 'split' },
+      devices: { Xbox: 'xbox', 'Switch 2': 'switch-2-handheld', '60%': '60', Split: 'split' },
     },
     {
       id: 'views',

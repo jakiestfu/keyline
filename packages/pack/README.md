@@ -16,7 +16,7 @@ The installed package exposes `keyline-pack <pack.json> <out>`. Add `"engine": "
 
 ```json
 {
-  "profiles": ["ansi", "xbox", "dualsense", "switch2", "standard"],
+  "profiles": ["ansi", "xbox", "dualsense", "switch-2", "standard"],
   "controls": [
     { "id": "equip", "label": "Equip", "code": "KeyE", "gamepad": { "button": "south" } }
   ],
@@ -54,11 +54,11 @@ $KeylinePrompt.action = &"equip"
 $KeylinePrompt.refresh() # after changing InputMap
 ```
 
-For custom input, disable Follow Input and call `show_input("switch2", "south", true)`. Set the last argument to false on release. Use the description_changed signal or description property for accessible labels. A fixed Profile overrides automatic selection.
+For custom input, disable Follow Input and call `show_input("switch-2", "south", true)`. Set the last argument to false on release. Use the description_changed signal or description property for accessible labels. A fixed Profile overrides automatic selection.
 
 ## Unity 6 preview
 
-Copy `Packages/com.keyline.controls` into a Unity 6 project using the Input System and uGUI. Place the component under a sized UI parent. Assign Player Input, set Action Id to the manifest ID, and optionally set Action to an InputActionReference. The game enables and manages actions. Diagrams use matching action names in Player Input. For custom input set followInput to false and call `ShowInput("switch2", "south", true)`. Expose Description or subscribe to DescriptionChanged in your accessibility layer.
+Copy `Packages/com.keyline.controls` into a Unity 6 project using the Input System and uGUI. Place the component under a sized UI parent. Assign Player Input, set Action Id to the manifest ID, and optionally set Action to an InputActionReference. The game enables and manages actions. Diagrams use matching action names in Player Input. For custom input set followInput to false and call `ShowInput("switch-2", "south", true)`. Expose Description or subscribe to DescriptionChanged in your accessibility layer.
 
 ## Controller identification
 

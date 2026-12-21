@@ -90,12 +90,12 @@
 [data-feature='angles'] .sample [stroke-width] {
   stroke-width: 3;
 }
-[data-feature='layouts']:has([data-device='switch2Handheld'][aria-pressed='true'])
+[data-feature='layouts']:has([data-device='switch-2-handheld'][aria-pressed='true'])
   .sample
   [stroke-width] {
   stroke-width: 2.6;
 }
-[data-feature='layouts']:has([data-device='switch2Handheld'][aria-pressed='true'])
+[data-feature='layouts']:has([data-device='switch-2-handheld'][aria-pressed='true'])
   .sample
   [data-opacity='1'] {
   stroke-width: 3.6;

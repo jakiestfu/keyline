@@ -2,9 +2,9 @@ import type { Point, Project } from '../projection.js'
 import { det } from './visibility.js'
 // Parallel projection of the two tangent vectors of a planar surface.
 // Only flat artwork (legends, cap tops) can use this shortcut.
-export function plane(p: Project, origin: Point) {
-  const [x, y] = p([-1, 0, 0]),
-    [u, v] = p([0, 1, 0])
+export function plane(p: Project, origin: Point, slope?: [number, number]) {
+  const [x, y] = p([-1, 0, -(slope?.[0] ?? 0)]),
+    [u, v] = p([0, 1, slope?.[1] ?? 0])
   return 'matrix(' + [x, y, u, v, ...origin.slice(0, 2)].map((n) => +n.toFixed(5)).join(' ') + ')'
 }
 export function hull(pts: Point[], tolerance = 1e-9) {

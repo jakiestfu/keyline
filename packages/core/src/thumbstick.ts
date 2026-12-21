@@ -10,10 +10,10 @@ export function thumbstick(pad: Pad, [x, y, z]: Point, r: number) {
   const { layout } = gamepads[pad]
   const compact = isCompactStick(pad)
   const p =
-    layout === 'handheld2'
-      ? profiles.joycon2
+    layout === 'handheld-2'
+      ? profiles['joy-con-2']
       : compact
-        ? profiles.joycon
+        ? profiles['joy-con']
         : (profiles[pad as keyof typeof profiles] ?? profiles.xbox)
   const circle = (radius: number, d: number, cx = x, cy = y, n = 32): Point[] =>
     Array.from({ length: n }, (_, j) => {
@@ -23,10 +23,10 @@ export function thumbstick(pad: Pad, [x, y, z]: Point, r: number) {
   const rows = p.map(([a, d]) => circle((a * r) / 100, (d * r) / 100))
   const grip: Point[][] = []
   const loop = (row: Point[]) => grip.push([...row, row[0]])
-  if (pad !== 'dualshock3') loop(rows[1])
+  if (pad !== 'dualshock-3') loop(rows[1])
   for (const i of [0, 8, 16, 24]) {
     if (compact) grip.push([rows[1][i], rows[2][i]])
-    if (pad === 'xbox360') {
+    if (pad === 'xbox-360') {
       const [cx, cy] = rows[2][i]
       loop(circle(r * 0.06, -0.1, cx, cy, 8))
     }

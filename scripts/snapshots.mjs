@@ -18,6 +18,7 @@ for (const device of ['keyboard', 'gamepad']) {
     mkdirSync(dir, { recursive: true })
     html.push('<section id="' + device + '-' + id + '"><h2>' + name + '</h2><div>')
     for (const { file, title, theme, controls, colors, options } of snapshotCases(device, id)) {
+      if (Object.hasOwn(files, file)) throw Error('Duplicate snapshot ' + file)
       const svg = renderSvg(controls, options)
       const description = describeControls(controls, options)
       const json = JSON.stringify(description, null, 2) + '\n'

@@ -1,7 +1,7 @@
 import type { GamepadDefinition } from '../spec.js'
 export const switchLite = {
   kind: 'gamepad',
-  id: 'switchLite',
+  id: 'switch-lite',
   name: 'Switch Lite',
   manufacturer: 'Nintendo',
   match: /switch lite/i,

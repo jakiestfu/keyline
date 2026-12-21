@@ -1,3 +1,5 @@
+import { faceButton } from './geometry/face.js'
+import type { KeyShape } from './boards.js'
 import { visibility } from './geometry/visibility.js'
 import { railDetails } from './geometry/nintendo.js'
 import type { Component } from './models.js'
@@ -6,7 +8,7 @@ import type { Point } from './projection.js'
 
 // Drape panel lines over the front or back skin once, in model coordinates.
 // These strokes go through the same hidden-line pass as the triangle edges.
-export function details(pad: Pad, parts: Component[]) {
+export function details(pad: Pad, parts: Component[], keys: KeyShape[], width: number) {
   const shell = parts.filter((part) => !part.id && part.name !== 'boot' && !part.regions)
   const lines: Point[][] = []
   let upper = false
@@ -21,6 +23,13 @@ export function details(pad: Pad, parts: Component[]) {
     return scene.surface
   }
   let surface = index(false)
+  const profile =
+    pad.startsWith('xbox') || pad === 'deck' ? 'dome' : pad === 'dualsense' ? 'lens' : 'flat'
+  for (const key of keys)
+    if (key.faceHeight) {
+      const cap = faceButton(key, width, profile, surface)
+      if (cap) parts.push(cap)
+    }
   // Fit procedural button skirts and stick boots to the actual housing.
   // Keep the depth limit on boots to bridge open sockets on scanned bodies.
   for (const { name, points, ring } of parts) {
@@ -70,9 +79,9 @@ export function details(pad: Pad, parts: Component[]) {
     line([...path, path[0]], back)
   }
   const ring = (x: number, y: number, r: number, back = false) => box(x, y, 2 * r, 2 * r, r, back)
-  const xbox = pad === 'xbox' || pad === 'xboxOne'
-  if (pad === 'xbox360' && !parts.some((p) => p.name === 'top_shell')) ring(86, 207, 65)
-  if (xbox || pad === 'xbox360') {
+  const xbox = pad === 'xbox' || pad === 'xbox-one'
+  if (pad === 'xbox-360' && !parts.some((p) => p.name === 'top_shell')) ring(86, 207, 65)
+  if (xbox || pad === 'xbox-360') {
     box(0, 134, 188, 119, 12, true)
     box(0, 87, 49, 11, 4, true)
     line(
@@ -164,7 +173,7 @@ export function details(pad: Pad, parts: Component[]) {
           [-112, 20],
         ])
     }
-    if (pad !== 'dualshock3') {
+    if (pad !== 'dualshock-3') {
       for (let i = -3; i <= 3; i++)
         for (let j = 0; j < (Math.abs(i) < 3 ? 3 : 2); j++) ring(i * 9, 150 + j * 7, 1.55)
     } else {
@@ -176,7 +185,7 @@ export function details(pad: Pad, parts: Component[]) {
       ring(s * 210, 260, 5, true)
     }
   }
-  if (pad === 'sn30') {
+  if (pad === 'sn-30') {
     // The faceplate ends at the two raised stick bezels.
     box(0, 123, 548, 204, 102)
     ring(177, 207, 14)
@@ -190,7 +199,7 @@ export function details(pad: Pad, parts: Component[]) {
     ring(0, 192, 6, true)
   }
   if (pad === 'switch') box(43, 127, 23, 23, 4)
-  if (pad === 'switch2') {
+  if (pad === 'switch-2') {
     for (const s of [-1, 1]) {
       line([
         [s * 231, 54],
@@ -224,15 +233,15 @@ export function details(pad: Pad, parts: Component[]) {
       )
     }
   }
-  if (pad === 'switch2Handheld' || pad === 'joycon2') {
-    const r = pad === 'joycon2' ? 210 : 544
-    if (pad === 'switch2Handheld') {
+  if (pad === 'switch-2-handheld' || pad === 'joy-con-2') {
+    const r = pad === 'joy-con-2' ? 210 : 544
+    if (pad === 'switch-2-handheld') {
       box(0, 232, 700, 394, 6)
       box(0, 312, 752, 264, 10, true)
       box(0, 292, 676, 224, 10, true)
     }
     for (const s of [-1, 1]) {
-      if (pad === 'switch2Handheld')
+      if (pad === 'switch-2-handheld')
         for (const back of [false, true])
           line(
             [
@@ -243,13 +252,13 @@ export function details(pad: Pad, parts: Component[]) {
           )
       box(s * (r - 113), 81, 32, 30, 8, true)
       for (const y of [148, 399]) ring(s * (r - 117), y, 4, true)
-      if (pad === 'joycon2') {
+      if (pad === 'joy-con-2') {
         railDetails(s, lines)
         for (let i = 0; i < 4; i++) box(s * (r - 155), 211 + 13 * i, 4, 5, 1)
       }
     }
   }
-  if (pad === 'switchOLED') {
+  if (pad === 'switch-oled') {
     for (const s of [-1, 1]) {
       for (const back of [true, false])
         line(
@@ -264,14 +273,14 @@ export function details(pad: Pad, parts: Component[]) {
     box(0, 203, 640, 363, 10)
     box(0, 287, 654, 208, 5, true)
   }
-  if (pad === 'switchLite') {
+  if (pad === 'switch-lite') {
     box(0, 185, 538, 319, 11)
     for (const s of [-1, 1]) {
       box(s * 156, 334, 86, 8, 4, true)
       for (const y of [81, 296]) ring(s * 381, y, 4, true)
     }
   }
-  if (pad === 'joycon') {
+  if (pad === 'joy-con') {
     box(100, 295, 24, 24, 4)
     ring(100, 295, 8)
   }
@@ -287,11 +296,11 @@ export function details(pad: Pad, parts: Component[]) {
     }
     box(-389, 330, 64, 29, 14)
   }
-  if (!['deck', 'joycon', 'joycon2', 'switchLite', 'switchOLED', 'xbox360'].includes(pad)) {
+  if (!['deck', 'joy-con', 'joy-con-2', 'switch-lite', 'switch-oled', 'xbox-360'].includes(pad)) {
     upper = true
     surface = index(true)
-    const z = pad === 'xbox' ? -18 : pad === 'sn30' ? -13 : 0
-    if (pad === 'sn30') {
+    const z = pad === 'xbox' ? -18 : pad === 'sn-30' ? -13 : 0
+    if (pad === 'sn-30') {
       ring(41, z, 8)
       ring(-41, z, 2.2)
       line([

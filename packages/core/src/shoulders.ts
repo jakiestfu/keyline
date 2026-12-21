@@ -33,8 +33,8 @@ export function angles(settings: TriggerOptions) {
     ] as const
   if (settings.view === 'iso') return [45, Math.atan(1 / Math.sqrt(2)) / rad] as const
   return [
-    settings.view === 'side' ? 69 : limit(settings.angle, 65, triggerPresets.rearQuarter.angle),
-    limit(settings.tilt, 65, triggerPresets.rearQuarter.tilt),
+    settings.view === 'side' ? 69 : limit(settings.angle, 65, triggerPresets['rear-quarter'].angle),
+    limit(settings.tilt, 65, triggerPresets['rear-quarter'].tilt),
   ] as const
 }
 // Rear view reverses the physical hands. A left-trigger close-up rotates the

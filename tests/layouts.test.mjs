@@ -43,7 +43,7 @@ test('headless sections preserve names, ids, gestures and alternatives across in
     ],
   )
   assert.equal(menu.sections[0].actions[1].kind, 'chord')
-  assert.equal(menu.sections[1].actions[1].kind, 'anyOf')
+  assert.equal(menu.sections[1].actions[1].kind, 'any-of')
   const { columns } = controlMenu(controls, pad)
   assert.equal(columns.left[0].actions[0].id, 'map')
   assert.deepEqual(

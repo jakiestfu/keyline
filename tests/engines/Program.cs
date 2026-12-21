@@ -18,7 +18,7 @@ foreach (var item in cases.EnumerateArray())
     Check(alt == item.GetProperty("text").GetString());
 }
 Check(pack.Find("ansi").Prompt("equip", "KeyZ", false, out var fallback) == -1 && fallback.Contains("KeyZ"));
-Check(pack.Identify("DualSense") == "dualsense" && pack.Identify("unknown", 0x057e, 0x2069) == "switch2");
+Check(pack.Identify("DualSense") == "dualsense" && pack.Identify("unknown", 0x057e, 0x2069) == "switch-2");
 Check(pack.Identify("unknown") == "standard");
 Check(KeylinePack.Control("/Keyboard/e") == "KeyE" && KeylinePack.Control("/Gamepad/buttonSouth") == "south");
 Console.WriteLine("C# pack reader passed");

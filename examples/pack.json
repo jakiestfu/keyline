@@ -1,5 +1,5 @@
 {
-  "profiles": ["ansi", "xbox", "dualsense", "switch2", "standard"],
+  "profiles": ["ansi", "xbox", "dualsense", "switch-2", "standard"],
   "controls": [
     { "id": "equip", "label": "Equip", "code": "KeyE", "gamepad": { "button": "south" } },
     {

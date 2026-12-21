@@ -12,7 +12,7 @@ export function deck({ hull, stick, dpad, face, menus, shoulders }: Layout) {
     [1, 55, 31, 9, 103, 9],
   ])
   dpad(81, 79, 41)
-  face(1119, 80, 36, 16)
+  face(1119, 81, 8, 17.6, 2.1)
   stick('ls', 189, 100, 32)
   stick('rs', 1003, 100, 32)
   menus(140, 34, 36, 18, 330, 29, 207)

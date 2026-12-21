@@ -69,7 +69,10 @@ try {
     import { renderSvg, type Binding } from '${manifest.name}'
     const controls: Binding[] = [{key:'e', label:'Equip'}]
     export const view = createElement(Viewer, {controls})
+    import switchPro from '${manifest.name}/devices/switch-2'
+    import {triggerPresets} from '${manifest.name}'
     export const svg = renderSvg(controls)
+    renderSvg(controls, {layout: '60', controller: switchPro.id, triggers: triggerPresets['rear-quarter']})
     if (typeof buildPack !== 'function') throw Error('Missing pack builder')
   `,
   )

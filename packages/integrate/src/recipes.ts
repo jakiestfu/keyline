@@ -201,7 +201,7 @@ done`
         steps.push('Pass the action ID or zero-based index string as action to change the hint.')
       if (p.device === 'game')
         steps.push(
-          'Pass a profile such as { device: "gamepad", controller: "switch2" } when your game changes devices.',
+          'Pass a profile such as { device: "gamepad", controller: "switch-2" } when your game changes devices.',
         )
       if (p.answers.input !== 'automatic')
         steps.push(

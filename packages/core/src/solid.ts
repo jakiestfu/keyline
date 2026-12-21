@@ -1,5 +1,5 @@
 import { isCompactStick } from './thumbstick.js'
-import { sn30Switch } from './geometry/sn30.js'
+import { sn30Switch } from './geometry/sn-30.js'
 import type { Pad } from './pads.js'
 import type { KeyShape } from './boards.js'
 import { loft, type Point, type Section } from './projection.js'
@@ -21,7 +21,7 @@ function depthProfile(p: Pad, r: number): Depth[] {
       [r, 3, 18],
     ]
   if (isCompactStick(p)) {
-    const z = p === 'joycon' || p === 'switchOLED' ? 31 : 28
+    const z = p === 'joy-con' || p === 'switch-oled' ? 31 : 28
     return [
       [0, -z, z],
       [r - 38, -z, z],
@@ -29,7 +29,7 @@ function depthProfile(p: Pad, r: number): Depth[] {
       [r, -10, 10],
     ]
   }
-  if (p === 'sn30')
+  if (p === 'sn-30')
     return [
       [0, -45, 49],
       [235, -45, 49],
@@ -56,7 +56,7 @@ function depthProfile(p: Pad, r: number): Depth[] {
       [254, -60, 132],
       [284, -21, 122],
     ],
-    dualshock3: [
+    'dualshock-3': [
       [128, -71, 60],
       [161, -70, 94],
       [197, -61, 102],
@@ -64,7 +64,7 @@ function depthProfile(p: Pad, r: number): Depth[] {
       [260, -48, 115],
       [284, -21, 122],
     ],
-    xboxOne: [
+    'xbox-one': [
       [128, -71, 72],
       [161, -73, 87],
       [190, -78, 107],
@@ -72,7 +72,7 @@ function depthProfile(p: Pad, r: number): Depth[] {
       [259, -58, 135],
       [284, -21, 134],
     ],
-    xbox360: [
+    'xbox-360': [
       [128, -71, 72],
       [161, -73, 87],
       [197, -64, 110],
@@ -80,7 +80,7 @@ function depthProfile(p: Pad, r: number): Depth[] {
       [255, -46, 120],
       [287, -25, 110],
     ],
-    switch2: [
+    'switch-2': [
       // Section limits from Nintendo's top view. The two sides of the
       // grip meet at one tangent, without the generic squared-off end.
       [119, -69, 59],
@@ -111,7 +111,7 @@ function depthProfile(p: Pad, r: number): Depth[] {
     [284, -21, z + 66],
   ]
   const profile: Depth[] = [[0, -69, z], [90, -69, z], ...grip]
-  if (p !== 'switch2') profile.push([297, 22, z + 41], [300, 65, 66])
+  if (p !== 'switch-2') profile.push([297, 22, z + 41], [300, 65, 66])
   return profile
 }
 function depths(profile: Depth[], x: number) {
@@ -209,14 +209,14 @@ export function createSolid(
       scale,
       lift,
       depth,
-      handheld ? 0.34 : pad === 'sn30' ? 0.42 : pad === 'switch2' ? 0.85 : 0.66,
+      handheld ? 0.34 : pad === 'sn-30' ? 0.42 : pad === 'switch-2' ? 0.85 : 0.66,
     ),
   )
   const z = depth[0][2]
   const bumper = (id: 'lb' | 'rb') => {
     const k = keys.find((k) => k.id === id)!
     const side = id === 'lb' ? 1 : -1
-    if (pad === 'sn30') return sn30Switch(side, false)
+    if (pad === 'sn-30') return sn30Switch(side, false)
     const b = k.w / 2
     const center = r - k.x - b
     // Stations run from the inside edge to the outer shoulder. Measured
@@ -255,10 +255,10 @@ export function createSolid(
             ? 46
             : handheld
               ? 34
-              : pad === 'switch2'
+              : pad === 'switch-2'
                 ? 36
                 : 42
-          : pad === 'switch2'
+          : pad === 'switch-2'
             ? k.w > 40
               ? 10
               : k.dpad

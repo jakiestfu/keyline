@@ -2,7 +2,7 @@ import { directions } from './geometry/rocker.js'
 import { rim, split } from './geometry/rocker-profile.js'
 import { smooth } from './projection.js'
 import { deck } from './devices/gamepads/layouts/deck.js'
-import { handheld2 } from './devices/gamepads/layouts/handheld2.js'
+import { handheld2 } from './devices/gamepads/layouts/handheld-2.js'
 import { handheld } from './devices/gamepads/layouts/handheld.js'
 import { retro } from './devices/gamepads/layouts/retro.js'
 import { playstation } from './devices/gamepads/layouts/playstation.js'
@@ -19,7 +19,7 @@ export { pads, padSize, type Pad } from './devices/catalog.js'
 export { buttons, extraButtons, type Button } from './devices/buttons.js'
 
 type Controller = Geometry & { kind: 'gamepad'; solid: Solid }
-const layouts = { classic, playstation, pro, handheld, handheld2, deck, retro }
+const layouts = { classic, playstation, pro, handheld, 'handheld-2': handheld2, deck, retro }
 const cache = new WeakMap<object, Controller>()
 const path = (d: string) => `<path d="${d}"/>`
 const box = (x: number, y: number, w: number, h: number, r: number) =>
@@ -51,9 +51,9 @@ function createLayout(p: Pad) {
   const keys: KeyShape[] = []
   const ps = definition.style === 'sony',
     joy = definition.detachable,
-    handheld2 = definition.layout === 'handheld2',
-    lite = p === 'switchLite',
-    oled = p === 'switchOLED',
+    handheld2 = definition.layout === 'handheld-2',
+    lite = p === 'switch-lite',
+    oled = p === 'switch-oled',
     deck = p === 'deck',
     sn = definition.layout === 'retro'
   const labels = new Map(gamepadInputs(definition).map((k) => [k.id, k.legend]))
@@ -112,7 +112,11 @@ function createLayout(p: Pad) {
         ),
     )
   }
-  const face = (x: number, y: number, d: number, r: number) => {
+  // Position in layout units, cap diameter, opposing spans and rise in mm.
+  const face = (x: number, y: number, diameter: number, span: number, rise: number, vertical = span) => {
+    const units = height / hmm
+    const r = (diameter * units) / 2
+    const d = (span * units) / 2
     const ids = ['south', 'east', 'west', 'north'] as const
     ids.forEach((id, i) => {
       const art =
@@ -121,13 +125,14 @@ function createLayout(p: Pad) {
           : undefined
       const key = add(
         id,
-        x + [0, d, -d, 0][i] * (sn ? 1.12 : 1),
-        y + ([d, 0, 0, -d][i] * (sn ? 0.87 : 1)) / yScale,
+        x + [0, d, -d, 0][i],
+        y + ([1, 0, 0, -1][i] * vertical * units) / (2 * yScale),
         r * 2,
         r * 2,
         'circle',
         art,
       )
+      key.faceHeight = rise * units
       if (art) key.symbol = symbols[i]
     })
   }
@@ -175,14 +180,14 @@ function createLayout(p: Pad) {
       if (definition.legends?.[id] !== undefined) continue
       if (handheld2 || definition.layout === 'handheld') {
         key.art = start ? path('M8 0H16V7H24V15H16V22H8V15H0V7H8Z') : box(0, h / 2 - 4, w, 8, 1)
-      } else if (p === 'dualshock3') {
+      } else if (p === 'dualshock-3') {
         key.art = start ? path('M0 0L31 8L0 16Z') : box(0, 0, w, h, 2)
-      } else if (ps || p === 'xbox360' || key.legend === '⧉') {
+      } else if (ps || p === 'xbox-360' || key.legend === '⧉') {
         const icon = ps
           ? start
             ? 'M-4 -3H4M-4 0H4M-4 3H4'
             : 'M0 0V-5M-2 1L-4 -2M2 1L4 -2'
-          : p === 'xbox360'
+          : p === 'xbox-360'
             ? start
               ? 'M-3 -5L4 0L-3 5Z'
               : 'M3 -5L-4 0L3 5Z'

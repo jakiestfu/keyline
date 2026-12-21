@@ -209,7 +209,7 @@ Use `mode: 'list'` for a standalone SVG menu with group headings, secondary labe
 
 The default fitted view faces the device head-on and fades the surrounding context radially. Single prompts, lists and column labels share the controller’s button artwork. Triggers and bumpers use compact outlines. Select only shoulder controls in fitted mode for an automatic quarter view, or set `triggers: { view: 'quarter' }` in single mode. Use `triggers: { display: 'bound' }` to add explicit close-ups. Use `key` or `keys` for characters and `code` or `codes` for physical positions. For a single prompt pass `{mode:'single',action:'equip'}`. For the entire device pass `{mode:'full'}`. The exported boards, pads and buttons describe the catalog. Explicit layout and controller selections override browser hints. Set ink and paper to two contrasting hex colors. Set opaque to true for a filled background or labels to false to hide callouts.
 
-Import `triggerPresets` from the core package to use the playground cameras. For example, `triggers: { ...triggerPresets.low, display: 'only', focus: 'rt' }` gives a low quarter view of the right trigger. The presets are `flat`, `low`, `quarter`, `high`, `side`, `iso`, `rearQuarter`, `rear` and `front`. A fixed opening in the shoulder clips the moving lever. The legend fits the exposed face when there is enough room.
+Import `triggerPresets` from the core package to use the playground cameras. For example, `triggers: { ...triggerPresets.low, display: 'only', focus: 'rt' }` gives a low quarter view of the right trigger. The presets are `flat`, `low`, `quarter`, `high`, `side`, `iso`, `rear-quarter`, `rear` and `front`. A fixed opening in the shoulder clips the moving lever. The legend fits the exposed face when there is enough room.
 
 The default three-quarter camera turns 38° across a face-up controller at 20° elevation and 1.7× zoom. Set `triggers: { view: 'quarter', angle: 38, elevation: 20, zoom: 2 }` to move closer, or set zoom to 1 for the full width. For an isometric view of the whole controller, use `{ device: 'gamepad', controller: 'xbox', triggers: { view: 'iso', display: 'only', focus: 'rt', fade: 0.9, travel: { rt: 0.6 } } }`. Isometric fixes the camera to equal axis scales. Use `view: 'flat'` for straight on or `view: 'rear'` to set angle and tilt in degrees from 0 to 65. Front drawings hide rear levers. The projected geometry and trigger motion are illustrative. The SVG renderer works in Node without a DOM, canvas or GPU.
 
@@ -236,7 +236,7 @@ view.getTravel('rt') // 0.37
 view.press('rt', 0) // release
 ```
 
-Drag to orbit. On touchscreens, start sideways to rotate freely or swipe vertically to scroll the page. A touch flick coasts until it settles or you touch again. Reduced motion disables inertia. Double-click to return to the preset. Use `rotation: { yaw: 32, pitch: 25 }` for a static pose with `renderSvg` or an initial offset with `rotatable`. Camera offsets are in degrees. The mounted view exposes `rotate(pose)`, `getRotation()` and a bubbling `controls-rotate` event when rotation settles or resets. Rotation shows one whole device. Fitted crops, individual prompts, inset zoom and fade apply outside rotation mode. The optional mesh import enables detailed controllers for shoulder close-ups and rotation. Both use the smaller procedural models when the pack is absent. Load the same entry on both sides of server rendering. Keep MODEL-LICENSE.txt with redistributed models.
+Drag to orbit. On touchscreens, start sideways to rotate freely or swipe vertically to scroll the page. A touch flick coasts until it settles or you touch again. Reduced motion disables inertia. Double-click or use **Reset view** for the full front view. An isolated key or Joy-Con stays isolated. Use `rotation: { yaw: 32, pitch: 25 }` for a static pose with `renderSvg` or an initial offset with `rotatable`. Camera offsets are in degrees. The mounted view exposes `rotate(pose)`, `getRotation()` and a bubbling `controls-rotate` event when rotation settles or resets. Rotation shows one whole device. Fitted crops, individual prompts, inset zoom and fade apply outside rotation mode. The optional mesh import enables detailed controllers for shoulder close-ups and rotation. Both use the smaller procedural models when the pack is absent. Load the same entry on both sides of server rendering. Keep MODEL-LICENSE.txt with redistributed models.
 
 For standard gamepads the renderer reads [GamepadButton.value](https://developer.mozilla.org/en-US/docs/Web/API/GamepadButton/value) at positions 6 and 7. Each visible trigger exposes `data-travel`. A bubbling `controls-travel` event reports the side (`lt` or `rt`), normalized travel from 0 to 1 and whether live input is active. The value drives the illustrated hinge or short switch stroke. The browser does not report physical distance or degrees. Digital triggers can report only released or pressed.
 
@@ -244,12 +244,12 @@ With `device: 'gamepad'` and `interactive: true`, a keyboard binding paired with
 
 ## Nintendo Switch 2
 
-Use `controller: 'switch2'` for the Pro Controller, `'switch2Handheld'` for the console with both controllers attached or `'joycon2'` for the detached pair. Set `device: 'gamepad'`. The identifiers `lb`, `rb`, `lt` and `rt` correspond to L, R, ZL and ZR. The extra inputs `c` and `capture` support paired keys, pointer input and host events through `view.press()`. The standard browser mapping has no slots for these two inputs.
+Use `controller: 'switch-2'` for the Pro Controller, `'switch-2-handheld'` for the console with both controllers attached or `'joy-con-2'` for the detached pair. Set `device: 'gamepad'`. The identifiers `lb`, `rb`, `lt` and `rt` correspond to L, R, ZL and ZR. The extra inputs `c` and `capture` support paired keys, pointer input and host events through `view.press()`. The standard browser mapping has no slots for these two inputs.
 
 ```js
 const options = {
   device: 'gamepad',
-  controller: 'switch2',
+  controller: 'switch-2',
   interactive: true,
   triggers: { view: 'quarter', display: 'only', focus: 'both', zoom: 2.5 }
 }

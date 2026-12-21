@@ -2,7 +2,7 @@ import type { Pad } from '../devices/catalog.js'
 import { loft, type Point, type Section } from '../projection.js'
 
 export const isSwitch2 = (pad: Pad) =>
-  pad === 'switch2' || pad === 'joycon2' || pad === 'switch2Handheld'
+  pad === 'switch-2' || pad === 'joy-con-2' || pad === 'switch-2-handheld'
 
 // Sections run from the inside edge toward the outside of each shoulder.
 // The Joy-Con paddle turns down around the corner beside the release button.
@@ -30,7 +30,7 @@ const pro: Section[] = [
 ]
 
 export function switch2Cap(pad: Pad, dir: number, x: number) {
-  return loft(pad === 'switch2' ? pro : joyCon, 0.58, ([u, y, z]) => [dir * (x + u), y, z], 3)
+  return loft(pad === 'switch-2' ? pro : joyCon, 0.58, ([u, y, z]) => [dir * (x + u), y, z], 3)
 }
 
 // Fit the housing to the fixed shoulder socket. The shell stays continuous
@@ -38,8 +38,8 @@ export function switch2Cap(pad: Pad, dir: number, x: number) {
 export function switch2Housing(pad: Pad, row: Point[], index: number, hullIndex: number): Point {
   const point = row[index]
   const [x, y, z] = point
-  if (hullIndex >= 2) return pad === 'joycon2' ? [x, y, z * 0.51] : point
-  if (pad !== 'switch2') return point
+  if (hullIndex >= 2) return pad === 'joy-con-2' ? [x, y, z * 0.51] : point
+  if (pad !== 'switch-2') return point
   // A gradual change of depth from the trigger seat to the palm rest.
   // Bend the toe back without changing the projected front outline.
   const t = Math.min(1, Math.max(0, (y - 75) / 200))

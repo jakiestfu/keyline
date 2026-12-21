@@ -57,7 +57,7 @@ export function jobsFor(setup: Setup, prompt: boolean) {
     }
     if (profile !== options.controller) delete opts.joyCon
     const groups = resolveBindings(bindings, opts).groups
-    const usable = groups.filter((g) => g.keys.length && (!g.missing.length || g.kind === 'anyOf'))
+    const usable = groups.filter((g) => g.keys.length && (!g.missing.length || g.kind === 'any-of'))
     if (!usable.length) continue
     if (!prompt) {
       if (usable.length === groups.length) jobs.push({ name: profile, options: opts })
@@ -79,7 +79,7 @@ export function nativeProfiles(setup: Setup) {
   return [
     ...new Set([
       initialProfile(setup),
-      ...(setup.bindings.some((b) => b.gamepad) ? ['xbox', 'dualsense', 'switch2', 'standard'] : []),
+      ...(setup.bindings.some((b) => b.gamepad) ? ['xbox', 'dualsense', 'switch-2', 'standard'] : []),
       ...(setup.options.device === 'gamepad' &&
       setup.bindings.some((b) => b.key || b.code || b.codes || b.keys || b.chord || b.anyOf)
         ? ['ansi']

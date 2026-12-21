@@ -14,6 +14,7 @@ export type Component = {
   edges: number[]
   pivot: Point
   sweep: number
+  slope?: [number, number]
   press?: Point
   grip?: Point[][]
   ring?: number

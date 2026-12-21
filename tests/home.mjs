@@ -60,6 +60,7 @@ for (const path of ['', 'docs/', 'editor/', 'examples/', 'integrate/']) {
 }
 let home = readFileSync(site + '/index.html', 'utf8')
 for (const [name, { bindings, options }] of Object.entries(devices)) {
+  assert.match(name, /^[a-z0-9]+(?:-[a-z0-9]+)*$/)
   const svg = renderSvg(bindings, options)
   assert.match(svg, /data-yaw=/)
   assert.doesNotMatch(svg, /data-pressed=/)
@@ -67,7 +68,7 @@ for (const [name, { bindings, options }] of Object.entries(devices)) {
     assert.equal(svg.match(/data-kind="cap"/g)?.length, 1)
   }
   if (name === 'pro') {
-    assert.equal(options.controller, 'switch2')
+    assert.equal(options.controller, 'switch-2')
     assert.doesNotMatch(svg, /data-input="[lr]t"/)
   }
   assert(home.includes(svg), name + ' must use the exact Keyline render')

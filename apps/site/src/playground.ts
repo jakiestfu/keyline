@@ -136,7 +136,7 @@ export function cliExample(controls: readonly Binding[], options: Options) {
 export function derive(config: Config) {
   const { bindings, device, rotatable, mode, triggers, action, dark, text, tester, speak } = config
   const pad = Object.hasOwn(pads, device)
-  const detachable = rotatable && (device === 'joycon' || device === 'joycon2')
+  const detachable = rotatable && (device === 'joy-con' || device === 'joy-con-2')
   const single = mode === 'single' && (!rotatable || (!pad && device !== 'auto'))
   const shoulders =
     pad && !rotatable && mode !== 'single' && triggers.display === 'only' && triggers.view !== 'front'

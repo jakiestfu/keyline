@@ -2,13 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { SlidersHorizontal, X } from 'lucide-react'
 import { Button } from './components/ui'
 import { closeup } from './playground'
-import {
-  renderSvg,
-  triggerPresets,
-  type TriggerOptions,
-  type TriggerTravel,
-  type Pad,
-} from 'keyline-ui'
+import { renderSvg, triggerPresets, type TriggerOptions, type TriggerTravel, type Pad } from 'keyline-ui'
 
 const names: Record<keyof typeof triggerPresets, string> = {
   flat: 'Straight on',
@@ -17,7 +11,7 @@ const names: Record<keyof typeof triggerPresets, string> = {
   high: 'High quarter',
   side: 'Side',
   iso: 'Isometric',
-  rearQuarter: 'Rear quarter',
+  'rear-quarter': 'Rear quarter',
   rear: 'Rear',
   front: 'Front only',
 }
@@ -59,7 +53,7 @@ function Cameras({ controller, settings, change, rotating }: MenuProps) {
   )
   const view = settings.view ?? (rotating ? 'front' : 'quarter')
   const camera: TriggerOptions = {
-    ...(view === 'rear' ? triggerPresets.rearQuarter : triggerPresets[view]),
+    ...(view === 'rear' ? triggerPresets['rear-quarter'] : triggerPresets[view]),
     ...settings,
   }
   const matches = (preset: TriggerOptions) =>
@@ -273,11 +267,15 @@ export function TriggerMenu({ controller, settings, change, rotating }: MenuProp
                   (elevation) => change({ ...settings, elevation }),
                 )}
               {view === 'rear' &&
-                slider('Angle', settings.angle ?? triggerPresets.rearQuarter.angle, 65, '°', (angle) =>
-                  change({ ...settings, angle }),
+                slider(
+                  'Angle',
+                  settings.angle ?? triggerPresets['rear-quarter'].angle,
+                  65,
+                  '°',
+                  (angle) => change({ ...settings, angle }),
                 )}
               {(view === 'rear' || view === 'side') &&
-                slider('Tilt', settings.tilt ?? triggerPresets.rearQuarter.tilt, 65, '°', (tilt) =>
+                slider('Tilt', settings.tilt ?? triggerPresets['rear-quarter'].tilt, 65, '°', (tilt) =>
                   change({ ...settings, tilt }),
                 )}
               {!rotating &&

@@ -1,14 +1,14 @@
 import { isTrigger, isBumper, type TriggerId } from '../bindings/triggers.js'
 import { gamepads, type Pad } from '../devices/catalog.js'
 import { loft, rad, type Project } from '../projection.js'
-import { sn30Switch } from './sn30.js'
+import { sn30Switch } from './sn-30.js'
 import { isSwitch2, switch2Cap } from './nintendo.js'
 import { compactRings, sweep, type Component } from './surfaces.js'
 
 export function buildTrigger(pad: Pad, id: TriggerId, x: number, z: number) {
   const side = id === 'lt' ? 1 : -1
-  if (pad === 'sn30' || isSwitch2(pad)) {
-    const part = sweep(pad === 'sn30' ? sn30Switch(side, true) : compactRings(switch2Cap(pad, side, x)))
+  if (pad === 'sn-30' || isSwitch2(pad)) {
+    const part = sweep(pad === 'sn-30' ? sn30Switch(side, true) : compactRings(switch2Cap(pad, side, x)))
     part.id = id
     return part
   }
@@ -20,7 +20,7 @@ export function buildTrigger(pad: Pad, id: TriggerId, x: number, z: number) {
   const w = width / 2,
     b = w - taper
   // The lever sits nearer the outside corner on wraparound shoulders.
-  const offset = pad === 'xbox360' ? -12 : xbox ? 20 : pad === 'switch' ? 10 : 0
+  const offset = pad === 'xbox-360' ? -12 : xbox ? 20 : pad === 'switch' ? 10 : 0
   const axis = (x + offset) * side
   const y = compact ? 14 : sony ? 11 : pad === 'switch' ? 15 : 9
   const front = compact ? 14 : pad === 'deck' ? 15 : 0
@@ -28,17 +28,17 @@ export function buildTrigger(pad: Pad, id: TriggerId, x: number, z: number) {
     ? z + 7
     : pad === 'deck'
       ? 80
-      : pad === 'xbox360' || pad === 'xboxOne'
+      : pad === 'xbox-360' || pad === 'xbox-one'
         ? 55
-        : pad === 'dualshock3'
+        : pad === 'dualshock-3'
           ? 30
           : pad === 'switch'
             ? 51
             : 42
   const pinY = compact ? 20 : pad === 'deck' ? 6 : pad === 'xbox' ? 14 : 32
-  const pinZ = pad === 'xbox360' ? 19 : front + 9
+  const pinZ = pad === 'xbox-360' ? 19 : front + 9
   const base = front - depth
-  const roll = compact ? 32 : sony ? 6 : pad === 'xbox360' ? 0 : pad === 'switch' ? 43 : 28
+  const roll = compact ? 32 : sony ? 6 : pad === 'xbox-360' ? 0 : pad === 'switch' ? 43 : 28
   const tip = sony ? b * 0.22 : b * 0.48
   const root = sony ? w : w - 6
   const part = sweep(
@@ -70,7 +70,7 @@ export function fitMotion(part: Component, pad: Pad) {
   } else if (isTrigger(id)) {
     const { shoulder, layout } = gamepads[pad]
     part.sweep = shoulder[3] * rad
-    if (!part.sweep) part.press = pad === 'sn30' ? [0, 4, 0] : [0, 0, layout === 'pro' ? -5 : -4]
+    if (!part.sweep) part.press = pad === 'sn-30' ? [0, 4, 0] : [0, 0, layout === 'pro' ? -5 : -4]
   }
 }
 

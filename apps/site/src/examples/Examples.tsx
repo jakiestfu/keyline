@@ -14,7 +14,7 @@ import '../style.css'
 import './examples.css'
 
 const tabs = { react: 'React', js: 'JS', cli: 'CLI', json: 'JSON' }
-const modes = ['full', 'fitted', 'single', 'list', 'Rotate', 'text'] as const
+const modes = ['full', 'fitted', 'single', 'list', 'rotate', 'text'] as const
 const catalog = {
   Games: examples.filter((item) => (item.category ?? 'Games') === 'Games'),
   Applications: examples.filter((item) => item.category === 'Applications'),
@@ -67,7 +67,7 @@ export default function Examples() {
     window.addEventListener('controls-rotate', rotate)
     return () => window.removeEventListener('controls-rotate', rotate)
   }, [])
-  const view = config.rotatable ? 'Rotate' : config.text ? 'text' : config.mode
+  const view = config.rotatable ? 'rotate' : config.text ? 'text' : config.mode
   const lang = tab === 'react' ? tab : 'js'
   const { options, code, install } = derive({ ...config, lang })
   const source =
@@ -203,10 +203,10 @@ export default function Examples() {
                     aria-pressed={view === mode}
                     onClick={() =>
                       change({
-                        mode: mode === 'Rotate' || mode === 'text' ? 'full' : mode,
-                        rotatable: mode === 'Rotate',
+                        mode: mode === 'rotate' || mode === 'text' ? 'full' : mode,
+                        rotatable: mode === 'rotate',
                         text: mode === 'text',
-                        rotation: mode === 'Rotate' ? { yaw: -26, pitch: -18 } : undefined,
+                        rotation: mode === 'rotate' ? { yaw: -26, pitch: -18 } : undefined,
                       })
                     }
                   >

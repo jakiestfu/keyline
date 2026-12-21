@@ -19,7 +19,7 @@ try {
   const page = await browser.newPage({ viewport: { width: 390, height: 800 }, hasTouch: true })
   await page.setContent('<div style="width:360px;height:340px"></div>')
   await page.addScriptTag({ content: outputFiles[0].text })
-  const cases = ['cap', 'keyboard', 'switch2', 'joycon2', 'dualsense', 'xbox']
+  const cases = ['cap', 'keyboard', 'switch-2', 'joy-con-2', 'dualsense', 'xbox']
   for (const model of cases) {
     const result = await page.evaluate(async (model) => {
       const root = document.querySelector('div')

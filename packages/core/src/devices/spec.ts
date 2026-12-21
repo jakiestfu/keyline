@@ -27,7 +27,7 @@ export type GamepadDefinition = Identity & {
   readonly depth?: number
   readonly shoulder: Shoulder
   readonly style: 'generic' | 'xbox' | 'sony' | 'nintendo' | 'retro'
-  readonly layout: 'classic' | 'playstation' | 'pro' | 'handheld' | 'handheld2' | 'deck' | 'retro'
+  readonly layout: 'classic' | 'playstation' | 'pro' | 'handheld' | 'handheld-2' | 'deck' | 'retro'
   /** Pairs of four-digit hexadecimal vendor and product IDs, e.g. 045e:0b13. */
   readonly hardwareIds?: readonly string[]
   readonly match?: RegExp

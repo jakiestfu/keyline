@@ -1,6 +1,6 @@
 import type { Layout } from '../../../pads.js'
 export function playstation({ p, hull, stick, dpad, face, menus, shoulders }: Layout) {
-  const ds3 = p === 'dualshock3',
+  const ds3 = p === 'dualshock-3',
     ds4 = p === 'dualshock'
   if (ds3) {
     hull([
@@ -23,7 +23,7 @@ export function playstation({ p, hull, stick, dpad, face, menus, shoulders }: La
     stick('ls', 207, 241, 36)
     stick('rs', 393, 241, 36)
     dpad(116, 148, 54, 'split')
-    face(484, 148, 46, 19)
+    face(484, 148, 9.9, 24, 2.4)
     menus(242, 142, 31, 16, 209, 36)
     shoulders(118, 76, 41)
   } else if (ds4) {
@@ -49,7 +49,7 @@ export function playstation({ p, hull, stick, dpad, face, menus, shoulders }: La
     stick('ls', 206, 214, 34)
     stick('rs', 394, 214, 34)
     dpad(117, 130, 48, 'split')
-    face(483, 130, 43, 19)
+    face(483, 129, 10.19, 23.3, 2.4)
     menus(180, 69, 15, 31, 224, 33)
     shoulders(118, 76, 37)
   } else {
@@ -71,7 +71,7 @@ export function playstation({ p, hull, stick, dpad, face, menus, shoulders }: La
     stick('ls', 208, 201, 33)
     stick('rs', 392, 201, 33)
     dpad(116, 124, 46, 'split')
-    face(485, 124, 44, 18)
+    face(484, 123, 10.2, 23, 2.3)
     menus(163, 61, 15, 30, 205, 29)
     shoulders(116, 82, 36)
   }

@@ -62,7 +62,7 @@ test('default views fit head-on and fade only the surrounding device', () => {
 test('only fitted shoulder selections automatically show a close-up', () => {
   const fire = { label: 'Fire', gamepad: { button: 'rt' } }
   const jump = { label: 'Jump', gamepad: { button: 'south' } }
-  const opts = { device: 'gamepad', controller: 'switch2' }
+  const opts = { device: 'gamepad', controller: 'switch-2' }
   for (const bindings of [[fire], [jump, fire]]) {
     const svg = renderSvg(bindings, opts)
     assert.equal(svg, renderSvg(bindings, { ...opts, mode: 'fitted', triggers: triggerPresets.quarter }))
@@ -113,17 +113,17 @@ test('controller prompts distinguish position, gesture and device family', () =>
       mode: 'single',
       ...options,
     })
-  assert.match(draw('switch2', 'south'), /<circle.*>B<\/text>/)
+  assert.match(draw('switch-2', 'south'), /<circle.*>B<\/text>/)
   assert.match(draw('xbox', 'south'), /<circle.*>A<\/text>/)
   assert.match(draw('dualsense', 'south'), /<circle.*<path/)
-  assert.match(draw('switch2', 'start'), /<circle[^>]+r="14".*>\+<\/text>/)
-  assert.match(draw('switch2Handheld', 'start'), /<path/)
-  assert.match(draw('switch2', 'up'), /<path/)
-  assert.match(draw('joycon2', 'up', { joyCon: 'left' }), /<circle.*<path d="M-6 4L0 -5L6 4Z"/)
-  assert.match(draw('switch2', 'capture', { pressed: ['capture'] }), /stroke="currentColor".*<circle/)
-  assert.match(draw('switch2', { stick: 'right' }), />RS<\/text>/)
-  assert.match(draw('switch2', 'rs'), />R3<\/text>/)
-  assert.match(draw('switch2', 'rt'), />ZR<\/text>/)
+  assert.match(draw('switch-2', 'start'), /<circle[^>]+r="14".*>\+<\/text>/)
+  assert.match(draw('switch-2-handheld', 'start'), /<path/)
+  assert.match(draw('switch-2', 'up'), /<path/)
+  assert.match(draw('joy-con-2', 'up', { joyCon: 'left' }), /<circle.*<path d="M-6 4L0 -5L6 4Z"/)
+  assert.match(draw('switch-2', 'capture', { pressed: ['capture'] }), /stroke="currentColor".*<circle/)
+  assert.match(draw('switch-2', { stick: 'right' }), />RS<\/text>/)
+  assert.match(draw('switch-2', 'rs'), />R3<\/text>/)
+  assert.match(draw('switch-2', 'rt'), />ZR<\/text>/)
   assert.match(draw('dualsense', 'rt'), />R2<\/text>/)
   assert.match(draw('xbox', 'rb'), />RB<\/text>/)
 })
@@ -191,7 +191,7 @@ test('unique slots, key counts and physical geometry', () => {
   }
   for (const id of Object.keys(pads)) {
     const { keys } = gamepad(id)
-    const extras = ['switch2', 'switch2Handheld', 'joycon2'].includes(id) ? ['c', 'capture'] : []
+    const extras = ['switch-2', 'switch-2-handheld', 'joy-con-2'].includes(id) ? ['c', 'capture'] : []
     assert.deepEqual(keys.map((k) => k.id).sort(), [...buttons, ...extras].sort(), id)
   }
 })
@@ -223,7 +223,7 @@ test('controller model envelopes, input positions and detection', async () => {
   assert.deepEqual(padSize.deck, [298, 117])
   for (const p of Object.keys(pads)) {
     const { width, height, keys } = gamepad(p)
-    if (p !== 'joycon' && p !== 'joycon2')
+    if (p !== 'joy-con' && p !== 'joy-con-2')
       assert(Math.abs(width / height - padSize[p][0] / padSize[p][1]) < 0.001, p)
     for (const k of keys)
       assert(
@@ -239,14 +239,14 @@ test('controller model envelopes, input positions and detection', async () => {
     assert(x('left') < x('right') && x('west') < x('east'))
   }
   for (const [label, id] of [
-    ['Xbox 360 Controller', 'xbox360'],
-    ['Xbox One S', 'xboxOne'],
-    ['DualShock 3', 'dualshock3'],
-    ['Switch 2 Pro Controller', 'switch2'],
-    ['Nintendo Switch 2', 'switch2Handheld'],
-    ['Nintendo Switch 2 Joy-Con (R)', 'joycon2'],
-    ['Joy-Con 2 (L)', 'joycon2'],
-    ['8BitDo SN30 Pro', 'sn30'],
+    ['Xbox 360 Controller', 'xbox-360'],
+    ['Xbox One S', 'xbox-one'],
+    ['DualShock 3', 'dualshock-3'],
+    ['Switch 2 Pro Controller', 'switch-2'],
+    ['Nintendo Switch 2', 'switch-2-handheld'],
+    ['Nintendo Switch 2 Joy-Con (R)', 'joy-con-2'],
+    ['Joy-Con 2 (L)', 'joy-con-2'],
+    ['8BitDo SN30 Pro', 'sn-30'],
   ])
     assert.equal(family(label), id)
 })
@@ -472,9 +472,9 @@ test('detached Joy-Cons have independent meshes, pivots and labels', async () =>
     }
     assert.equal(pair, renderSvg(sample, opts))
   }
-  for (const controller of ['joycon', 'joycon2']) check(controller)
+  for (const controller of ['joy-con', 'joy-con-2']) check(controller)
   await import('../packages/core/dist/meshes.js')
-  check('joycon')
+  check('joy-con')
 })
 
 test('controller meshes hide occluded triggers and project independent analog travel in Node', async () => {
@@ -486,7 +486,7 @@ test('controller meshes hide occluded triggers and project independent analog tr
     assert.match(front, /data-kind="mesh"/, controller)
     if (controller === 'xbox' || controller === 'dualsense')
       assert.doesNotMatch(front, /data-input="[rl]t"[^>]*data-kind="mesh"/)
-    if (['deck', 'switchLite', 'switchOLED'].includes(controller)) assert.match(front, /CC BY 4.0/)
+    if (['deck', 'switch-lite', 'switch-oled'].includes(controller)) assert.match(front, /CC BY 4.0/)
     const svgAt = (rt) => renderSvg(binding, { ...opts, triggers: { view: 'iso', travel: { rt } } })
     const paths = [0, 0.5, 1].map((value) => {
       const svg = svgAt(value)
@@ -512,7 +512,7 @@ test('Switch 2 shoulder close-ups follow the chosen side and keep distinct butto
     { label: 'Fire', gamepad: { button: 'rt' } },
     { label: 'Chat', gamepad: { button: 'c' } },
   ]
-  for (const controller of ['switch2', 'switch2Handheld', 'joycon2']) {
+  for (const controller of ['switch-2', 'switch-2-handheld', 'joy-con-2']) {
     const draw = (focus) =>
       renderSvg(input, {
         device: 'gamepad',
@@ -538,7 +538,7 @@ test('Switch 2 shoulder close-ups follow the chosen side and keep distinct butto
 test('Joy-Con caps keep their four grip cuts and a separate stem through rotation', async () => {
   await import('../packages/core/dist/meshes.js')
   const { model } = await import('../packages/core/dist/models.js')
-  for (const controller of ['joycon', 'joycon2', 'switchLite', 'switchOLED', 'switch2Handheld']) {
+  for (const controller of ['joy-con', 'joy-con-2', 'switch-lite', 'switch-oled', 'switch-2-handheld']) {
     const { width, height, keys } = gamepad(controller)
     const { parts } = model(controller, width, height, keys)
     for (const id of ['ls', 'rs']) {
@@ -601,12 +601,12 @@ test('trigger and bumper text uses both projected axes and follows the lever hin
         const [a, b] = project([1, 0, 0])
         const [c, d] = project([0, 0, 1])
         const top = [a, b, c, d].map((v) => +v.toFixed(5) || 0)
-        const bumper = matrix('joycon2', view, 0, side[0] + 'b')
+        const bumper = matrix('joy-con-2', view, 0, side[0] + 'b')
         assert.deepEqual(bumper.slice(0, 4), top)
-        const idle = matrix('joycon2', view, 0)
+        const idle = matrix('joy-con-2', view, 0)
         assert.deepEqual(idle.slice(0, 2), top.slice(0, 2))
         if (view !== 'iso') assert.deepEqual(idle.slice(0, 4), top)
-        assert.deepEqual(matrix('joycon2', view, 1).slice(0, 4), idle.slice(0, 4))
+        assert.deepEqual(matrix('joy-con-2', view, 1).slice(0, 4), idle.slice(0, 4))
         const moved = matrix('xbox', view, 1)
         assert.deepEqual(moved.slice(0, 2), top.slice(0, 2))
         assert.notDeepEqual(moved.slice(2, 4), idle.slice(2, 4))

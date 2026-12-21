@@ -4,7 +4,7 @@
     {"profile":"ansi","control":"KeyF","text":"Equip — F"},
     {"profile":"xbox","control":"south","text":"Equip — A button"},
     {"profile":"dualsense","control":"south","text":"Equip — Cross button"},
-    {"profile":"switch2","control":"south","text":"Equip — B button"},
+    {"profile":"switch-2","control":"south","text":"Equip — B button"},
     {"profile":"standard","control":"south","text":"Equip — 1 button"}
   ]
 }

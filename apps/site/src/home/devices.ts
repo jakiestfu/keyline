@@ -17,6 +17,7 @@ function controller(profile: Pad, rotation: Rotation, joyCon?: Options['joyCon']
   const options: Options = {
     ...theme,
     device: 'gamepad',
+    mode: 'full',
     controller: profile,
     rotation,
     joyCon,
@@ -39,9 +40,9 @@ function cap(layout: Board, code: string, yaw: number, pitch: number) {
 
 export const devices = {
   dual: controller('dualsense', { yaw: 19, pitch: 14 }),
-  joyLeft: controller('joycon2', { yaw: -22, pitch: -12 }, 'left'),
-  joyRight: controller('joycon2', { yaw: 20, pitch: 8 }, 'right'),
-  pro: controller('switch2', { yaw: -16, pitch: -34 }),
+  'joy-left': controller('joy-con-2', { yaw: -22, pitch: -12 }, 'left'),
+  'joy-right': controller('joy-con-2', { yaw: 20, pitch: 8 }, 'right'),
+  pro: controller('switch-2', { yaw: -16, pitch: -34 }),
   w: cap('60', 'KeyW', -18, -32),
   a: cap('60', 'KeyA', -24, -27),
   s: cap('60', 'KeyS', -17, -32),

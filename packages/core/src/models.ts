@@ -37,7 +37,7 @@ function proceduralModel(pad: Pad, keys: KeyShape[]) {
     const profile = rows.map((row) =>
       row.map(([x, y, z], i): Point => {
         if (isSwitch2(pad)) return switch2Housing(pad, row, i, hullIndex)
-        if (pad === 'sn30') return [x, y, z]
+        if (pad === 'sn-30') return [x, y, z]
         // The controller wall curves away from the lever's path.
         const dx = Math.abs(Math.abs(x) - axis)
         const channel =
@@ -46,7 +46,7 @@ function proceduralModel(pad: Pad, keys: KeyShape[]) {
         return [x, y, z - Math.max(0, z + 16) * channel * 0.9]
       }),
     )
-    if (pad === 'switch2') {
+    if (pad === 'switch-2') {
       const body = sweep(profile)
       body.rounding = 24
       meshes.push(body)
@@ -63,7 +63,7 @@ function proceduralModel(pad: Pad, keys: KeyShape[]) {
       const cap = splitCap(id, center, key.w)
       cap.id = id
       meshes.push(cap)
-    } else if (key.kind !== 'stick') {
+    } else if (key.kind !== 'stick' && !key.faceHeight) {
       const [x, y, z] = center
       const a = key.w / 2,
         b = key.h / 2,
@@ -88,10 +88,10 @@ function proceduralModel(pad: Pad, keys: KeyShape[]) {
   // are attached. Fit the complete assembly before calculating normals.
   // Dedicated Switch 2 and SN30 profiles already use that scale.
   const { depth, size } = gamepads[pad]
-  if (depth && !isSwitch2(pad) && pad !== 'sn30') {
+  if (depth && !isSwitch2(pad) && pad !== 'sn-30') {
     const points = meshes.flatMap((part) => part.points).concat(solid.controls.map((s) => s.center))
     const z = extent(points, 2)
-    const sx = pad === 'joycon' ? 1 : width / extent(points, 0).size
+    const sx = pad === 'joy-con' ? 1 : width / extent(points, 0).size
     const sz = (depth * height) / size[1] / z.size
     // Preserve the source vertices when fitting the assembly to its physical depth.
     fit = ([x, y, d]) => [x * sx, y, (d - z.center) * sz]
@@ -118,7 +118,7 @@ export function model(pad: Pad, width: number, height: number, keys: KeyShape[])
     const targets = parts.filter((p) => directions.has(p.id))
     parts = [...parts.filter((p) => !directions.has(p.id)), rocker(targets, style)]
   }
-  const lines = details(pad, parts)
+  const lines = details(pad, parts, keys, width)
   for (const part of parts) {
     // On Sony controllers the touch surface and rim are coplanar at
     // zero yaw/pitch. The shell carries the rim even with the pad hidden.
@@ -147,9 +147,9 @@ export function oneJoyCon(pair: Model, hand: 'left' | 'right') {
 function credit(profile: Pad) {
   const credits: Partial<Record<typeof profile, string>> = {
     deck: 'Steam Deck console by wallmasterr https://sketchfab.com/3d-models/steam-deck-console-46e0c05675a7442dbe73f261436e6819',
-    switchLite:
+    'switch-lite':
       'Nintendo Switch Lite by Fahim Jaowad https://sketchfab.com/3d-models/nintendo-switch-lite-89cffc7fc0824ab9b0c746e085e6a567',
-    switchOLED:
+    'switch-oled':
       'Nintendo Switch (OLED model) by rtql8d https://sketchfab.com/3d-models/nintendo-switch-oled-model-9b8721e10a4f4a689fc4f72cdcee4b01',
   }
   const credit = credits[profile]

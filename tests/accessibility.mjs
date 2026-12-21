@@ -167,7 +167,7 @@ try {
   assert.match(await status.innerText(), /Fire/)
   await page.evaluate(() => {
     view.update(source, { ...config, device: 'auto' })
-    view.use({ device: 'gamepad', controller: 'switch2' })
+    view.use({ device: 'gamepad', controller: 'switch-2' })
   })
   assert.match(await page.evaluate(() => view.getDescription().alt), /Jump — B button/)
   await page.evaluate(() => {

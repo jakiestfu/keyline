@@ -81,11 +81,13 @@ export function mount(root: HTMLElement, source: Source, options: Options = {}) 
   const surface = drawing(root)
   let events = new AbortController()
   let rotation = options.rotation
+  let frontView = false
   const pointer = pointerInput(
     root,
     input,
     () => rotation,
-    (pose, dragging) => {
+    (pose, dragging, reset) => {
+      if (reset) frontView = true
       rotation = pose
       if (dragging) queueDraw()
       else draw()
@@ -141,6 +143,7 @@ export function mount(root: HTMLElement, source: Source, options: Options = {}) 
   function rotate(pose?: Rotation) {
     if (!live) return
     pointer.cancel()
+    frontView = false
     rotation = pose
     draw()
   }
@@ -176,12 +179,17 @@ export function mount(root: HTMLElement, source: Source, options: Options = {}) 
       source,
       {
         ...options,
+        mode: frontView && (options.mode ?? 'fitted') === 'fitted' ? 'full' : options.mode,
         pressed,
         highContrast: options.highContrast ?? contrast?.matches,
         rotation,
         triggers:
           orbiting() && device === 'gamepad'
-            ? { ...options.triggers, travel: { lt: reading('lt'), rt: reading('rt') } }
+            ? {
+                ...options.triggers,
+                view: frontView ? 'front' : options.triggers?.view,
+                travel: { lt: reading('lt'), rt: reading('rt') },
+              }
             : options.triggers,
         layout,
         controller,
@@ -288,6 +296,15 @@ export function mount(root: HTMLElement, source: Source, options: Options = {}) 
         deviceChanged ||
         config.controller !== options.controller ||
         config.rotatable !== options.rotatable
+      if (
+        resetPose ||
+        config.layout !== options.layout ||
+        config.mode !== options.mode ||
+        config.triggers?.view !== options.triggers?.view ||
+        config.joyCon !== options.joyCon ||
+        (options.rotation && !config.rotation)
+      )
+        frontView = false
       const rebind =
         resetPose ||
         config.input !== options.input ||

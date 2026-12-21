@@ -1,7 +1,7 @@
 import type { GamepadDefinition } from '../spec.js'
 export const joycon = {
   kind: 'gamepad',
-  id: 'joycon',
+  id: 'joy-con',
   name: 'Joy-Con pair',
   manufacturer: 'Nintendo',
   hardwareIds: ['057e:2006', '057e:2007'],

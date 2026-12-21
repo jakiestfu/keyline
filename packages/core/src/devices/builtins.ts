@@ -13,21 +13,26 @@ import { magic } from './keyboards/magic.js'
 import { macbook } from './keyboards/macbook.js'
 import { standard } from './gamepads/standard.js'
 import { xbox } from './gamepads/xbox.js'
-import { xboxOne } from './gamepads/xboxOne.js'
-import { xbox360 } from './gamepads/xbox360.js'
+import { xboxOne } from './gamepads/xbox-one.js'
+import { xbox360 } from './gamepads/xbox-360.js'
 import { dualsense } from './gamepads/dualsense.js'
 import { dualshock } from './gamepads/dualshock.js'
-import { dualshock3 } from './gamepads/dualshock3.js'
+import { dualshock3 } from './gamepads/dualshock-3.js'
 import { switchPro } from './gamepads/switch.js'
-import { switch2 } from './gamepads/switch2.js'
-import { switch2Handheld } from './gamepads/switch2Handheld.js'
-import { joycon2 } from './gamepads/joycon2.js'
-import { joycon } from './gamepads/joycon.js'
-import { switchLite } from './gamepads/switchLite.js'
-import { switchOLED } from './gamepads/switchOLED.js'
+import { switch2 } from './gamepads/switch-2.js'
+import { switch2Handheld } from './gamepads/switch-2-handheld.js'
+import { joycon2 } from './gamepads/joy-con-2.js'
+import { joycon } from './gamepads/joy-con.js'
+import { switchLite } from './gamepads/switch-lite.js'
+import { switchOLED } from './gamepads/switch-oled.js'
 import { deck } from './gamepads/deck.js'
-import { sn30 } from './gamepads/sn30.js'
-export const controllers = {
+import { sn30 } from './gamepads/sn-30.js'
+
+function byId<T extends { readonly id: string }>(devices: T[]) {
+  return Object.fromEntries(devices.map((d) => [d.id, d])) as { [D in T as D['id']]: D }
+}
+
+export const controllers = byId([
   standard,
   xbox,
   xboxOne,
@@ -35,7 +40,7 @@ export const controllers = {
   dualsense,
   dualshock,
   dualshock3,
-  switch: switchPro,
+  switchPro,
   switch2,
   switch2Handheld,
   joycon2,
@@ -44,7 +49,7 @@ export const controllers = {
   switchOLED,
   deck,
   sn30,
-} as const
+])
 export const detectionOrder = [
   sn30,
   deck,
@@ -62,18 +67,18 @@ export const detectionOrder = [
   xboxOne,
   xbox,
 ] as const
-export const keyboards = {
-  macbook: macbook,
-  magic: magic,
-  'magic-wide': magicWide,
-  ansi: ansi,
-  iso: iso,
-  tkl: tkl,
-  'iso-tkl': isoTkl,
-  '96': board96,
-  '75': board75,
-  '65': board65,
-  '60': board60,
-  ortho: ortho,
-  split: split,
-} as const
+export const keyboards = byId([
+  macbook,
+  magic,
+  magicWide,
+  ansi,
+  iso,
+  tkl,
+  isoTkl,
+  board96,
+  board75,
+  board65,
+  board60,
+  ortho,
+  split,
+])

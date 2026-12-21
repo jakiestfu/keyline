@@ -62,7 +62,7 @@ function checkDimensions(pack) {
     if (id === 'standard') continue
     const { parts } = geometry(id)
     const unit = padSize[id][1] / gamepad(id).height
-    const half = id === 'joycon' || id === 'joycon2'
+    const half = id === 'joy-con' || id === 'joy-con-2'
     const hands = half ? [-1, 1] : [0]
     for (const sign of hands) {
       const points = parts.flatMap((part) => part.points).filter((p) => !sign || sign * p[0] > 0)
@@ -80,14 +80,14 @@ function checkDimensions(pack) {
 
 test('SN30 Pro switches move along the press axis and stay visible from behind', async () => {
   await import('../packages/core/dist/meshes.js')
-  const { parts } = geometry('sn30')
+  const { parts } = geometry('sn-30')
   for (const id of ['lt', 'rt']) {
     const cap = parts.find((p) => p.id === id)
     const bumper = parts.find((p) => p.id === id[0] + 'b')
     const rest = spans(cap.points)
     assert.ok(rest[2] > spans(bumper.points)[2])
     assert.ok(Math.abs((rest[0] * 144) / 600 - 32) < 1)
-    const { lever } = shoulder('sn30', id, triggerPresets.rear).pair[0]
+    const { lever } = shoulder('sn-30', id, triggerPresets.rear).pair[0]
     for (const value of [0, 0.25, 0.5, 0.75, 1]) {
       const moved = projectPart(cap, (p) => p, value)
       for (const [i, [x, y, z]] of moved.points.entries()) {
@@ -134,13 +134,13 @@ test('the quarter close-up and orbit project the same exposed trigger at partial
 })
 
 test('Switch 2 Pro cap walls and stick tips meet the local front surface', () => {
-  const { parts } = geometry('switch2')
+  const { parts } = geometry('switch-2')
   const shell = parts[0],
     surface = visibility()
   const { points, faces } = shell
   for (let i = 0; i < faces.length; i += 3)
     surface.add(points[faces[i]], points[faces[i + 1]], points[faces[i + 2]], shell)
-  const mm = padSize.switch2[1] / gamepad('switch2').height
+  const mm = padSize['switch-2'][1] / gamepad('switch-2').height
   for (const id of ['north', 'east', 'west', 'south', 'start', 'select', 'home', 'capture', 'c']) {
     const button = parts.find((p) => p.id === id)
     for (const [x, y, z] of button.points.slice(-button.ring))
@@ -156,8 +156,8 @@ test('Switch 2 Pro cap walls and stick tips meet the local front surface', () =>
 })
 
 test('a foreground stick splits the bumper instead of being bridged by its fill', () => {
-  const obj = geometry('switch2')
-  const { keys } = gamepad('switch2')
+  const obj = geometry('switch-2')
+  const { keys } = gamepad('switch-2')
   const p = camera(180, -67)
   for (const down of [0, 1]) {
     const { controls } = traceModel(obj, p, p, keys, p([0, 0, -1])[2], p([0, -1, 0])[2], (id) =>
@@ -172,8 +172,8 @@ test('a foreground stick splits the bumper instead of being bridged by its fill'
 })
 
 test('the rocker exposes a side wall only at oblique angles and retains four targets', () => {
-  const { keys } = gamepad('switch2')
-  const parts = geometry('switch2').parts.filter((p) => p.regions)
+  const { keys } = gamepad('switch-2')
+  const parts = geometry('switch-2').parts.filter((p) => p.regions)
   for (const [yaw, pitch, rims] of [
     [0, 0, 1],
     [-10, -15, 1],
@@ -199,7 +199,7 @@ test('the rocker exposes a side wall only at oblique angles and retains four tar
 })
 
 test('Switch 2 Pro grips taper to a common tangent without flaring at the end', () => {
-  const body = geometry('switch2').parts[0]
+  const body = geometry('switch-2').parts[0]
   const n = body.ring
   for (const tip of [body.points.slice(0, n), body.points.slice(-n)]) {
     const [, height, depth] = spans(tip)

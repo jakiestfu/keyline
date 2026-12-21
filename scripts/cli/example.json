@@ -5,7 +5,7 @@
   ],
   "options": {
     "device": "gamepad",
-    "controller": "switch2",
+    "controller": "switch-2",
     "ink": "#121212",
     "paper": "#faf9f5",
     "opaque": true

@@ -8,11 +8,11 @@ import { hull } from '../packages/core/dist/geometry/plane.js'
 import { camera } from '../packages/core/dist/projection.js'
 
 const styles = {
-  cross: ['standard', 'xboxOne', 'switch', 'switch2', 'switchLite', 'deck', 'sn30'],
+  cross: ['standard', 'xbox-one', 'switch', 'switch-2', 'switch-lite', 'deck', 'sn-30'],
   dish: ['xbox'],
-  disc: ['xbox360'],
-  split: ['dualsense', 'dualshock', 'dualshock3'],
-  buttons: ['joycon', 'joycon2', 'switchOLED', 'switch2Handheld'],
+  disc: ['xbox-360'],
+  split: ['dualsense', 'dualshock', 'dualshock-3'],
+  buttons: ['joy-con', 'joy-con-2', 'switch-oled', 'switch-2-handheld'],
 }
 const ids = ['up', 'right', 'down', 'left']
 

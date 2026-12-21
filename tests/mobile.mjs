@@ -12,7 +12,7 @@ try {
   const home = process.env.URL || 'http://127.0.0.1:5173/'
   await testHomepage(page, home)
   await testNavigation(page, home)
-  await page.goto(new URL('editor/?controller=switch2', home).href)
+  await page.goto(new URL('editor/?controller=switch-2', home).href)
   await page.getByRole('button', { name: 'Shoulders', exact: true }).waitFor()
   await page.evaluate(() => document.fonts.ready)
   const field = page.getByRole('textbox', { name: 'Bindings JSON' })

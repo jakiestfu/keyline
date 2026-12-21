@@ -1,6 +1,6 @@
 import type { Layout } from '../../../pads.js'
 export function pro({ p, hull, capture, stick, dpad, face, menus, add, shoulders }: Layout) {
-  const next = p === 'switch2'
+  const next = p === 'switch-2'
   hull(
     next
       ? [
@@ -43,7 +43,7 @@ export function pro({ p, hull, capture, stick, dpad, face, menus, add, shoulders
     stick('ls', 139, 128, 36)
     stick('rs', 373, 206, 36)
     dpad(212, 205, 45)
-    face(455, 128, 46, 23)
+    face(455, 128, 11.5, 24, 2.2, 20.7)
     menus(228, 86, 28, 28, 128, 31, 336)
     capture(263, 128)
     add('c', 300, 247, 25, 25, 'pad')
@@ -52,7 +52,7 @@ export function pro({ p, hull, capture, stick, dpad, face, menus, add, shoulders
     stick('ls', 134, 133, 35)
     stick('rs', 377, 207, 35)
     dpad(208, 207, 45)
-    face(466, 133, 43, 20)
+    face(459, 131, 10.5, 24, 2.5, 20.7)
     menus(225, 88, 26, 24, 128, 28, 343)
     shoulders(139, 142, 27)
   }

@@ -34,7 +34,7 @@ function LivePad() {
       viewerRef={ref}
       controls={pad}
       device="gamepad"
-      controller="switch2"
+      controller="switch-2"
       interactive
       ink="#121212"
       paper="#faf9f5"
@@ -85,7 +85,7 @@ export function Preview({ answers, setup }: { answers: GuideAnswers; setup?: Set
           <Viewer
             controls={example.bindings}
             device="gamepad"
-            controller="switch2"
+            controller="switch-2"
             labels={false}
             ink="#121212"
             paper="#faf9f5"
@@ -102,7 +102,7 @@ export function Preview({ answers, setup }: { answers: GuideAnswers; setup?: Set
           bindings={pad}
           options={{
             device: 'gamepad',
-            controller: 'switch2',
+            controller: 'switch-2',
             mode: 'full',
             ink: '#121212',
             paper: '#faf9f5',
@@ -119,7 +119,7 @@ export function Preview({ answers, setup }: { answers: GuideAnswers; setup?: Set
               key={String(down)}
               controls={pad}
               device="gamepad"
-              controller="switch2"
+              controller="switch-2"
               mode="single"
               action="1"
               labels={false}

@@ -206,14 +206,23 @@ export function traceModel(
       }
     } else {
       const size = Math.min(16, k.w * 0.48, k.h * 0.54, width * 0.72, height * 0.72)
+      const face = k.faceHeight ? projected.find((p) => p.part.id === id)?.part : undefined
+      const origin = face ? project(face.pivot) : center
+      const transform = () => plane(direction, origin, face?.slope)
+      // A stick can clip the skirt while leaving the entire legend visible.
+      const normal = face?.slope
+      const alignment = normal ? direction([normal[0], normal[1], -1])[2] : facing
+      const readable =
+        alignment > 0.37 &&
+        (!face || !target || depth.surface(origin[0], origin[1], 1) <= origin[2] + 0.01)
       const legend = isBumper(id)
         ? top > 0.48
           ? shoulderLegend(direction, polygon, k.legend, 16, Math.PI / 2)
           : ''
-        : facing > 0.37 && k.symbol
-          ? `<g transform="${plane(direction, center)}"><path d="${k.symbol}" stroke="currentColor" fill="none"/></g>`
-          : facing > 0.37 && size > 8 && k.legend
-            ? `<text transform="${plane(direction, center)}" dy=".34em" font-size="${fmt(size)}" font-weight="550" stroke="none" fill="currentColor">${esc(k.legend)}</text>`
+        : readable && k.symbol
+          ? `<g transform="${transform()}"><path d="${k.symbol}" stroke="currentColor" fill="none"/></g>`
+          : readable && size > 8 && k.legend
+            ? `<text transform="${transform()}" dy=".34em" font-size="${fmt(size)}" font-weight="550" stroke="none" fill="currentColor">${esc(k.legend)}</text>`
             : ''
       const groove = grips.get(id)
       const rim = groove

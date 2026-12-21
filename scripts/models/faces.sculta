@@ -1,0 +1,4 @@
+# Hundredths of a cap radius. The last station is draped over the socket rim.
+dome = revolve([(0,0),(40,0),(78,8),(94,20),(100,35),(100,100),(0,100)],segs=24)
+lens = revolve([(0,0),(66,0),(90,4),(100,16),(100,100),(0,100)],segs=24)
+flat = revolve([(0,0),(84,0),(96,3),(100,11),(100,100),(0,100)],segs=24)

@@ -172,6 +172,8 @@ In JavaScript, `controlMenu(controls, options)` from `keyline-ui` returns the sa
 
 The same options work with `renderSvg`, `mount` and `Viewer`.
 
+Device IDs match their import paths. For example, use `controller: 'switch-2'` and `keyline-ui/devices/switch-2`. When upgrading from 0.6, update saved profiles, device imports and editor links to the dash-case IDs in `pads`. Access multiword presets with brackets, such as `triggerPresets['rear-quarter']`. The `anyOf` binding field resolves to the action kind `any-of`.
+
 | Option | Behavior |
 | --- | --- |
 | `mode` | `fitted` fades the surrounding keys by default. `full` shows the device. `single` isolates one action. `list` shows a grouped menu. |
@@ -192,11 +194,11 @@ Map buttons by position. For example, `south` follows the bottom face button acr
 ```js
 const pad = renderSvg(controls, {
   device: 'gamepad',
-  controller: 'switch2',
+  controller: 'switch-2',
 })
 ```
 
-Use `switch2Handheld` for the console or `joycon2` for the detached pair. Set `joyCon: 'left'` or `'right'` to isolate a half. Drive extra buttons such as `capture` with `view.press()` and `view.release()`.
+Use `switch-2-handheld` for the console or `joy-con-2` for the detached pair. Set `joyCon: 'left'` or `'right'` to isolate a half. Drive extra buttons such as `capture` with `view.press()` and `view.release()`.
 
 ## Device detection
 
@@ -218,7 +220,7 @@ Browser IDs can be generic. They cannot confirm a Bluetooth nickname or distingu
 
 Single prompts, lists and column labels use the selected controller’s button shapes and symbols. Triggers and bumpers use compact outlines with the controller’s own labels. For an angled close-up in single mode, set `triggers: { view: 'quarter' }`.
 
-Full diagrams and mixed bindings stay front-facing. A fitted selection of only triggers or bumpers opens a quarter-angle close-up. Use `triggers: { display: 'only' }` to isolate shoulders from a larger set. Explicitly choose `display: 'bound'` or `'both'` to add close-ups to a diagram. Use `rotatable: true` in a live viewer for drag rotation or set `rotation: { yaw: 32, pitch: 25 }` for a fixed pose in degrees.
+Full diagrams and mixed bindings stay front-facing. A fitted selection of only triggers or bumpers opens a quarter-angle close-up. Use `triggers: { display: 'only' }` to isolate shoulders from a larger set. Explicitly choose `display: 'bound'` or `'both'` to add close-ups to a diagram. Use `rotatable: true` in a live viewer for drag rotation or set `rotation: { yaw: 32, pitch: 25 }` for a fixed pose in degrees. Double-click or use **Reset view** to face the full device forward. An isolated key or Joy-Con stays isolated.
 
 On touchscreens, swipe vertically to scroll. Start sideways to rotate, then drag in any direction. Flick to keep rotating. Touch again to stop. With reduced motion enabled, rotation stops when you lift your finger.
 
@@ -238,7 +240,7 @@ const svg = renderSvg([{ label: 'Fire', gamepad: { button: 'rt' } }], {
 })
 ```
 
-Choose `flat`, `low`, `quarter`, `high`, `side`, `iso`, `rearQuarter` or `rear` from `triggerPresets`. Use `front` to hide the close-up. Set `focus` to `lt`, `rt` or `both`, `zoom` from 1 to 3 and `fade` from 0 to 1.
+Choose `flat`, `low`, `quarter`, `high`, `side`, `iso`, `rear-quarter` or `rear` from `triggerPresets`. Use `front` to hide the close-up. Set `focus` to `lt`, `rt` or `both`, `zoom` from 1 to 3 and `fade` from 0 to 1.
 
 Listen for `controls-travel` on the root element. Its detail includes `id`, `value` and `active`. Travel runs from 0 to 1. Digital triggers report only the endpoints.
 

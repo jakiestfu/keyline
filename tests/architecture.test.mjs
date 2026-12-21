@@ -7,6 +7,7 @@ import {
   boards,
   pads,
   family,
+  triggerPresets,
   padSize,
   describeControls,
   renderSvg,
@@ -50,6 +51,8 @@ test('Controls own an immutable copy of every supported binding field', () => {
 test('package subpaths resolve via Node ESM, including every built-in descriptor', () => {
   const { name, exports } = JSON.parse(readFileSync('package.json'))
   const ids = [...Object.keys(boards), ...Object.keys(pads)]
+  for (const id of [...ids, ...Object.keys(triggerPresets)])
+    assert.match(id, /^[a-z0-9]+(?:-[a-z0-9]+)*$/)
   for (const id of ids) assert.ok(exports['./devices/' + id])
   for (const entry of Object.values(exports))
     assert.ok(readFileSync(typeof entry === 'string' ? entry : entry.types).length > 0)

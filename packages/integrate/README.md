@@ -27,7 +27,7 @@ answers = answer(answers, 'timing', 'now')
 const setup = {
   bindings: [{ key: 'e', label: 'Equip', gamepad: { button: 'south' } }],
   options: { mode: 'fitted' },
-  profiles: ['macbook', 'switch2'],
+  profiles: ['macbook', 'switch-2'],
 }
 const resolved = plan(answers, setup)
 const { steps, prompt } = integration(resolved, project)

@@ -10,7 +10,7 @@ export type ResolvedGroup<T extends Input = Input> = {
   label: string
   sublabel?: string
   group?: string
-  kind: 'input' | 'chord' | 'group' | 'anyOf'
+  kind: 'input' | 'chord' | 'group' | 'any-of'
   stick: boolean
   keys: T[]
   missing: string[]
@@ -99,7 +99,7 @@ export function resolveAgainst<T extends Input>(
       : 'chord' in b
         ? 'chord'
         : 'anyOf' in b
-          ? 'anyOf'
+          ? 'any-of'
           : parts.length > 1
             ? 'group'
             : 'input'
@@ -113,7 +113,7 @@ export function resolveAgainst<T extends Input>(
       keys: present,
       missing: parts.filter((k): k is string => typeof k === 'string'),
       parts,
-      join: kind === 'chord' ? ' + ' : kind === 'anyOf' ? ' or ' : ' ',
+      join: kind === 'chord' ? ' + ' : kind === 'any-of' ? ' or ' : ' ',
     })
   })
   if (!found && options.action != null) throw Error('Unknown action ' + options.action)

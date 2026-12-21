@@ -25,7 +25,7 @@ export const triggerPresets = {
   high: { view: 'quarter', angle: 44, elevation: 25 },
   side: { view: 'side', tilt: 34 },
   iso: { view: 'iso' },
-  rearQuarter: { view: 'rear', angle: 33, tilt: 34 },
+  'rear-quarter': { view: 'rear', angle: 33, tilt: 34 },
   rear: { view: 'rear', angle: 0, tilt: 0 },
   front: { view: 'front' },
 } as const satisfies Record<string, TriggerOptions>

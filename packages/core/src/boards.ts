@@ -11,6 +11,7 @@ export type KeyShape = {
   legend: string
   shape?: string
   symbol?: string
+  faceHeight?: number
   unmarked?: boolean
   dpad?: 'cross' | 'dish' | 'disc' | 'split' | 'buttons'
   art?: string

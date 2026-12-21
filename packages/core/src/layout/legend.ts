@@ -45,7 +45,7 @@ function row(action: ActionDescription, size: number, or: string, keys: KeyShape
   const tokens: Token[] = []
   const gap = size * 0.3
   for (const [i, input] of action.inputs.entries()) {
-    if (i && (action.kind === 'chord' || action.kind === 'anyOf')) {
+    if (i && (action.kind === 'chord' || action.kind === 'any-of')) {
       const value = action.kind === 'chord' ? '+' : or
       tokens.push({ value, width: extent(value, size * 0.8) })
     }

@@ -1,7 +1,7 @@
 import type { GamepadDefinition } from '../spec.js'
 export const xbox360 = {
   kind: 'gamepad',
-  id: 'xbox360',
+  id: 'xbox-360',
   name: 'Xbox 360',
   manufacturer: 'Microsoft',
   hardwareIds: ['045e:028e', '045e:0719'],

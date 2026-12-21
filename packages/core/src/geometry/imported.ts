@@ -1,11 +1,11 @@
 import { stickParts } from '../thumbstick.js'
 import type { KeyShape } from '../boards.js'
 import { gamepads, type Pad } from '../devices/catalog.js'
-import { sn30Switch } from './sn30.js'
+import { sn30Switch } from './sn-30.js'
 import { buildTrigger } from './trigger.js'
 import { registerLoader } from '../models.js'
 import { extent, sweep, type Component } from './surfaces.js'
-import { loft, rad, type Point } from '../projection.js'
+import { rad, type Point } from '../projection.js'
 type Encoded = [string, string, number, string, ...number[]]
 type Pack = Partial<Record<Pad, Encoded[]>>
 
@@ -44,14 +44,14 @@ function scanBody(data: number[][][], height: number, pad: Pad) {
     top = Math.min(...ys),
     bottom = Math.max(...ys)
   const shell: Point[][] = []
-  const offset = pad === 'sn30' ? 11 : pad === 'xbox' ? 15 : 9
+  const offset = pad === 'sn-30' ? 11 : pad === 'xbox' ? 15 : 9
   for (let j = 1 - data.length; j < data.length; j++) {
     const x = 300 * Math.sin((j * Math.PI) / (data.length - 1) / 2)
     const row: Point[] = data[Math.abs(j)].map(([v, d]) => {
       const y = offset + ((v - top) * (height - offset)) / (bottom - top)
-      let z = -d * (pad === 'sn30' ? 0.416 : 0.387)
+      let z = -d * (pad === 'sn-30' ? 0.416 : 0.387)
       // Leave a seat for the trigger, omitted by the convex skin extraction.
-      if (pad !== 'sn30') {
+      if (pad !== 'sn-30') {
         const seat = pad === 'xbox' ? -12 : 8
         const distance = Math.abs(Math.abs(x) - 176)
         const opening =
@@ -88,21 +88,21 @@ function seat(part: Component, body: Component, pad: Pad, keys: KeyShape[]) {
   const stick = id === 'ls' || id === 'rs'
   const direction = ['up', 'down', 'left', 'right'].includes(id)
   const scale = stick
-    ? pad === 'sn30'
+    ? pad === 'sn-30'
       ? 0.76
       : 0.91
     : direction
       ? 1
-      : Math.min(pad === 'sn30' ? 2 : 1.3, key.w / (Math.max(...at(0)) - Math.min(...at(0))))
+      : Math.min(pad === 'sn-30' ? 2 : 1.3, key.w / (Math.max(...at(0)) - Math.min(...at(0))))
   const top = Math.min(
     ...body.points.filter((p) => Math.abs(p[0] - x) < 22 && Math.abs(p[1] - y) < 27).map((p) => p[2]),
   )
   const lift = Number.isFinite(top) ? top : -60
   const scaleY =
     stick || direction
-      ? scale * (pad === 'sn30' ? 1.57 : 1)
+      ? scale * (pad === 'sn-30' ? 1.57 : 1)
       : key.h / (Math.max(...at(1)) - Math.min(...at(1)))
-  const dz = stick ? lift + (pad === 'sn30' ? 68 : 72) : lift - 9 - Math.min(...at(2))
+  const dz = stick ? lift + (pad === 'sn-30' ? 68 : 72) : lift - 9 - Math.min(...at(2))
   for (const p of points) {
     p[0] = x + (p[0] - a) * scale
     p[1] = y + (p[1] - b) * scaleY
@@ -121,10 +121,10 @@ function load(
   const source =
     files[pad] ??
     (pad === 'xbox'
-      ? files.xboxOne
-      : pad === 'sn30'
+      ? files['xbox-one']
+      : pad === 'sn-30'
         ? files.switch
-        : pad === 'dualshock3'
+        : pad === 'dualshock-3'
           ? files.dualshock
           : undefined)
   if (!source) return
@@ -144,7 +144,7 @@ function load(
   for (const part of parts) {
     part.points = part.points.map(convert)
     part.pivot = convert(part.pivot)
-    if (pad === 'switchLite' && part.name === 'shell') part.name = 'envelope'
+    if (pad === 'switch-lite' && part.name === 'shell') part.name = 'envelope'
     const { id } = part
     const shoulder = id === 'lt' || id === 'rt'
     for (const point of part.points) {
@@ -176,21 +176,24 @@ function load(
       })
     parts.push(body)
   }
-  if (pad === 'xbox' || pad === 'xboxOne' || pad === 'deck') fitLevers(parts, pad)
+  if (pad === 'xbox' || pad === 'xbox-one' || pad === 'deck') fitLevers(parts, pad)
   if (pad === 'deck') parts = refineDeck(parts)
   // The first generation capture switch is represented by a draped square.
-  if (pad === 'joycon') parts = parts.filter((p) => p.name !== 'misc')
-  if (pad === 'joycon') {
+  if (pad === 'joy-con') parts = parts.filter((p) => p.name !== 'misc')
+  if (pad === 'joy-con') {
     for (const p of parts) if (p.name === 'top_shell') p.name = 'envelope'
   }
-  if (pad === 'sn30') {
+  if (pad === 'sn-30') {
     // The donor's shoulder buttons and pivots have no relation to the
     // stacked switches. Exclude them even from the calibration bounds.
     parts = parts.filter((part) => !['lb', 'rb', 'lt', 'rt'].includes(part.id))
   }
   calibrate(parts, pad, width, height)
+  // The donor caps establish the original model scale. Use the same calibrated
+  // buttons as the compact model once the housing has been fitted.
+  parts = parts.filter((p) => !keys.some((k) => k.faceHeight && k.id === p.id))
   fitSticks(parts, keys, pad)
-  if (pad === 'sn30') {
+  if (pad === 'sn-30') {
     for (const id of ['lt', 'rt'] as const) {
       const bar = sweep(sn30Switch(id === 'lt' ? 1 : -1, false))
       bar.id = id[0] + 'b'
@@ -211,7 +214,7 @@ function calibrate(parts: Component[], pad: Pad, width: number, height: number) 
   const units = height / size[1]
   // In the top view of the SN30 Pro the stick tips, faceplate and rear
   // switch edges sit at 0, 30 and 100 percent of its 33 mm thickness.
-  const body = pad === 'sn30' ? extent(parts.find((part) => !part.id)!.points, 2) : undefined
+  const body = pad === 'sn-30' ? extent(parts.find((part) => !part.id)!.points, 2) : undefined
   const vertices = new Set(points)
   for (const part of parts) {
     vertices.add(part.pivot)
@@ -220,10 +223,10 @@ function calibrate(parts: Component[], pad: Pad, width: number, height: number) 
   // The source includes a wide rail attachment on the inner edge. Narrow
   // only the rail so that the face buttons and stick caps stay circular.
   const rail = width / 2 - size[0] * units
-  const inner = pad === 'joycon' ? Math.min(...points.map((p) => Math.abs(p[0]))) : 0
+  const inner = pad === 'joy-con' ? Math.min(...points.map((p) => Math.abs(p[0]))) : 0
   const seam = 62
   for (const p of vertices) {
-    if (pad === 'joycon' && Math.abs(p[0]) < seam)
+    if (pad === 'joy-con' && Math.abs(p[0]) < seam)
       p[0] = Math.sign(p[0]) * (rail + ((Math.abs(p[0]) - inner) * (seam - rail)) / (seam - inner))
     if (body) {
       p[1] = (p[1] * height) / y.max
@@ -282,27 +285,6 @@ function refineDeck(parts: Component[]) {
         if (a !== b && b !== c && c !== a) part.faces.push(a, b, c)
       }
     }
-    if (!['south', 'east', 'west', 'north'].includes(part.id)) continue
-    // The source includes the socket collar on each face button.
-    const x = extent(part.points, 0).center,
-      y = extent(part.points, 1).center
-    const z = extent(part.points, 2).min
-    Object.assign(
-      part,
-      sweep(
-        loft(
-          [
-            [0, -14, 14, -14, 14],
-            [3, -16, 16, -16, 16],
-            [21, -16, 16, -16, 16],
-          ],
-          1,
-          ([d, u, v]) => [x + u, y + v, z + d],
-          1,
-        ),
-        part,
-      ),
-    )
   }
 
   return parts.filter((p) => p.name !== 'pads' && p.name !== 'menu')
@@ -312,14 +294,14 @@ function refineDeck(parts: Component[]) {
 // separate Series scan has no axle. Use the molded shoulder seat as its pin.
 // Keep the original Deck angle and the donor Xbox One pivot.
 function fitLevers(parts: Component[], pad: Pad) {
-  const angle = (pad === 'xbox' ? 17 : pad === 'xboxOne' ? 15 : 0) * rad
+  const angle = (pad === 'xbox' ? 17 : pad === 'xbox-one' ? 15 : 0) * rad
   const s = Math.sin(angle),
     c = Math.cos(angle)
   for (const lever of parts) {
     if (lever.id !== 'lt' && lever.id !== 'rt') continue
     if (pad === 'xbox') lever.pivot[1] = 25
     // Seat each hinge behind the bumper, including its pressed position.
-    const clearance = pad === 'xboxOne' ? 0 : pad === 'xbox' ? 8 : 11
+    const clearance = pad === 'xbox-one' ? 0 : pad === 'xbox' ? 8 : 11
     const setback = pad === 'xbox' ? 0 : 3
     lever.pivot[2] += clearance
     const [cx, cy, cz] = lever.pivot

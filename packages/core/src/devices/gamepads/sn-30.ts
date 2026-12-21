@@ -1,7 +1,7 @@
 import type { GamepadDefinition } from '../spec.js'
 export const sn30 = {
   kind: 'gamepad',
-  id: 'sn30',
+  id: 'sn-30',
   name: '8BitDo SN30 Pro',
   manufacturer: '8BitDo',
   hardwareIds: ['2dc8:6001', '2dc8:6101', '2dc8:2100'],

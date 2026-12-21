@@ -20,17 +20,17 @@ test('hardware pairs take priority and never guess Bluetooth from a product name
     confidence: 'high',
   })
   for (const [raw, profile] of [
-    ['45e-2fd-Xbox Wireless Controller', 'xboxOne'],
-    ['45E-28E-Xbox Wireless Controller', 'xbox360'],
+    ['45e-2fd-Xbox Wireless Controller', 'xbox-one'],
+    ['45E-28E-Xbox Wireless Controller', 'xbox-360'],
     ['054C:0CE6', 'dualsense'],
     ['54c-5c4-Wireless Controller', 'dualshock'],
-    ['HID\\VID_054C&PID_0268', 'dualshock3'],
-    ['Nintendo Switch Pro Controller (Vendor: 057e Product: 2069)', 'switch2'],
-    ['057e-2066-Joy-Con (R)', 'joycon2'],
-    ['057e-2006-Joy-Con (L)', 'joycon'],
+    ['HID\\VID_054C&PID_0268', 'dualshock-3'],
+    ['Nintendo Switch Pro Controller (Vendor: 057e Product: 2069)', 'switch-2'],
+    ['057e-2066-Joy-Con (R)', 'joy-con-2'],
+    ['057e-2006-Joy-Con (L)', 'joy-con'],
     ['057e-2009-Pro Controller', 'switch'],
     ['28de:1205', 'deck'],
-    ['2dc8-6101-Gamepad', 'sn30'],
+    ['2dc8-6101-Gamepad', 'sn-30'],
   ]) {
     const result = identifyGamepad(raw)
     assert.equal(result.match, 'hardware', raw)
@@ -69,7 +69,7 @@ test('manual overrides, registered hardware and name patterns have deterministic
   const id = '045e-0b13-Prototype'
   const device = defineGamepad({
     name: 'Custom',
-    id: 'customID',
+    id: 'custom-id',
     hardwareIds: ['045E:0B13'],
     match: /prototype/i,
   })
@@ -89,7 +89,7 @@ test('manual overrides, registered hardware and name patterns have deterministic
   assert.equal(family(id), 'xbox')
   assert.equal(family('prototype'), 'standard')
   for (const hardwareIds of [['not a pair'], ['ff:ff'], [null], ['045e:0b13 '], '045e:0b13']) {
-    assert.throws(() => defineGamepad({ name: 'Pad', id: 'invalidPair', hardwareIds }), /hardware IDs/)
+    assert.throws(() => defineGamepad({ name: 'Pad', id: 'invalid-pair', hardwareIds }), /hardware IDs/)
   }
 })
 

@@ -47,7 +47,7 @@ export function handheld2({
   stick('ls', 74, 121, 35)
   stick('rs', width - 74, 237, 35)
   dpad(74, 237, 48, 'buttons')
-  face(width - 74, 121, 34, 17)
+  face(width - 74, 121, 8.2, 17, 1.8, 16.3)
   menus(116, 55, 24, 22, 320, 31, width - 103)
   capture(103, 320)
   add('c', width - 103, 368, 25, 25, 'pad')

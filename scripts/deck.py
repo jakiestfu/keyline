@@ -100,8 +100,8 @@ def prepare(name, sha):
     return output
 
 
-print(json.dumps(dict(
-    deck=prepare('deck', '52d266555febf2e11377deaa14afbd6da217310c8f1f56495d0584023ec35e45'),
-    switchOLED=prepare('oled', '232cb3b33873bcd2d38d6186545798826f4e388596f59d868b145e21a0da27de'),
-    switchLite=prepare('lite', '9c19b7bcb1cf8a42225c20bfbfffbf08a940e94d52f647bd36d89019e461d634')
-)))
+print(json.dumps({
+    'deck': prepare('deck', '52d266555febf2e11377deaa14afbd6da217310c8f1f56495d0584023ec35e45'),
+    'switch-oled': prepare('oled', '232cb3b33873bcd2d38d6186545798826f4e388596f59d868b145e21a0da27de'),
+    'switch-lite': prepare('lite', '9c19b7bcb1cf8a42225c20bfbfffbf08a940e94d52f647bd36d89019e461d634')
+}))

@@ -56,13 +56,13 @@ try {
       [name, yaw],
     )
   }
-  const right = await yawOf('joyRight')
+  const right = await yawOf('joy-right')
   const adjacent = await yawOf('a')
-  await dragHome('joyLeft')
-  assert.equal(await yawOf('joyRight'), right)
+  await dragHome('joy-left')
+  assert.equal(await yawOf('joy-right'), right)
   await dragHome('w')
   assert.equal(await yawOf('a'), adjacent)
-  for (const name of ['joyRight', 'pro', 'dual']) await dragHome(name)
+  for (const name of ['joy-right', 'pro', 'dual']) await dragHome(name)
   await openEditor()
   await page.locator('.brand').click()
   await page.waitForURL(home)
@@ -582,7 +582,48 @@ try {
     api.destroy()
     return { profile, auto, live, unplugged }
   })
-  assert.deepEqual(identity, { profile: 'switch2', auto: 'switch2', live: 'switch2', unplugged: null })
+  assert.deepEqual(identity, {
+    profile: 'switch-2',
+    auto: 'switch-2',
+    live: 'switch-2',
+    unplugged: null,
+  })
+  const resets = await page.evaluate(async () => {
+    const { mount } = await import('../downloads/core-3d.js')
+    const inputs = [{ label: 'Jump', code: 'KeyW', gamepad: { button: 'south' } }]
+    return [
+      { device: 'keyboard' },
+      { device: 'gamepad', controller: 'switch-2', triggers: { view: 'quarter' } },
+      { device: 'keyboard', mode: 'single' },
+      { device: 'gamepad', controller: 'joy-con-2', joyCon: 'right' },
+    ].map((settings) => {
+      const el = document.createElement('div')
+      const opts = { rotatable: true, labels: false, ...settings }
+      const api = mount(el, inputs, opts)
+      const svg = () => el.querySelector('svg')
+      const outline = () =>
+        [
+          svg().getAttribute('viewBox'),
+          ...Array.from(svg().querySelectorAll('path'), (p) => p.getAttribute('d')),
+        ].join(' ')
+      const initialFit = !!el.querySelector('mask')
+      api.rotate({ yaw: 42, pitch: -30 })
+      svg().dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))
+      const reset = outline()
+      const fit = !!el.querySelector('mask')
+      api.update(inputs, {
+        ...opts,
+        mode: settings.mode ?? 'full',
+        triggers: { view: 'front' },
+        rotation: { yaw: 0, pitch: 0 },
+      })
+      const same = reset === outline()
+      api.destroy()
+      return { initialFit, fit, same }
+    })
+  })
+  assert(resets[0].initialFit)
+  for (const result of resets) assert(result.same && !result.fit, JSON.stringify(result))
   const travel = await page.evaluate(async () => {
     const { mount } = await import('../downloads/core-3d.js')
     const el = document.createElement('div')
@@ -632,7 +673,7 @@ try {
         ],
         {
           device: 'gamepad',
-          controller: 'switch2',
+          controller: 'switch-2',
           rotatable,
           triggers: { view: 'quarter', focus: 'lt', travel: { lt: 0.4 } },
         },
@@ -672,7 +713,8 @@ try {
       const shell = svg.querySelector('svg[viewBox]')
       const bounds = shell.getBBox()
       const [mm, hm] = padSize[controller]
-      const ratio = controller === 'joycon' ? 376 / 408 : controller === 'joycon2' ? 420 / 464 : mm / hm
+      const ratio =
+        controller === 'joy-con' ? 376 / 408 : controller === 'joy-con-2' ? 420 / 464 : mm / hm
       if (Math.abs(bounds.width / bounds.height / ratio - 1) > 0.02)
         issues.push([controller, 'aspect', bounds.width / bounds.height / ratio])
       for (const view of ['quarter', 'flat', 'iso']) {
@@ -810,7 +852,7 @@ async function testSharedPlayground(page, home, button) {
     await button(name).click()
     return page.evaluate(() => navigator.clipboard.readText())
   }
-  await page.goto(new URL('?controller=switch2&view=shoulders', editor).href)
+  await page.goto(new URL('?controller=switch-2&view=shoulders', editor).href)
   await page.locator('astro-island:not([ssr])').waitFor({ state: 'attached' })
   await button('Right').click()
   await button('Left').click()
@@ -834,7 +876,7 @@ async function testSharedPlayground(page, home, button) {
   const files = unzipSync(readFileSync(await (await download).path()))
   const { controls, options } = JSON.parse(strFromU8(files['controls.json']))
   assert.deepEqual(controls, JSON.parse(strFromU8(files['bindings.json'])))
-  assert.equal(options.controller, 'switch2')
+  assert.equal(options.controller, 'switch-2')
   assert.equal(options.rotation.yaw, 15)
   assert.equal(options.highContrast, true)
   assert(code.includes("from '" + manifest.name + "'"))

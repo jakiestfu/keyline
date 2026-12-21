@@ -25,7 +25,7 @@ export function pointerInput(
   root: HTMLElement,
   input: InputState,
   rotation: () => Rotation | undefined,
-  render: (pose: Rotation, dragging: boolean) => void,
+  render: (pose: Rotation, dragging: boolean, reset?: boolean) => void,
   commit: () => void,
   schedule: () => void = () => {},
 ) {
@@ -69,6 +69,7 @@ export function pointerInput(
             pitch: degrees(pitch + (cmd === 'down' ? 15 : cmd === 'up' ? -15 : 0)),
           },
       false,
+      cmd === 'reset',
     )
     commit()
   }

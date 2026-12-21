@@ -69,7 +69,7 @@ test('shared callouts, secondary text and independent action IDs survive each vi
   for (const options of [
     {},
     { mode: 'full' },
-    { device: 'gamepad', controller: 'switch2' },
+    { device: 'gamepad', controller: 'switch-2' },
     { rotation: { yaw: 10, pitch: -15 } },
   ]) {
     const svg = renderSvg(bindings, options)

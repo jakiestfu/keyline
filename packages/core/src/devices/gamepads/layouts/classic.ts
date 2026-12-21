@@ -1,7 +1,7 @@
 import type { Layout } from '../../../pads.js'
 export function classic({ p, definition, hull, stick, dpad, face, menus, shoulders }: Layout) {
-  const old = p === 'xbox360',
-    one = p === 'xboxOne',
+  const old = p === 'xbox-360',
+    one = p === 'xbox-one',
     generic = p !== 'xbox' && !old && !one
   if (generic) {
     const g = definition.geometry
@@ -23,7 +23,7 @@ export function classic({ p, definition, hull, stick, dpad, face, menus, shoulde
     dpad(...(g?.dpad ?? [125, 138]), 50)
     stick('ls', ...(g?.leftStick ?? [204, 219]), 32)
     stick('rs', ...(g?.rightStick ?? [396, 219]), 32)
-    face(...(g?.face ?? [475, 138]), 45, 18)
+    face(...(g?.face ?? [475, 138]), 9, 22.5, 2.4)
     menus(254, 143, 28, 22, 91, 30)
   } else {
     hull(
@@ -63,7 +63,9 @@ export function classic({ p, definition, hull, stick, dpad, face, menus, shoulde
       old ? 45 : 43,
       old ? 'disc' : one ? 'cross' : 'dish',
     )
-    face(old ? 465 : one ? 452 : 451, old ? 120 : 132, old || one ? 44 : 40, 18)
+    if (old) face(464, 120, 9.92, 22.8, 3.1)
+    else if (one) face(452, 133, 10, 20.5, 2.7)
+    else face(451, 122, 9.5, 20.5, 2.5, 21)
     menus(old ? 235 : 253, old ? 132 : 129, 27, 23, old ? 130 : 68, old ? 62 : 41)
   }
   shoulders(old ? 132 : generic ? 139 : 152, old ? 106 : generic ? 124 : 134, 30)

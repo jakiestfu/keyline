@@ -1,7 +1,7 @@
 import type { GamepadDefinition } from '../spec.js'
 export const switch2 = {
   kind: 'gamepad',
-  id: 'switch2',
+  id: 'switch-2',
   name: 'Switch 2 Pro',
   manufacturer: 'Nintendo',
   hardwareIds: ['057e:2069'],

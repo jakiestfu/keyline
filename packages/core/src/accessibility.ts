@@ -58,7 +58,7 @@ export type ActionDescription = {
   label: string
   sublabel?: string
   group?: string
-  kind: 'input' | 'chord' | 'group' | 'anyOf'
+  kind: 'input' | 'chord' | 'group' | 'any-of'
   inputs: InputDescription[]
   instruction: string
   available: boolean
@@ -208,8 +208,8 @@ export function describeView(view: View, options: Options): ControlsDescription 
                   ? ' (' + m.pressed + ')'
                   : ''),
         )
-        .join(kind === 'anyOf' ? ' ' + m.or + ' ' : ', ') + (kind === 'chord' ? ' ' + m.together : '')
-    const available = inputs[kind === 'anyOf' ? 'some' : 'every']((i) => i.available)
+        .join(kind === 'any-of' ? ' ' + m.or + ' ' : ', ') + (kind === 'chord' ? ' ' + m.together : '')
+    const available = inputs[kind === 'any-of' ? 'some' : 'every']((i) => i.available)
     return {
       id,
       label,

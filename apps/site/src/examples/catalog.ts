@@ -16,7 +16,7 @@ type Example = {
   bigger?: boolean
 }
 
-const switch2 = { switch2: 'Pro Controller', switch2Handheld: 'Switch 2 handheld' }
+const switch2 = { 'switch-2': 'Pro Controller', 'switch-2-handheld': 'Switch 2 handheld' }
 const consoles = { xbox: 'Xbox', dualsense: 'PS5' }
 const move: Binding = {
   label: 'Move',
@@ -58,7 +58,7 @@ export const examples: Example[] = [
     title: 'Silksong',
     topic: 'Movement and combat',
     reference: 'https://hollowknight.wiki/w/Controls_%28Silksong%29',
-    devices: { switch2: 'Switch 2 Pro', switch2Handheld: 'Handheld', ...consoles, tkl: 'PC' },
+    devices: { 'switch-2': 'Switch 2 Pro', 'switch-2-handheld': 'Handheld', ...consoles, tkl: 'PC' },
     mode: 'full',
     bindings: [
       {
@@ -102,7 +102,7 @@ export const examples: Example[] = [
     title: 'Apex Legends',
     topic: 'Combat and equipment',
     reference: 'https://help.ea.com/en/articles/apex-legends/pc-and-controller-settings/',
-    devices: { ...consoles, switch2: 'Switch 2', tkl: 'PC' },
+    devices: { ...consoles, 'switch-2': 'Switch 2', tkl: 'PC' },
     bindings: (device) =>
       device === 'tkl'
         ? [
@@ -147,7 +147,7 @@ export const examples: Example[] = [
     title: 'Stardew Valley',
     topic: 'Overworld · Alternate inputs',
     reference: 'https://stardewvalleywiki.com/Controls',
-    devices: { ansi: 'PC', xboxOne: 'Xbox One', dualshock: 'PS4' },
+    devices: { ansi: 'PC', 'xbox-one': 'Xbox One', dualshock: 'PS4' },
     mode: 'single',
     bindings: [
       { label: 'Open menu', anyOf: [{ key: 'e' }, { code: 'Escape' }], gamepad: { button: 'east' } },

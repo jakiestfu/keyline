@@ -35,7 +35,7 @@ test('Each example link restores the same settings, image and text alternative',
     },
     {
       ...initial,
-      device: 'joycon2',
+      device: 'joy-con-2',
       rotatable: true,
       rotation: { yaw: 30, pitch: -15 },
       joyCon: 'right',
@@ -85,7 +85,7 @@ test('Malformed and unsupported links leave the editor on its defaults', () => {
 test('Switching view updates related choices in one undoable edit', () => {
   const start = history({
     ...initial,
-    device: 'switch2',
+    device: 'switch-2',
     rotatable: true,
     rotation: { yaw: 15, pitch: 25 },
     triggers: { view: 'rear', tilt: 34, travel: { rt: 0.25 } },
@@ -103,7 +103,7 @@ test('Switching view updates related choices in one undoable edit', () => {
   assert.deepEqual(step(shoulder, 'undo').current, start.current)
   assert.deepEqual(step(step(shoulder, 'undo'), 'redo').current, shoulder.current)
   assert.equal(step(step(shoulder, 'undo'), { device: 'macbook' }).future.length, 0)
-  assert.equal(step(start, { device: 'switch2' }), start)
+  assert.equal(step(start, { device: 'switch-2' }), start)
   assert.equal(step(start, 'redo'), start)
 })
 
@@ -115,7 +115,7 @@ test('Accessibility, action selection and Joy-Con options follow the active conf
   const single = changeConfig({ ...initial, mode: 'single', action: 'missing' }, { rotatable: true })
   assert.equal(derive(single).options.action, '0')
   assert.deepEqual(derive(single).options.rotation, { yaw: -22, pitch: -30 })
-  const pair = changeConfig(single, { device: 'joycon2' })
+  const pair = changeConfig(single, { device: 'joy-con-2' })
   const right = changeConfig(pair, { joyCon: 'right' })
   assert.equal(derive(right).options.mode, 'full')
   assert.equal(derive(right).options.joyCon, 'right')

@@ -53,7 +53,7 @@ export function* snapshotCases(device, id) {
     samples.push(['chord', [{ chord: ['ShiftLeft', 'KeyE'], label: 'Drop' }], { mode: 'single' }])
   }
   if (device === 'gamepad') {
-    if (id === 'joycon' || id === 'joycon2') {
+    if (id === 'joy-con' || id === 'joy-con-2') {
       for (const joyCon of ['left', 'right'])
         samples.push([
           joyCon,
@@ -68,7 +68,7 @@ export function* snapshotCases(device, id) {
         { rotatable: true, triggers: { view: 'iso', travel: { rt } } },
       ])
     samples.push(['mesh-rear', playing, { rotation: { yaw: 180, pitch: 0 } }])
-    for (const key of ['low', 'high', 'rear', 'rearQuarter']) {
+    for (const key of ['low', 'high', 'rear', 'rear-quarter']) {
       samples.push([
         key,
         combat,
@@ -81,7 +81,7 @@ export function* snapshotCases(device, id) {
     samples.push(
       ['front', playing, { mode: 'full', triggers: { view: 'front' } }],
       [
-        'rear-quarter',
+        'quarter-half-press',
         combat,
         { mode: 'full', triggers: { display: 'only', angle: 35, tilt: 20, travel: { rt: 0.5 } } },
       ],

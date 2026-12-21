@@ -1,6 +1,6 @@
 {
   "name": "keyline-ui",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Pixel-perfect keyboard and gamepad diagrams for any game.",
   "license": "MIT",
   "homepage": "https://jakiestfu.github.io/keyline/",
@@ -121,21 +121,21 @@
       "types": "./packages/core/dist/devices/gamepads/dualshock.d.ts",
       "import": "./packages/core/dist/devices/gamepads/dualshock.js"
     },
-    "./devices/dualshock3": {
-      "types": "./packages/core/dist/devices/gamepads/dualshock3.d.ts",
-      "import": "./packages/core/dist/devices/gamepads/dualshock3.js"
+    "./devices/dualshock-3": {
+      "types": "./packages/core/dist/devices/gamepads/dualshock-3.d.ts",
+      "import": "./packages/core/dist/devices/gamepads/dualshock-3.js"
     },
-    "./devices/joycon": {
-      "types": "./packages/core/dist/devices/gamepads/joycon.d.ts",
-      "import": "./packages/core/dist/devices/gamepads/joycon.js"
+    "./devices/joy-con": {
+      "types": "./packages/core/dist/devices/gamepads/joy-con.d.ts",
+      "import": "./packages/core/dist/devices/gamepads/joy-con.js"
     },
-    "./devices/joycon2": {
-      "types": "./packages/core/dist/devices/gamepads/joycon2.d.ts",
-      "import": "./packages/core/dist/devices/gamepads/joycon2.js"
+    "./devices/joy-con-2": {
+      "types": "./packages/core/dist/devices/gamepads/joy-con-2.d.ts",
+      "import": "./packages/core/dist/devices/gamepads/joy-con-2.js"
     },
-    "./devices/sn30": {
-      "types": "./packages/core/dist/devices/gamepads/sn30.d.ts",
-      "import": "./packages/core/dist/devices/gamepads/sn30.js"
+    "./devices/sn-30": {
+      "types": "./packages/core/dist/devices/gamepads/sn-30.d.ts",
+      "import": "./packages/core/dist/devices/gamepads/sn-30.js"
     },
     "./devices/standard": {
       "types": "./packages/core/dist/devices/gamepads/standard.d.ts",
@@ -145,33 +145,33 @@
       "types": "./packages/core/dist/devices/gamepads/switch.d.ts",
       "import": "./packages/core/dist/devices/gamepads/switch.js"
     },
-    "./devices/switch2": {
-      "types": "./packages/core/dist/devices/gamepads/switch2.d.ts",
-      "import": "./packages/core/dist/devices/gamepads/switch2.js"
+    "./devices/switch-2": {
+      "types": "./packages/core/dist/devices/gamepads/switch-2.d.ts",
+      "import": "./packages/core/dist/devices/gamepads/switch-2.js"
     },
-    "./devices/switch2Handheld": {
-      "types": "./packages/core/dist/devices/gamepads/switch2Handheld.d.ts",
-      "import": "./packages/core/dist/devices/gamepads/switch2Handheld.js"
+    "./devices/switch-2-handheld": {
+      "types": "./packages/core/dist/devices/gamepads/switch-2-handheld.d.ts",
+      "import": "./packages/core/dist/devices/gamepads/switch-2-handheld.js"
     },
-    "./devices/switchLite": {
-      "types": "./packages/core/dist/devices/gamepads/switchLite.d.ts",
-      "import": "./packages/core/dist/devices/gamepads/switchLite.js"
+    "./devices/switch-lite": {
+      "types": "./packages/core/dist/devices/gamepads/switch-lite.d.ts",
+      "import": "./packages/core/dist/devices/gamepads/switch-lite.js"
     },
-    "./devices/switchOLED": {
-      "types": "./packages/core/dist/devices/gamepads/switchOLED.d.ts",
-      "import": "./packages/core/dist/devices/gamepads/switchOLED.js"
+    "./devices/switch-oled": {
+      "types": "./packages/core/dist/devices/gamepads/switch-oled.d.ts",
+      "import": "./packages/core/dist/devices/gamepads/switch-oled.js"
     },
     "./devices/xbox": {
       "types": "./packages/core/dist/devices/gamepads/xbox.d.ts",
       "import": "./packages/core/dist/devices/gamepads/xbox.js"
     },
-    "./devices/xbox360": {
-      "types": "./packages/core/dist/devices/gamepads/xbox360.d.ts",
-      "import": "./packages/core/dist/devices/gamepads/xbox360.js"
+    "./devices/xbox-360": {
+      "types": "./packages/core/dist/devices/gamepads/xbox-360.d.ts",
+      "import": "./packages/core/dist/devices/gamepads/xbox-360.js"
     },
-    "./devices/xboxOne": {
-      "types": "./packages/core/dist/devices/gamepads/xboxOne.d.ts",
-      "import": "./packages/core/dist/devices/gamepads/xboxOne.js"
+    "./devices/xbox-one": {
+      "types": "./packages/core/dist/devices/gamepads/xbox-one.d.ts",
+      "import": "./packages/core/dist/devices/gamepads/xbox-one.js"
     },
     "./react": {
       "types": "./packages/react/dist/index.d.ts",

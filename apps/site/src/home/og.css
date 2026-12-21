@@ -23,11 +23,11 @@
   --y: 75%;
   --size: 289px;
 }
-.joyLeft {
+.joy-left {
   --x: 78%;
   --y: 22%;
 }
-.joyRight {
+.joy-right {
   --x: 88%;
   --y: 26%;
 }

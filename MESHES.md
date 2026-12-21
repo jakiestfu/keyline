@@ -2,6 +2,28 @@
 
 The optional mesh entry point registers a compact model pack in the current instance of the core. Import it in both server and browser entries for identical output. The playground imports it when selecting a gamepad or automatic input. The editor ZIP and CLI include the same geometry for gamepads. Full, Fitted, rotation and shoulder close-ups project the same mesh. Fitted changes the crop and fade. The camera controls which strokes appear. Head-on keyboards show one rim per key in both Full and Fitted. The outer case, key walls and inset tops appear as the camera tilts. The mesh stays fixed through drag, inertia and release.
 
+## Face buttons
+
+Both mesh packs use the same button centers and circular sections. The renderer samples the local housing to seat each skirt and orient its legend. The height is measured along the device depth axis from the housing at the cap center. Rebuild the original revolved sections with `node scripts/models/faces.mjs` using Sculta 0.4.7. No reference artwork is distributed. After `pnpm libs`, run `node scripts/models/compare-faces.mjs` to regenerate `artifacts/face-buttons.png`.
+
+| Profile | Diameter (mm) | Opposing centers, horizontal × vertical (mm) | Rise (mm) | Shape |
+| --- | ---: | ---: | ---: | --- |
+| Generic | 9 | 22.5 × 22.5 | 2.4 | Flat |
+| Xbox Series | 9.5 | 20.5 × 21 | 2.5 | Domed |
+| Xbox One | 10 | 20.5 × 20.5 | 2.7 | Domed |
+| Xbox 360 | 9.92 | 22.8 × 22.8 | 3.1 | Domed |
+| DualSense | 10.2 | 23 × 23 | 2.3 | Shallow crown |
+| DualShock 4 | 10.19 | 23.3 × 23.3 | 2.4 | Flat |
+| DualShock 3 | 9.9 | 24 × 24 | 2.4 | Flat |
+| Switch Pro | 10.5 | 24 × 20.7 | 2.5 | Flat |
+| Switch 2 Pro | 11.5 | 24 × 20.7 | 2.2 | Flat |
+| Switch 2 and Joy-Con 2 | 8.2 | 17 × 16.3 | 1.8 | Flat |
+| Joy-Con, Lite and OLED | 7 | 15.5 × 15 | 1.65 | Flat |
+| Steam Deck | 8 | 17.6 × 17.6 | 2.1 | Domed |
+| SN30 Pro | 10.1 | 28.5 × 22.1 | 2 | Flat |
+
+[Published caliper measurements, tables 2 and 6](https://www.longdom.org/open-access-pdfs/the-ergonomic-development-of-video-game-controllers-2165-7556-1000209.pdf#page=7) provide the Xbox 360 and DualShock 4 diameters and clearances. Other dimensions and all heights are estimates. They use the scaled source meshes below, Nintendo’s [Switch 2 Pro](https://en-americas-support.nintendo.com/app/answers/detail/a_id/68527/) and [Joy-Con 2](https://en-americas-support.nintendo.com/app/answers/detail/a_id/68499/) diagrams, [8BitDo’s control layout](https://download.8bitdo.com/Manual/Controller/SN30Pro/SN30Pro-Wireless-Gamepad-EN.pdf) and [Steam Deck button reference](https://www.ifixit.com/products/steam-deck-oled-action-buttons). The generic profile is illustrative.
+
 ## Directional pads
 
 Every profile exposes four independent input IDs. The table describes the visible surfaces. A single rocker can have four press regions, and separate cap openings can share a mechanism beneath the shell.

@@ -32,7 +32,7 @@ try {
     schema,
   )
   await art.locator('svg[aria-label*="Switch 2 Pro"]').waitFor()
-  assert.match(await source.innerText(), /switch2/)
+  assert.match(await source.innerText(), /switch-2/)
   await button('Switch 2 handheld').click()
   assert.equal(await button('React').getAttribute('aria-pressed'), 'true')
   assert.equal(await source.evaluate((el) => getComputedStyle(el).whiteSpace), 'pre')
@@ -47,7 +47,7 @@ try {
     if (box('.gallery nav a:hover').top - box('.gallery nav a[aria-current]').bottom < 4)
       throw Error('Sidebar gap')
   })
-  assert.match(await source.innerText(), /controller="switch2Handheld"/)
+  assert.match(await source.innerText(), /controller="switch-2-handheld"/)
   const alignment = await source.evaluate((el) =>
     Math.abs(el.scrollHeight - el.parentElement.querySelector('.numbers').scrollHeight),
   )
@@ -57,7 +57,7 @@ try {
     await button('Copy code').click()
     const copied = await page.evaluate(() => navigator.clipboard.readText())
     assert.equal(copied, await source.textContent())
-    assert.match(copied, /switch2Handheld/)
+    assert.match(copied, /switch-2-handheld/)
   }
   const layout = page.getByRole('combobox', { name: 'Label layout' })
   await layout.click()
@@ -80,7 +80,7 @@ try {
   await page.getByRole('link', { name: 'Silksong', exact: true }).click()
   await art.locator('svg[aria-label*="Needolin"]').first().waitFor()
   for (const [label, id] of [
-    ['Handheld', 'switch2Handheld'],
+    ['Handheld', 'switch-2-handheld'],
     ['Xbox', 'xbox'],
     ['PS5', 'dualsense'],
     ['PC', 'tkl'],

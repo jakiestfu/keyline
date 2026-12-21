@@ -4,7 +4,7 @@ import type { AccessibilityOptions } from '../accessibility.js'
 import type { TriggerOptions } from './triggers.js'
 export type Rotation = { yaw: number; pitch: number }
 export type Options = {
-  /** Drag the whole device in 3D. Double-click to restore the initial pose. */
+  /** Drag the whole device in 3D. Double-click for the full front view. Isolated keys stay isolated. */
   rotatable?: boolean
   /** Camera offsets in degrees. Also works for static SVGs rendered in Node. */
   rotation?: Rotation

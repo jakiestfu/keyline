@@ -49,7 +49,7 @@ func run():
     south.device = 2
     south.button_index = JOY_BUTTON_A
     InputMap.action_add_event("equip",south)
-    Prompt.Pack.controllers[2] = "switch2"
+    Prompt.Pack.controllers[2] = "switch-2"
     var pad = south.duplicate()
     pad.pressed = true
     dispatch(pad)
@@ -72,7 +72,7 @@ func run():
     prompt.show_input("ansi","KeyZ")
     assert(prompt.texture == null and "KeyZ" in prompt.description)
     assert(Prompt.Pack.identify("DualSense") == "dualsense")
-    assert(Prompt.Pack.identify("unknown",{"vendor_id":0x057e, "product_id":0x2069}) == "switch2")
+    assert(Prompt.Pack.identify("unknown",{"vendor_id":0x057e, "product_id":0x2069}) == "switch-2")
     assert(Prompt.Pack.identify("unknown") == "standard")
     print("Native checks passed")
     quit()

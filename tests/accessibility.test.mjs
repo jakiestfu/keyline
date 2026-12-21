@@ -60,7 +60,7 @@ test('Chords require every input, alternatives permit a missing key and groups r
     d.actions.map((a) => [a.available, a.kind]),
     [
       [false, 'chord'],
-      [true, 'anyOf'],
+      [true, 'any-of'],
       [true, 'group'],
     ],
   )
@@ -81,9 +81,9 @@ test('All pads distinguish clicks, movements, D-pad and platform-specific button
     assert.equal(new Set(all.actions.map((a) => a.instruction)).size, buttons.length)
   }
   assert.match(describeControls(play, pad).alt, /Cross button/)
-  assert.match(describeControls(play, { ...pad, controller: 'switch2' }).alt, /Jump — B button/)
+  assert.match(describeControls(play, { ...pad, controller: 'switch-2' }).alt, /Jump — B button/)
   const side = (joyCon) =>
-    describeControls(play, { ...pad, controller: 'joycon2', joyCon }).actions.map((a) => a.id)
+    describeControls(play, { ...pad, controller: 'joy-con-2', joyCon }).actions.map((a) => a.id)
   assert.deepEqual(side('left'), ['move', 'sprint', 'select'])
   assert.deepEqual(side('right'), ['jump', 'fire'])
 })

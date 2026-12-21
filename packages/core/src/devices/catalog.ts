@@ -1,7 +1,7 @@
 import { controllers, keyboards, detectionOrder } from './builtins.js'
 import type { GamepadDefinition, KeyboardDefinition, DeviceId } from './spec.js'
 
-export type Board = keyof typeof keyboards | DeviceId<'keyboard'>
+export type Board = (typeof keyboards)[keyof typeof keyboards]['id'] | DeviceId<'keyboard'>
 export type Pad = keyof typeof controllers | DeviceId<'gamepad'>
 export const gamepads: Record<Pad, GamepadDefinition> = { ...controllers }
 export const layouts: Record<Board, KeyboardDefinition> = { ...keyboards }

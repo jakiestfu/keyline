@@ -98,12 +98,12 @@ function read(dir, shift = 0) {
   return out
 }
 const data = {
-  xboxOne: read('Xbox One'),
-  xbox360: read('Xbox 360'),
+  'xbox-one': read('Xbox One'),
+  'xbox-360': read('Xbox 360'),
   dualsense: read('DualSense'),
   dualshock: read('DualShock 4'),
   switch: read('Switch Pro'),
-  joycon: [...read('Left Joycon', -0.37), ...read('Right Joycon', 0.39)],
+  'joy-con': [...read('Left Joycon', -0.37), ...read('Right Joycon', 0.39)],
 }
 for (const [key, parts] of Object.entries(JSON.parse(readFileSync(process.argv[3], 'utf8')))) {
   data[key] = parts.map(([part, vertices, faces, ...pivot]) => {

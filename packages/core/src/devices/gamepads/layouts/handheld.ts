@@ -51,7 +51,7 @@ export function handheld({
   stick('ls', x, upper, 30)
   stick('rs', width - x, lower, 30)
   dpad(x, lower, lite ? 38 : 46, lite ? 'cross' : 'buttons')
-  face(width - x, upper, 32, 13)
+  face(width - x, upper, 7, 15.5, 1.65, 15)
   menus(lite ? 112 : 111, 46, 24, 20, lite ? 304 : 296, 33, width - (lite ? 106 : 100))
   shoulders(lite ? 61 : 60, lite ? 106 : 108, 19)
 }

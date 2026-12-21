@@ -209,18 +209,18 @@ html[data-home] a:not(.launch):hover {
   --phase: -5s;
   --period: 8s;
 }
-.joyLeft,
-.joyRight {
+.joy-left,
+.joy-right {
   --size: min(9.2vw, 14vh);
   --period: 6s;
 }
-.joyLeft {
+.joy-left {
   --x: 76%;
   --y: 19%;
   --tilt: 14deg;
   --phase: -2s;
 }
-.joyRight {
+.joy-right {
   --x: 88%;
   --y: 24%;
   --tilt: 25deg;
@@ -318,15 +318,15 @@ html[data-home] a:not(.launch):hover {
     --x: 79%;
     --y: 81%;
   }
-  .joyLeft,
-  .joyRight {
+  .joy-left,
+  .joy-right {
     --size: 11vw;
   }
-  .joyLeft {
+  .joy-left {
     --x: 72%;
     --y: 17%;
   }
-  .joyRight {
+  .joy-right {
     --x: 86%;
     --y: 22%;
   }
@@ -374,15 +374,15 @@ html[data-home] a:not(.launch):hover {
     --x: 75%;
     --y: 83%;
   }
-  .joyLeft,
-  .joyRight {
+  .joy-left,
+  .joy-right {
     --size: 14.5vw;
   }
-  .joyLeft {
+  .joy-left {
     --x: 68%;
     --y: 18%;
   }
-  .joyRight {
+  .joy-right {
     --x: 85%;
     --y: 22%;
   }

@@ -1,7 +1,7 @@
 import type { GamepadDefinition } from '../spec.js'
 export const dualshock3 = {
   kind: 'gamepad',
-  id: 'dualshock3',
+  id: 'dualshock-3',
   name: 'DualShock 3',
   manufacturer: 'Sony',
   hardwareIds: ['054c:0268'],

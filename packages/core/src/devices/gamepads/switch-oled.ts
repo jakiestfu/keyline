@@ -1,7 +1,7 @@
 import type { GamepadDefinition } from '../spec.js'
 export const switchOLED = {
   kind: 'gamepad',
-  id: 'switchOLED',
+  id: 'switch-oled',
   name: 'Switch OLED',
   manufacturer: 'Nintendo',
   match: /switch oled/i,
