@@ -8,6 +8,8 @@ Run `pnpm install` and `pnpm dev` with Node 24 and the pinned pnpm version. Astr
 
 Run `pnpm og` with Playwright Chromium installed to refresh the transparent README headers (`hero.svg` and `hero-dark.svg`) and both social previews (`og.png` and `og-dark.png`) in `apps/site/public/`. They share the built homepage layout and the capture styles in `apps/site/src/home/og.css`. Commit the generated assets with any changes to that layout.
 
+Run `pnpm og:video` with Playwright Chromium installed and FFmpeg (`libx264`) on your PATH to record light and dark MP4s in `artifacts/og.mp4` and `artifacts/og-dark.mp4`. The 4.5-second, 60 fps clips use the same homepage, models and framing as the static previews. Adjust the entrance offsets and input timings in `scripts/og-video.mjs`. After building the site, rerun just `node scripts/og-video.mjs` to preview timing changes. Videos stay local and are excluded from Git and the npm package.
+
 ## Authoring devices
 
 [Core API and examples](packages/core/README.md) cover custom devices, input tracking, accessibility and individual package imports. To try an authored device, edit one of the [example definitions](examples/devices) and run a local preview.

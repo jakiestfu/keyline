@@ -226,6 +226,7 @@
     "snapshots:update": "pnpm snapshots --update",
     "cli:build": "pnpm libs && node scripts/cli/build.mjs",
     "og": "pnpm build && node scripts/og.mjs",
+    "og:video": "pnpm build && node scripts/og-video.mjs",
     "pages": "pnpm og && pnpm cli:all && node scripts/pages.mjs",
     "cli:all": "pnpm cli:build all",
     "cli:quickjs": "pnpm cli:build quickjs",

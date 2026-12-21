@@ -1,5 +1,5 @@
 /* Capture-only adjustments for the wide social card. */
-.theme-toggle,
+.theme-toggle:not([hidden]),
 .actions,
 .resources {
   display: none;
