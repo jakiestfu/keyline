@@ -8,9 +8,10 @@ import { esc } from './xml.js'
 export const text = (x: number, y: number, s: string, size: number, bold = 500) =>
   `<text x="${fmt(x)}" y="${fmt(y)}" dy=".34em" font-size="${fmt(size)}" font-weight="${bold}" fill="currentColor" stroke="none">${esc(s)}</text>`
 
-export function keyFace(k: KeyShape, bound: boolean) {
+export function keyFace(k: KeyShape, bound: boolean, compact = false) {
   if (k.art != null) return k.art
-  const { w, h, kind, id } = k,
+  const legend = compact ? (k.promptLegend ?? k.legend) : k.legend
+  const { w, h, kind } = k,
     x = w / 2,
     y = h / 2,
     pad = !!kind
@@ -19,14 +20,14 @@ export function keyFace(k: KeyShape, bound: boolean) {
   const shape =
     k.shape === 'iso'
       ? '<path d="M11 3H67Q75 3 75 11V93Q75 101 67 101H24Q16 101 16 93V51H11Q3 51 3 43V11Q3 3 11 3Z"/>'
-      : kind === 'circle' || kind === 'stick'
-        ? `<circle cx="${x}" cy="${y}" r="${x}"/>` +
-          (kind === 'stick' ? `<circle cx="${x}" cy="${y}" r="${x - 5}" stroke-width="1"/>` : '')
+      : kind === 'circle'
+        ? `<circle cx="${x}" cy="${y}" r="${x}"/>`
         : `<rect x="${gap}" y="${gap}" width="${fmt(w - gap * 2)}" height="${fmt(h - gap * 2)}" rx="${r}"/>`
-  const font = Math.min(h * 0.5, pad ? 17 : 19, (w - 2 * gap - 7) / extent(k.legend, 1))
-  const name = kind === 'stick' ? (id === 'ls' ? 'L' : 'R') : k.legend
-
-  return shape + text(x, y, name, font, bound ? 580 : 450)
+  const font = Math.min(
+    compact ? h * 0.55 : Math.min(h * 0.5, pad ? 17 : 19),
+    (w - 2 * gap - 7) / extent(legend, 1),
+  )
+  return shape + text(x, y, legend, font, bound ? 580 : 450)
 }
 
 function paint(s: string) {
@@ -59,10 +60,11 @@ export function createPaint(options: Options) {
     transform = '',
     opacity = 1,
     projected = false,
+    scale = 1,
   ) {
     const value = options.device === 'gamepad' && (id === 'lt' || id === 'rt') ? travel(id) : undefined
     const active = value || down?.includes(id)
-    const width = weight ? fmt(weight + (bound ? 0.6 : 0)) : stroke
+    const width = fmt((weight ? weight + (bound ? 0.6 : 0) : stroke) / scale)
     const tag = bound ? ' data-bound=""' : ''
     const type = kind ? ' data-kind="' + kind + '"' : ''
     const state = active

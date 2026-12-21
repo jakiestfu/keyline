@@ -6,7 +6,7 @@ import type { Group } from '../model.js'
 import type { Scene } from './scene.js'
 import { extent, spread, type Bounds } from './callouts.js'
 
-type Token = { input?: InputDescription; value: string; width: number }
+type Token = { key?: KeyShape; input?: InputDescription; value: string; width: number }
 export type LegendLayer =
   | {
       type: 'caption'
@@ -30,14 +30,18 @@ export type LegendLayer =
       span?: number
     }
 
-function legend(input: InputDescription) {
-  const { id, gesture, legend } = input
-  if (gesture === 'key') return id.startsWith('Numpad') ? 'Num ' + legend : legend || id
-  if (id === 'ls' || id === 'rs') return id[0].toUpperCase() + (gesture === 'move' ? 'S' : '3')
-  return legend || id
+// Size the slot from the same physical control that will be drawn inside it.
+export function tokenFor(input: InputDescription, size: number, keys: KeyShape[]): Token {
+  const { id, legend, gesture } = input
+  const key = gesture !== 'key' && input.available ? keys.find((k) => k.id === id) : undefined
+  const value = id.startsWith('Numpad') ? 'Num ' + legend : legend || id
+  if (!key)
+    return { input, value, width: Math.max(size * 1.52, extent(value, size * 0.8) + size * 0.68) }
+  const aspect = /^[lr][bt]$/.test(id) ? 1.32 : Math.max(1, Math.min(1.72, key.w / key.h))
+  return { input, key, value, width: size * 1.42 * aspect }
 }
 
-function row(action: ActionDescription, size: number, or: string) {
+function row(action: ActionDescription, size: number, or: string, keys: KeyShape[]) {
   const tokens: Token[] = []
   const gap = size * 0.3
   for (const [i, input] of action.inputs.entries()) {
@@ -45,8 +49,7 @@ function row(action: ActionDescription, size: number, or: string) {
       const value = action.kind === 'chord' ? '+' : or
       tokens.push({ value, width: extent(value, size * 0.8) })
     }
-    const value = legend(input)
-    tokens.push({ input, value, width: Math.max(size * 1.52, extent(value, size * 0.8) + size * 0.68) })
+    tokens.push(tokenFor(input, size, keys))
   }
   const width = tokens.reduce((sum, t) => sum + t.width + gap, -gap)
   const label = Math.max(extent(action.label, size), extent(action.sublabel ?? '', size * 0.84))
@@ -97,6 +100,7 @@ function row(action: ActionDescription, size: number, or: string) {
 
 export function listScene(
   description: ControlsDescription,
+  keys: KeyShape[],
   size: number,
   labels: boolean,
   rtl: boolean,
@@ -105,7 +109,7 @@ export function listScene(
   const layers: LegendLayer[] = []
   const sections = groupActions(description.actions).map(({ name, actions }) => ({
     name,
-    rows: actions.map((a) => row(a, size, or)),
+    rows: actions.map((a) => row(a, size, or, keys)),
   }))
   let width = labels ? 22 * size : 0
   for (const { name, rows } of sections) {
@@ -161,7 +165,7 @@ export function sideLabels(
           actions.some((a) => a.inputs.some((input) => input.id === k.id)),
         )
         if (!targets.length) return []
-        const rows = actions.map((a) => row(a, size, or))
+        const rows = actions.map((a) => row(a, size, or, keys))
         const key = targets.reduce((a, b) => (sign * (a.x + a.w / 2) > sign * (b.x + b.w / 2) ? a : b))
         const id = cluster(key.id)
         const shoulder = /^[lr]b$/.test(id)

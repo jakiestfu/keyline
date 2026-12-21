@@ -2,7 +2,6 @@ import type { Options, resolveView } from '../model.js'
 import type { Scene, Front, Layer } from '../layout/scene.js'
 import type { Bounds } from '../layout/callouts.js'
 import { fmt } from '../projection.js'
-import { joySticks } from '../thumbstick.js'
 import { closeupSvg } from './shoulders.js'
 import { legendSvg } from './legend.js'
 import { esc } from './xml.js'
@@ -87,18 +86,10 @@ function serialize(layer: Layer, model: View, options: Options, paint: Paint): s
       return frontSvg(layer, model, paint, !!options.highContrast)
     case 'projection':
       return layer.art
-    case 'prompt': {
-      const k = layer.key
-      if (k.kind === 'stick' && joySticks(model.device.profile)) {
-        return paint.key(
-          { ...k, art: k.art! + text(k.w / 2, k.h / 2, k.id === 'ls' ? 'L' : 'R', 17, 580) },
-          true,
-        )
-      }
-      return paint.key(k.kind === 'stick' || k.kind === 'pad' ? { ...k, art: undefined } : k, true)
-    }
+    case 'prompt':
+      return paint.key(layer.key, true)
     case 'text':
-      return text(layer.x, layer.y, layer.value, layer.size, layer.bold)
+      return text(layer.x, layer.y, layer.value, layer.size)
     case 'leader':
       return leaderSvg(layer, paint)
     case 'closeup':

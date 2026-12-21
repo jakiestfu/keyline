@@ -5,7 +5,7 @@ import type { orbit } from '../orbit.js'
 import { bounds, extent, leaders, type Bounds, type Callout } from './callouts.js'
 import { closeups, type Closeup } from './shoulders.js'
 
-import { listScene, sideLabels, type LegendLayer } from './legend.js'
+import { listScene, tokenFor, sideLabels, type LegendLayer } from './legend.js'
 type View = ReturnType<typeof resolveView>
 type Projection = ReturnType<typeof orbit>
 export type Front = {
@@ -21,7 +21,7 @@ export type Layer =
   | Closeup
   | { type: 'projection'; art: string }
   | { type: 'prompt'; key: KeyShape }
-  | { type: 'text'; x: number; y: number; value: string; size: number; bold?: number }
+  | { type: 'text'; x: number; y: number; value: string; size: number }
   | {
       type: 'leader'
       line: Callout
@@ -107,34 +107,39 @@ function projectedScene(view: View, projection: Projection, scale: number, label
   return { box, layers, pose: { yaw: projection.yaw, pitch: projection.pitch } }
 }
 
-function promptScene(view: View, scale: number, labels: boolean): Scene {
-  const {
-    device: { pad, groups },
-    detailIds,
-  } = view
+function promptScene(
+  view: View,
+  description: ControlsDescription,
+  scale: number,
+  labels: boolean,
+): Scene {
+  const { pad, groups, keys } = view.device
   const g = groups[0]
   const layers: Layer[] = []
   const box = { left: 0, top: 0, right: 0, bottom: 52 }
   const spatial = g.join === ' ' && g.keys.length > 1 && !g.missing.length
-  if (spatial) {
+  if (pad && g.keys.length) {
+    const size = 28
+    const token = tokenFor(description.actions[0].inputs[0], size, keys)
+    box.right = token.width
+    layers.push({ type: 'token', token, size, x: box.right / 2, y: 26 })
+  } else if (spatial) {
     const b = bounds(g.keys)
     for (const k of g.keys)
       layers.push({ type: 'prompt', key: { ...k, x: k.x - b.left, y: k.y - b.top } })
     box.right = b.right - b.left
     box.bottom = b.bottom - b.top
   } else {
-    const inline = (value: string, size: number, width: number, bold?: number) => {
-      layers.push({ type: 'text', value, x: box.right + width / 2, y: 26, size, bold })
+    const inline = (value: string, size: number, width: number) => {
+      layers.push({ type: 'text', value, x: box.right + width / 2, y: 26, size })
       box.right += width
     }
     for (const [i, k] of g.parts.entries()) {
       if (i) inline(g.join, 15, 34)
       if (typeof k === 'string') {
         inline(k, 16, extent(k, 16) + 10)
-      } else if (pad && !detailIds.size && ['lt', 'lb', 'rt', 'rb'].includes(k.id)) {
-        inline(k.legend, 18, 36, 600)
       } else {
-        const w = k.kind ? k.w : Math.min(120, k.w)
+        const w = Math.min(120, k.w)
         const y = (52 - k.h) / 2
         layers.push({ type: 'prompt', key: { ...k, w, x: box.right, y } })
         box.top = Math.min(box.top, y)
@@ -274,11 +279,18 @@ export function compose(
   const scale = Math.max(1, Math.min(2, Number(options.labelScale) || 1))
   let scene: Scene
   if (view.mode === 'list' && groups.length) {
-    return listScene(description, 16 * scale, labels, options.direction === 'rtl', messages(options).or)
+    return listScene(
+      description,
+      view.device.keys,
+      16 * scale,
+      labels,
+      options.direction === 'rtl',
+      messages(options).or,
+    )
   }
   if (projection) scene = projectedScene(view, projection, scale, labels)
   else if (isolated) scene = { box: { left: 0, top: 0, right: 0, bottom: 0 }, layers: [] }
-  else if (single && groups.length) scene = promptScene(view, scale, labels)
+  else if (single && groups.length) scene = promptScene(view, description, scale, labels)
   else scene = frontScene(view, description, options, scale, labels)
   const { box, layers } = scene
   if (shoulders.length) layers.push(...closeups(view, box, scale, labels))

@@ -154,20 +154,22 @@ export function selectView<T extends Input, D extends Device & { groups: Resolve
 ) {
   const groups: ResolvedGroup<T>[] = device.groups
   const pad = device.pad
-  const rotating = options.mode !== 'list' && !!(options.rotatable || options.rotation || device.joyCon)
   const mode = options.mode ?? 'fitted'
   const single = mode === 'single'
+  const rotating =
+    mode !== 'list' && !!(options.rotatable || options.rotation || (!single && device.joyCon))
   const selected = groups.flatMap((g) => g.keys)
   const settings = options.triggers ?? {}
+  const isShoulder = (k: T) => /^[lr][bt]$/.test(k.id)
   const shoulders = (['lt', 'rt'] as const).filter((id) => {
     const used = selected.some((k) => k.id === id || k.id === id[0] + 'b')
     if (mode === 'list' || rotating || !pad || settings.view === 'front') return false
-    if (single || settings.display === 'bound') return used
+    if (single) return used && !!(settings.view || settings.display)
+    if (settings.display === 'bound') return used
     if (settings.display === 'both') return true
     if (settings.focus) return settings.focus === 'both' || settings.focus === id
-    if (settings.display === 'only')
-      return used || !selected.some((k) => ['lt', 'rt', 'lb', 'rb'].includes(k.id))
-    return used && mode === 'fitted' && selected.every((k) => /^[lr][bt]$/.test(k.id))
+    if (settings.display === 'only') return used || !selected.some(isShoulder)
+    return used && mode === 'fitted' && selected.every(isShoulder)
   })
   const detailIds = new Set<string>(shoulders.flatMap((id) => [id, id[0] + 'b']))
   const isolated =

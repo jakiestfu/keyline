@@ -23,6 +23,7 @@ const path = (d: string) => `<path d="${d}"/>`
 const box = (x: number, y: number, w: number, h: number, r: number) =>
   `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}"/>`
 const ring = (x: number, y: number, r: number) => `<circle cx="${x}" cy="${y}" r="${r}"/>`
+const detail = (art: string) => '<g stroke="currentColor" fill="none">' + art + '</g>'
 const symbols = [
   'M-6 -6L6 6M6 -6L-6 6',
   'M8 0A8 8 0 1 1 -8 0A8 8 0 1 1 8 0',
@@ -103,7 +104,7 @@ function createLayout(p: Pad) {
       2 * r,
       2 * r,
       'stick',
-      ring(r, r, r) + (joySticks(p) ? frontGrip(r) : ring(r, r, r - 4)),
+      ring(r, r, r) + (joySticks(p) ? frontGrip(r) : detail(ring(r, r, r - 4))),
     )
   }
   const face = (x: number, y: number, d: number, r: number) => {
@@ -134,13 +135,13 @@ function createLayout(p: Pad) {
     const ids = ['up', 'right', 'down', 'left'] as const
     const factor = r / 44
     const transform = `translate(${x} ${(y - lift) * yScale}) scale(${factor})`
-    if (style === 'cross' || style === 'dish') {
-      const d =
-        style === 'cross'
+    const outline =
+      style === 'dish'
+        ? 'M-17 -42H17L42 -17V17L17 42H-17L-42 17V-17Z M-17 -42V-17H-42M42 -17H17V-42M17 42V17H42M-42 17H-17V42'
+        : style === 'cross'
           ? cross
-          : 'M-17 -42H17L42 -17V17L17 42H-17L-42 17V-17Z M-17 -42V-17H-42M42 -17H17V-42M17 42V17H42M-42 17H-17V42'
-      art.body += `<g transform="${transform}">${path(d)}</g>`
-    }
+          : ''
+    if (outline) art.body += `<g transform="${transform}">${path(outline)}</g>`
     ids.forEach((id, i) => {
       const d = (style === 'buttons' ? 31 : 28) * factor,
         t = style === 'buttons' ? 12.5 * factor : 16 * factor
@@ -154,7 +155,7 @@ function createLayout(p: Pad) {
           ? undefined
           : `<g transform="translate(${t} ${t}) rotate(${i * 90}) scale(${factor})">` +
             `<path d="${cap}" ${stroke}/><path d="M-4 -2L0 -6L4 -2" stroke="currentColor" fill="none"/></g>`
-      add(
+      const key = add(
         id,
         x + [0, d, 0, -d][i],
         y + [-d, 0, d, 0][i] / yScale,
@@ -163,6 +164,9 @@ function createLayout(p: Pad) {
         style === 'buttons' ? 'circle' : 'pad',
         art,
       )
+      // A direction on a shared rocker needs its surrounding cross or dish.
+      if (outline)
+        key.prompt = `<g transform="translate(${t} ${t}) rotate(${i * 90}) scale(${t / 44})" stroke-width="4">${path(outline)}<path d="M-11 -20L0 -36L11 -20Z" stroke="none" fill="currentColor"/></g>`
     })
   }
   const menus = (
@@ -174,20 +178,46 @@ function createLayout(p: Pad) {
     homeSize: number,
     homeX = width / 2,
   ) => {
-    const old = p === 'dualshock3'
-    add('select', x, y, w, h, 'pill')
-    add(
-      'start',
-      width - x,
-      y,
-      w,
-      h,
-      'pill',
-      old ? path('M0 0L' + w + ' ' + h / 2 + 'L0 ' + h + 'Z') : undefined,
-    )
-    if (deck) add('home', homeX, homeY, 64, homeSize, 'pill')
-    else add('home', homeX, homeY, homeSize)
+    for (const id of ['select', 'start'] as const) {
+      const start = id === 'start'
+      const key = add(id, start ? width - x : x, y, w, h, 'pill')
+      if (sn) key.promptLegend = start ? 'Start' : 'Select'
+      if (definition.legends?.[id] !== undefined) continue
+      if (handheld2 || definition.layout === 'handheld') {
+        key.art = start ? path('M8 0H16V7H24V15H16V22H8V15H0V7H8Z') : box(0, h / 2 - 4, w, 8, 1)
+      } else if (p === 'dualshock3') {
+        key.art = start ? path('M0 0L31 8L0 16Z') : box(0, 0, w, h, 2)
+      } else if (ps || p === 'xbox360' || key.legend === '⧉') {
+        const icon = ps
+          ? start
+            ? 'M-4 -3H4M-4 0H4M-4 3H4'
+            : 'M0 0V-5M-2 1L-4 -2M2 1L4 -2'
+          : p === 'xbox360'
+            ? start
+              ? 'M-3 -5L4 0L-3 5Z'
+              : 'M3 -5L-4 0L3 5Z'
+            : 'M-2 -2H6V4H-2ZM-4 2H-6V-4H2'
+        key.art =
+          box(0, 0, w, h, Math.min(w, h) / 2) +
+          `<g transform="translate(${w / 2} ${h / 2})" stroke="currentColor" fill="none">${path(icon)}</g>`
+      }
+    }
+    const home = deck
+      ? add('home', homeX, homeY, 64, homeSize, 'pill')
+      : add('home', homeX, homeY, homeSize)
+    if (deck || ps) home.promptLegend = deck ? 'Steam' : 'PS'
+    else if (!home.legend) {
+      const icon =
+        definition.style === 'xbox'
+          ? 'M7 7Q21 13 26 26M25 7Q11 13 6 26'
+          : 'M8 15L16 8L24 15H22V23H10V15Z'
+      home.art =
+        ring(homeSize / 2, homeSize / 2, homeSize / 2) +
+        `<g transform="scale(${homeSize / 32})" stroke="currentColor" fill="none">${path(icon)}</g>`
+    }
   }
+  const capture = (x: number, y: number) =>
+    add('capture', x, y, 25, 25, 'pad', box(0, 0, 25, 25, 4) + detail(ring(12.5, 12.5, 8)))
   const shoulders = (x: number, w: number, low: number, span = 0.63) => {
     for (const right of [false, true]) {
       const a = right ? width - x : x
@@ -210,7 +240,7 @@ function createLayout(p: Pad) {
     outline,
     art,
     box,
-    ring,
+    capture,
     path,
     circle,
     stick,

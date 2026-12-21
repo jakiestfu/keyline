@@ -11,6 +11,9 @@ export type KeyShape = {
   legend: string
   shape?: string
   art?: string
+  /** Standalone artwork for controls that share an outline on the device. */
+  prompt?: string
+  promptLegend?: string
   kind?: 'stick' | 'trigger' | 'circle' | 'pill' | 'pad'
 }
 export type Geometry = { keys: KeyShape[]; width: number; height: number }

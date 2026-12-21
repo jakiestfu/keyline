@@ -218,7 +218,9 @@ Browser IDs can be generic. They cannot confirm a Bluetooth nickname or distingu
 
 ## Triggers and rotation
 
-Full diagrams and mixed bindings stay front-facing. A fitted selection of only triggers or bumpers, or a single shoulder action, opens a quarter-angle close-up. Use `triggers: { display: 'only' }` to isolate shoulders from a larger set. Explicitly choose `display: 'bound'` or `'both'` to add close-ups to a diagram. Use `rotatable: true` in a live viewer for drag rotation or set `rotation: { yaw: 32, pitch: 25 }` for a fixed pose in degrees.
+Single prompts, lists and column labels use the selected controller’s button shapes and symbols. Triggers and bumpers use compact outlines with the controller’s own labels. For an angled close-up in single mode, set `triggers: { view: 'quarter' }`.
+
+Full diagrams and mixed bindings stay front-facing. A fitted selection of only triggers or bumpers opens a quarter-angle close-up. Use `triggers: { display: 'only' }` to isolate shoulders from a larger set. Explicitly choose `display: 'bound'` or `'both'` to add close-ups to a diagram. Use `rotatable: true` in a live viewer for drag rotation or set `rotation: { yaw: 32, pitch: 25 }` for a fixed pose in degrees.
 
 Flick on a touchscreen to keep rotating. Touch again to stop. With reduced motion enabled, rotation stops when you lift your finger.
 

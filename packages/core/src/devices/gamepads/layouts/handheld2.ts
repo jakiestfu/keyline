@@ -6,7 +6,7 @@ export function handheld2({
   hull,
   art,
   box,
-  ring,
+  capture,
   stick,
   dpad,
   face,
@@ -56,7 +56,7 @@ export function handheld2({
   dpad(74, 237, 48, 'buttons')
   face(width - 74, 121, 34, 17)
   menus(116, 55, 24, 22, 320, 31, width - 103)
-  add('capture', 103, 320, 25, 25, 'pill', box(0, 0, 25, 25, 4) + ring(12.5, 12.5, 8))
+  capture(103, 320)
   add('c', width - 103, 368, 25, 25, 'pad')
   shoulders(78, 104, 16)
 }

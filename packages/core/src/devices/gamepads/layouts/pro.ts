@@ -7,7 +7,7 @@ export function pro({
   outline,
   art,
   box,
-  ring,
+  capture,
   stick,
   dpad,
   face,
@@ -58,7 +58,7 @@ export function pro({
     dpad(212, 206, 47)
     face(455, 128, 47, 23)
     menus(228, 86, 28, 28, 128, 31, 336)
-    add('capture', 264, 128, 25, 25, 'pad', box(0, 0, 25, 25, 4) + ring(12.5, 12.5, 8))
+    capture(264, 128)
     add('c', 300, 247, 25, 25, 'pad')
     shoulders(142, 137, 25)
   } else {

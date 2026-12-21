@@ -59,7 +59,7 @@ test('default views fit head-on and fade only the surrounding device', () => {
   )
 })
 
-test('only shoulder-only fitted and single views automatically show a close-up', () => {
+test('only fitted shoulder selections automatically show a close-up', () => {
   const fire = { label: 'Fire', gamepad: { button: 'rt' } }
   const jump = { label: 'Jump', gamepad: { button: 'south' } }
   const opts = { device: 'gamepad', controller: 'switch2' }
@@ -75,6 +75,57 @@ test('only shoulder-only fitted and single views automatically show a close-up',
     assert.match(full, /data-input="rt"[^>]*data-kind="badge"/)
     assert.match(renderSvg(bindings, { ...opts, triggers: { display: 'bound' } }), /data-shoulder="rt"/)
   }
+})
+
+test('single, list and column prompts share each controller’s actual button artwork', () => {
+  for (const controller of Object.keys(pads)) {
+    const options = { device: 'gamepad', controller }
+    const { keys } = gamepad(controller)
+    for (const { id, art, prompt } of keys) {
+      const controls = [{ label: id, gamepad: { button: id } }]
+      const single = renderSvg(controls, { ...options, mode: 'single', labels: false })
+      const list = renderSvg(controls, { ...options, mode: 'list', labels: false })
+      const columns = renderSvg(controls, { ...options, mode: 'full', labelLayout: 'columns' })
+      const where = controller + '/' + id
+      assert.deepEqual(
+        [...single.matchAll(/data-input="([^"]+)"/g)].map((m) => m[1]),
+        [id],
+        where,
+      )
+      assert.match(single, /data-bound/, where)
+      assert.doesNotMatch(single, /NaN|Infinity|undefined|data-shoulder/, where)
+      const body = single.match(/data-kind="badge"[^>]*>(.+)<\/g><\/g><\/svg>$/)?.[1]
+      assert(body && list.includes(body) && columns.includes(body), where)
+      if (/^[lr][bt]$/.test(id)) assert.match(body, /^<path.*<text/, where)
+      else if (prompt || art) assert(body.includes(prompt ?? art), where)
+      const pressed = renderSvg(controls, { ...options, mode: 'single', pressed: [id] })
+      assert.match(pressed, /data-pressed/, where)
+      assert(pressed.includes(body), where)
+    }
+  }
+})
+
+test('controller prompts distinguish position, gesture and device family', () => {
+  const draw = (controller, button, options) =>
+    renderSvg([{ label: 'Act', gamepad: typeof button === 'string' ? { button } : button }], {
+      device: 'gamepad',
+      controller,
+      mode: 'single',
+      ...options,
+    })
+  assert.match(draw('switch2', 'south'), /<circle.*>B<\/text>/)
+  assert.match(draw('xbox', 'south'), /<circle.*>A<\/text>/)
+  assert.match(draw('dualsense', 'south'), /<circle.*<path/)
+  assert.match(draw('switch2', 'start'), /<rect[^>]+rx="14".*>\+<\/text>/)
+  assert.match(draw('switch2Handheld', 'start'), /<path/)
+  assert.match(draw('switch2', 'up'), /<path/)
+  assert.match(draw('joycon2', 'up', { joyCon: 'left' }), /<circle.*>↑<\/text>/)
+  assert.match(draw('switch2', 'capture', { pressed: ['capture'] }), /stroke="currentColor".*<circle/)
+  assert.match(draw('switch2', { stick: 'right' }), />RS<\/text>/)
+  assert.match(draw('switch2', 'rs'), />R3<\/text>/)
+  assert.match(draw('switch2', 'rt'), />ZR<\/text>/)
+  assert.match(draw('dualsense', 'rt'), />R2<\/text>/)
+  assert.match(draw('xbox', 'rb'), />RB<\/text>/)
 })
 
 test('character maps, physical locations, independent labels, chords and alternatives', () => {
@@ -231,7 +282,10 @@ test('quarter views, isolated controls and pressure stay deterministic', () => {
     assert.notEqual(half, idle)
     assert.notEqual(half, draw({ display: 'only', travel: { rt: 1 } }))
     assert.equal(draw({ angle: 200, tilt: 99 }), draw({ angle: 65, tilt: 65 }))
-    const single = draw({}, 'single')
+    const prompt = draw({ travel: { rt: 0.5 } }, 'single')
+    assert.doesNotMatch(prompt, /data-shoulder/)
+    assert.match(prompt, /data-input="rt" data-travel="0.5"[^>]+data-pressed/)
+    const single = draw({ view: 'quarter' }, 'single')
     assert(!single.includes('data-shoulder="lt"'))
     assert(single.includes('data-shoulder="rt"'))
     assert(!single.includes('undefined'))
