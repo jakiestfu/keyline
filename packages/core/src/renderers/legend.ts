@@ -20,7 +20,7 @@ export function legendSvg(layer: LegendLayer, paint: Paint) {
     const anchor = layer.end && !layer.rtl ? 'end' : 'start'
     return (
       `<g text-anchor="${anchor}"${layer.rtl ? ' direction="rtl"' : ''}${layer.secondary ? ' opacity=".74"' : ''}>` +
-      text(x, y, layer.value, size, layer.secondary ? 440 : 550) +
+      paint.label(text(x, y, layer.value, size, layer.secondary ? 440 : 550), layer.action) +
       '</g>'
     )
   }

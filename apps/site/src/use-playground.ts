@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useDark } from './appearance'
-import { Controls, pads, platformLayout, type Rotation } from 'keyline-ui'
+import { Controls, pads, platformLayout, type Rotation, type RebindRequest } from 'keyline-ui'
 import { initial, closeup, derive, history, step, fromLink, type Change } from './playground'
 
 export function usePlayground() {
@@ -91,6 +91,11 @@ export function usePlayground() {
     large,
     expand,
     parse,
+    rebind(request: RebindRequest) {
+      if (error) return
+      edit(undefined)
+      change({ bindings: request.bindings })
+    },
     error,
     reset,
     restore,

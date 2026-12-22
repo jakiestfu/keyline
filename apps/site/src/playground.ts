@@ -26,6 +26,7 @@ export type Config = {
   dark: boolean
   labels: boolean
   interactive: boolean
+  rebind?: Options['rebind']
   text: boolean
   tester: boolean
   speak: boolean
@@ -165,6 +166,7 @@ export function derive(config: Config) {
     ink: dark ? '#faf9f5' : '#121212',
     paper: dark ? '#121212' : '#faf9f5',
   }
+  if (config.rebind) options.rebind = config.rebind
   if (!single && mode !== 'list' && !rotatable && config.labelLayout && config.labelLayout !== 'auto')
     options.labelLayout = config.labelLayout
   if (mode === 'list' && config.direction) options.direction = config.direction
@@ -249,6 +251,18 @@ export function fromLink(hash: string): Config | undefined {
     for (const key of Object.keys(initial) as (keyof Config)[]) {
       if (typeof initial[key] === 'boolean' && typeof config[key] !== 'boolean') return
     }
+    const { rebind } = config
+    if (
+      rebind !== undefined &&
+      typeof rebind !== 'boolean' &&
+      (!rebind ||
+        typeof rebind !== 'object' ||
+        Array.isArray(rebind) ||
+        Object.keys(rebind).some((k) => k !== 'conflict' && k !== 'hint') ||
+        (rebind.hint !== undefined && typeof rebind.hint !== 'boolean') ||
+        (rebind.conflict !== undefined && !['allow', 'block', 'replace'].includes(rebind.conflict)))
+    )
+      return
     if (config.contrast !== undefined && typeof config.contrast !== 'boolean') return
     if (config.joyCon !== undefined && !['left', 'right'].includes(config.joyCon)) return
     if (

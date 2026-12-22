@@ -21,6 +21,19 @@
             "direction": { "enum": ["ltr", "rtl"] },
             "action": { "$ref": "#/definitions/string" },
             "labels": { "type": "boolean" },
+            "rebind": {
+              "oneOf": [
+                { "type": "boolean" },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "conflict": { "enum": ["allow", "block", "replace"] },
+                    "hint": { "type": "boolean" }
+                  }
+                }
+              ]
+            },
             "interactive": { "type": "boolean" },
             "rotatable": { "type": "boolean" },
             "triggers": { "type": "object" }

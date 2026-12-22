@@ -8,7 +8,9 @@ Run `pnpm install` and `pnpm dev` with Node 24 and the pinned pnpm version. Astr
 
 Run `pnpm og` with Playwright Chromium installed to refresh the transparent README headers (`hero.svg` and `hero-dark.svg`) and both social previews (`og.png` and `og-dark.png`) in `apps/site/public/`. They share the built homepage layout and the capture styles in `apps/site/src/home/og.css`. Commit the generated assets with any changes to that layout.
 
-Run `pnpm og:video` with Playwright Chromium installed and FFmpeg (`libx264`) on your PATH to record light and dark MP4s in `artifacts/og.mp4` and `artifacts/og-dark.mp4`. The 4.5-second, 60 fps clips use the same homepage, models and framing as the static previews. Adjust the entrance offsets and input timings in `scripts/og-video.mjs`. After building the site, rerun just `node scripts/og-video.mjs` to preview timing changes. Videos stay local and are excluded from Git and the npm package.
+Run `pnpm og:video` with Playwright Chromium installed and FFmpeg (`libx264`) on your PATH to record light and dark MP4s in `artifacts/og.mp4` and `artifacts/og-dark.mp4`. The 5-second, 60 fps clips use the same homepage, models and framing as the static previews. Adjust the entrance paths, fade times and floating motion in `scripts/og-video.mjs`. After building the site, rerun just `node scripts/og-video.mjs` to preview timing changes. Videos stay local and are excluded from Git and the npm package.
+
+Run `pnpm examples:video` to record `artifacts/examples.mp4` and `artifacts/examples-dark.mp4` at the same resolution and frame rate. Edit the shot order and hold times in `scripts/examples-video.mjs`. Each shot uses the site’s examples catalog. After a build, run `node scripts/examples-video.mjs` to record again.
 
 ## Authoring devices
 

@@ -27,6 +27,15 @@ const defaults = {
   simulated: 'Preview',
   ready: 'Waiting for input',
 }
+const rebindDefaults = {
+  rebind: 'Rebind',
+  inUse: 'In use',
+  waiting: 'Press a key or button',
+  cancel: 'Esc to cancel',
+}
+export function rebindMessages(options: Options) {
+  return { ...rebindDefaults, ...options.accessibility?.messages }
+}
 export type AccessibilityOptions = {
   /** Hide redundant artwork and omit all interactive viewer UI. */
   decorative?: boolean
@@ -34,7 +43,7 @@ export type AccessibilityOptions = {
   label?: string
   /** Localized names keyed by physical ID. Use ls.move and rs.move for stick motion. */
   names?: Record<string, string>
-  messages?: Partial<typeof defaults>
+  messages?: Partial<typeof defaults & typeof rebindDefaults>
   deviceName?: string
   /** Show a navigable HTML action list in a mounted viewer. */
   text?: boolean

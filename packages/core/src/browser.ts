@@ -6,6 +6,7 @@ import type { Pad } from './devices/catalog.js'
 import { identifyGamepad, type GamepadIdentity } from './devices/identify.js'
 import { createInputState, type InputReading, type InputSource } from './runtime/input.js'
 import { gamepadSelection, sampleGamepad, watchGamepads } from './runtime/gamepad.js'
+import { rebinding } from './runtime/rebind.js'
 import { drawing } from './runtime/drawing.js'
 import { keyboardInput, reserved } from './runtime/keyboard.js'
 import { pointerInput } from './runtime/pointer.js'
@@ -79,6 +80,7 @@ export function mount(root: HTMLElement, source: Source, options: Options = {}) 
     if (last.device !== 'keyboard') use({ device: 'keyboard' })
   })
   const surface = drawing(root)
+  const capture = rebinding(root)
   let events = new AbortController()
   let rotation = options.rotation
   let frontView = false
@@ -175,31 +177,30 @@ export function mount(root: HTMLElement, source: Source, options: Options = {}) 
     const bumpers = ['lb', 'rb'].filter((id) => held.has(id) || previewing.has(id))
     const pressed = [...(options.pressed ?? []), ...bumpers]
     const device = current()
-    const { svg, description } = renderInlineFrame(
-      source,
-      {
-        ...options,
-        mode: frontView && (options.mode ?? 'fitted') === 'fitted' ? 'full' : options.mode,
-        pressed,
-        highContrast: options.highContrast ?? contrast?.matches,
-        rotation,
-        triggers:
-          orbiting() && device === 'gamepad'
-            ? {
-                ...options.triggers,
-                view: frontView ? 'front' : options.triggers?.view,
-                travel: { lt: reading('lt'), rt: reading('rt') },
-              }
-            : options.triggers,
-        layout,
-        controller,
-        device,
-        legends: { ...legends, ...options.legends },
-      },
-      options,
-    )
+    const frame: Options = {
+      ...options,
+      mode: frontView && (options.mode ?? 'fitted') === 'fitted' ? 'full' : options.mode,
+      pressed,
+      highContrast: options.highContrast ?? contrast?.matches,
+      rotation,
+      triggers:
+        orbiting() && device === 'gamepad'
+          ? {
+              ...options.triggers,
+              view: frontView ? 'front' : options.triggers?.view,
+              travel: { lt: reading('lt'), rt: reading('rt') },
+            }
+          : options.triggers,
+      layout,
+      controller,
+      device,
+      legends: { ...legends, ...options.legends },
+    }
+    const { svg, description } = renderInlineFrame(source, frame, options)
+    const focus = options.rebind ? capture.focus() : null
     surface.replace(svg, controller, options, pressed)
     ui.sync(description, options, held)
+    capture.sync(source, description, frame, focus)
     for (const state of held.values()) surface.paint(state)
     for (const [id, { move }] of previewing) surface.paint({ id, value: 1, x: move ? 1 : 0 })
   }
@@ -223,6 +224,7 @@ export function mount(root: HTMLElement, source: Source, options: Options = {}) 
     }
   }
   function clear() {
+    capture.cancel()
     cancelPreviews()
     keyboard.clear()
     input.clear()
@@ -241,6 +243,7 @@ export function mount(root: HTMLElement, source: Source, options: Options = {}) 
     }
   }
   function poll(devices: readonly (Gamepad | null)[]) {
+    if (capture.current()) return
     const { pad, changed, used } = gamepads.select(devices, device === 'gamepad')
     if (changed) {
       input.clear('gamepad')
@@ -277,6 +280,7 @@ export function mount(root: HTMLElement, source: Source, options: Options = {}) 
         .catch(() => {})
     }
     pointer.listen(options, signal)
+    if (options.rebind) capture.listen(signal)
     if (options.input !== 'manual' && (interactive || options.rotatable || device === 'auto')) {
       win.addEventListener('keydown', keyboard.handle, { signal })
       win.addEventListener('keyup', keyboard.handle, { signal })
@@ -291,6 +295,8 @@ export function mount(root: HTMLElement, source: Source, options: Options = {}) 
   return {
     update(next: Source, config: Options = options) {
       if (!live) return
+      if (!config.rebind || config.input !== options.input || config.accessibility?.decorative)
+        capture.cancel()
       const deviceChanged = config.device !== options.device
       const resetPose =
         deviceChanged ||
@@ -305,12 +311,13 @@ export function mount(root: HTMLElement, source: Source, options: Options = {}) 
         (options.rotation && !config.rotation)
       )
         frontView = false
-      const rebind =
+      const reconnect =
         resetPose ||
+        !!config.rebind !== !!options.rebind ||
         config.input !== options.input ||
         config.interactive !== options.interactive ||
         config.language !== options.language
-      if (rebind) {
+      if (reconnect) {
         events.abort()
         events = new AbortController()
         if (config.language !== options.language) legends = {}
@@ -336,22 +343,27 @@ export function mount(root: HTMLElement, source: Source, options: Options = {}) 
       device = config.device ?? 'keyboard'
       pairKeys()
       draw()
-      if (rebind) listen()
+      if (reconnect) listen()
     },
     use,
     rotate,
+    beginRebind(id: string) {
+      if (live) capture.begin(id)
+    },
+    cancelRebind: capture.cancel,
+    getRebinding: capture.current,
     getDescription: ui.description,
     getGamepad: () => selectedPad,
     getTravel: travel,
     getRotation: () => ({ ...(rotation ?? { yaw: 0, pitch: 0 }) }),
     press: (id: string, value = 1) => {
-      if (live) input.press(id, value)
+      if (live && !capture.press(id, value)) input.press(id, value)
     },
     release: (id: string) => {
       if (live) input.release(id)
     },
     move: (id: 'ls' | 'rs', x: number, y: number) => {
-      if (live) input.move(id, x, y)
+      if (live && !capture.press(id, Math.hypot(x, y), true)) input.move(id, x, y)
     },
     clear,
     destroy() {

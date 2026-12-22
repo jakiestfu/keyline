@@ -66,9 +66,19 @@ try {
     import { createElement } from 'react'
     import { Viewer } from '${manifest.name}/react'
     import { buildPack } from '${manifest.name}/pack/node'
-    import { renderSvg, type Binding } from '${manifest.name}'
+    import { renderSvg, renderViewer, type Binding } from '${manifest.name}'
     const controls: Binding[] = [{key:'e', label:'Equip'}]
     export const view = createElement(Viewer, {controls})
+    export const editable = renderViewer(controls, {rebind: {conflict:'block',hint:false}})
+    export const editor = createElement(Viewer, {
+      controls, rebind: { conflict: 'block', hint: false },
+      onRebindChange: state => state?.conflicts.map(action => action.id),
+      onRebind: request => {
+        const suggested: readonly Binding[] = request.bindings
+        if(request.device === 'keyboard') request.code.toLowerCase()
+        else request.gamepad.button
+      }
+    })
     import switchPro from '${manifest.name}/devices/switch-2'
     import {triggerPresets} from '${manifest.name}'
     export const svg = renderSvg(controls)
@@ -89,7 +99,9 @@ try {
     '-e',
     `
     import { renderToString } from 'react-dom/server'
-    import { view, svg } from './example.mts'
+    import { view, svg, editor, editable } from './example.mts'
+    if (!editable.includes('data-rebind=') || !renderToString(editor).includes(editable))
+      throw Error('Rebindable React and vanilla output differ')
     if (!renderToString(view).includes(svg)) throw Error('React and vanilla output differ')
   `,
   ])

@@ -6,6 +6,7 @@ export {
   type Rotation,
   type Source,
 } from './model.js'
+export type { RebindTarget, RebindRequest, RebindOptions, RebindState } from './bindings/options.js'
 export { boards, languages, type Board, type Legends } from './boards.js'
 export { pads, padSize, buttons, extraButtons, family, type Pad, type Button } from './pads.js'
 export { renderSvg } from './svg.js'

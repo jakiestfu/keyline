@@ -910,7 +910,15 @@ main {
   justify-content: center;
   flex-wrap: wrap;
 }
+.drawing [data-rebind]:focus-visible {
+  outline: 1.5px solid currentColor;
+  outline-offset: 3px;
+}
+.drawing [data-rebind]:hover {
+  text-decoration: underline;
+}
 .drawing [data-camera] button,
+.drawing button[data-rebind],
 .drawing [data-preview] {
   border: 1px solid var(--line);
   padding: 4px 9px;
@@ -920,6 +928,7 @@ main {
   color: var(--fg);
 }
 .drawing [data-camera] button:hover,
+.drawing button[data-rebind]:hover,
 .drawing [data-preview]:hover {
   background: var(--soft);
 }

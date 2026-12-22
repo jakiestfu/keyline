@@ -8,7 +8,11 @@ export function gamepadSelection() {
   const profiles = new Map<number, { id: string; pressed: boolean[] }>()
   let active = -1
 
-  function select(devices: readonly (PadSample | null)[], fixed: boolean) {
+  function select(
+    devices: readonly (PadSample | null)[],
+    fixed: boolean,
+    onInput?: (id: string, value: number, moving: boolean) => void,
+  ) {
     let choice: PadSample | undefined
     const previous = profiles.get(active)
     for (const [i, profile] of profiles) {
@@ -26,6 +30,8 @@ export function gamepadSelection() {
         if (v > 0.35 && !prior[i]) {
           choice = pad
           prior[i] = true
+          const axis = i - buttons.length
+          onInput?.(buttons[i] ?? (axis < 2 ? 'ls' : 'rs'), v, axis >= 0)
         } else if (v < 0.23) prior[i] = false
       }
       profiles.set(pad.index, profile)

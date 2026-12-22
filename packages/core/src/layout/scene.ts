@@ -21,7 +21,7 @@ export type Layer =
   | Closeup
   | { type: 'projection'; art: string }
   | { type: 'prompt'; key: KeyShape }
-  | { type: 'text'; x: number; y: number; value: string; size: number }
+  | { type: 'text'; action?: string; x: number; y: number; value: string; size: number }
   | {
       type: 'leader'
       line: Callout
@@ -54,7 +54,13 @@ function fitCallout(box: Bounds, line: Callout, size: number, rail: number) {
   box.bottom = Math.max(box.bottom, first + extra + size * 0.8)
   return first
 }
-function projectedScene(view: View, projection: Projection, scale: number, labels: boolean): Scene {
+function projectedScene(
+  view: View,
+  projection: Projection,
+  scale: number,
+  labels: boolean,
+  separate?: boolean,
+): Scene {
   const {
     device: { groups, pad, width, height },
     single,
@@ -87,7 +93,7 @@ function projectedScene(view: View, projection: Projection, scale: number, label
     const size = scale * Math.max(15, Math.min(24, w / 39))
     box.top -= size * 2.5
     box.bottom += size * 2.5
-    for (const line of leaders(projected, 0, size, [...projection.visible.values()])) {
+    for (const line of leaders(projected, 0, size, [...projection.visible.values()], separate)) {
       const sign = line.top ? -1 : 1
       const rail = sign * (vertical + size * 1.5)
       const end = rail - sign * size * 0.9
@@ -166,6 +172,7 @@ function promptScene(
     layers.push({
       type: 'text',
       value: g.label,
+      action: g.id,
       x: box.right + 10 + length / 2,
       y: center - (g.sublabel ? size * 0.62 : 0),
       size,
@@ -247,6 +254,7 @@ function frontScene(
       center,
       size,
       targets,
+      !!options.rebind,
     )) {
       const sign = line.top ? -1 : 1
       const rail = line.top ? top - size * 2 : bottom + size * 2
@@ -297,7 +305,7 @@ export function compose(
   if (projection)
     scene = projection.front
       ? frontScene(view, projection, description, options, scale, labels)
-      : projectedScene(view, projection, scale, labels)
+      : projectedScene(view, projection, scale, labels, !!options.rebind)
   else if (isolated) scene = { box: { left: 0, top: 0, right: 0, bottom: 0 }, layers: [] }
   else if (single && groups.length) scene = promptScene(view, description, scale, labels)
   else scene = listScene(description, view.device.keys, 16 * scale, labels, false, messages(options).or)
@@ -305,8 +313,9 @@ export function compose(
   if (shoulders.length) layers.push(...closeups(view, box, scale, labels, options.pressed))
   const notes = description.actions
     .filter((a) => a.inputs.some((i) => !i.available))
-    .map(
-      (a) =>
+    .map((a) => ({
+      action: a.id,
+      value:
         a.label +
         ' · ' +
         a.inputs
@@ -315,13 +324,13 @@ export function compose(
           .join(', ') +
         ' · ' +
         description.unavailable,
-    )
-  if (!groups.length && !isolated) notes.push(description.summary)
+    }))
+  if (!groups.length && !isolated) notes.push({ value: description.summary, action: '' })
 
-  for (const value of notes) {
+  for (const { value, action } of notes) {
     const size = 16 * scale
     const x = (box.right + box.left) / 2
-    layers.push({ type: 'text', value, x, y: box.bottom + 18 * scale, size })
+    layers.push({ type: 'text', value, action, x, y: box.bottom + 18 * scale, size })
     fitLabel(box, x, extent(value, size))
     box.bottom += 36 * scale
   }

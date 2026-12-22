@@ -48,9 +48,14 @@ function leaderSvg(
   return (
     `<g fill="none"><path d="${path}" stroke="${paint.paper}" stroke-width="${projected ? 4 : 3.4}"/>` +
     `<path d="${path}" stroke-width="${projected ? 1.2 : 1.1}"/><circle cx="${x}" cy="${y}" r="2.5" fill="${paint.ink}" stroke="none"/></g>` +
-    text(line.end, rail, line.label, size, 540) +
+    paint.label(text(line.end, rail, line.label, size, 540), line.action) +
     (line.rows
-      ?.map((row, i) => text(line.end, rail + size * 1.24 * (i + 1), row, size * 0.87, 440))
+      ?.map((row, i) =>
+        paint.label(
+          text(line.end, rail + size * 1.24 * (i + 1), row.label, size * 0.87, 440),
+          row.action,
+        ),
+      )
       .join('') ?? '')
   )
 }
@@ -68,7 +73,7 @@ function serialize(layer: Layer, model: View, options: Options, paint: Paint): s
     case 'prompt':
       return paint.key(layer.key, true)
     case 'text':
-      return text(layer.x, layer.y, layer.value, layer.size)
+      return paint.label(text(layer.x, layer.y, layer.value, layer.size), layer.action)
     case 'leader':
       return leaderSvg(layer, paint)
     case 'closeup':
@@ -87,9 +92,10 @@ export function svgDocument(
   const box = rectangle(scene.box, 5)
   const { ink, paper } = paint
   const a = options.accessibility
+  const buttons = options.rebind && !hideImage && !a?.decorative
   const role = a?.decorative
     ? ' aria-hidden="true"'
-    : ' role="img"' +
+    : (buttons ? ' role="group"' : ' role="img"') +
       (hideImage ? ' aria-hidden="true"' : '') +
       ' aria-label="' +
       esc(a?.label?.trim() || alt) +
@@ -111,6 +117,6 @@ export function svgDocument(
   return (
     `<svg xmlns="http://www.w3.org/2000/svg"${role}${sizing}${pose} viewBox="${box.join(' ')}"` +
     ' font-family="Inter Variable, system-ui, sans-serif" text-anchor="middle" stroke-linejoin="round" stroke-linecap="round"' +
-    ` stroke="${ink}" fill="${paper}" color="${ink}"><g aria-hidden="true">${content}</g></svg>`
+    ` stroke="${ink}" fill="${paper}" color="${ink}"><g${buttons ? '' : ' aria-hidden="true"'}>${content}</g></svg>`
   )
 }

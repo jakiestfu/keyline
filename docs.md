@@ -42,6 +42,7 @@ const svg = renderSvg(controls, { layout: 'macbook' })
 | Press feedback | Live | Live | Static | Static | Prompts | Prompts |
 | Automatic device switching | ☑ | ☑ | ☐ | ☐ | ☑ | ☑ |
 | Controller identification | ☑ | ☑ | From ID | ☐ | ☑ | ☑ |
+| [Rebinding from labels](#rebinding) | ☑ | ☑ | ☐ | ☐ | ☐ | ☐ |
 | Binding changes | Live | Live | Render again | Rebuild | Prompts | Prompts |
 | Analog stick and trigger motion | ☑ | ☑ | ☐ | ☐ | ☐ | ☐ |
 | Drag to rotate | ☑ | ☑ | ☐ | ☐ | ☐ | ☐ |
@@ -115,6 +116,54 @@ view.release('KeyE')
 ```
 
 Use `view.update(controls, options)` to replace bindings and settings. To pin a known keyboard, call `view.use({ device: 'keyboard', layout: 'magic' })`.
+
+## Rebinding
+
+Turn on **Accessibility → Rebind controls** in the [editor](https://jakiestfu.github.io/keyline/editor/). Select an action label by click, tap, Enter or Space. Press one key, press a gamepad button or move a stick. Escape, Tab, clicking away or losing focus cancels capture.
+
+`rebind` works independently of `interactive`. Your app owns the keymap. Accept a proposal by passing back `request.bindings`, edit it first, or ignore it.
+
+```js
+import { mount } from 'keyline-ui'
+
+const view = mount(document.querySelector('#controls'), controls, {
+  rebind: { conflict: 'block' },
+  onRebind(request) {
+    view.update(request.bindings)
+  },
+})
+```
+
+```jsx
+import { useState } from 'react'
+import { Viewer } from 'keyline-ui/react'
+
+export function ControlsMenu({ initialBindings }) {
+  const [bindings, setBindings] = useState(initialBindings)
+  const [waiting, setWaiting] = useState(null)
+  return (
+    <>
+      <Viewer controls={bindings} mode="list" rebind={{ hint: false }}
+        onRebindChange={setWaiting}
+        onRebind={request => setBindings(request.bindings)}
+      />
+      {waiting && <p>Rebinding {waiting.label}</p>}
+    </>
+  )
+}
+```
+
+| Setting | When another action uses that input |
+| --- | --- |
+| `true` or `{ conflict: 'allow' }` | Keep both mappings and report conflicts. |
+| `{ conflict: 'block' }` | Show the conflicting actions and keep listening. |
+| `{ conflict: 'replace' }` | Propose removing the input from conflicting actions. An action with no remaining input is omitted. |
+
+The proposed map replaces the selected action’s entire mapping on that device, including a chord or group. It preserves the other device. Conflict checks include actions outside the current view, distinguish stick clicks from movement and leave multi-key chords intact when assigning a single key. Prefer explicit action IDs.
+
+- `onRebind` receives a `RebindRequest` with `id`, `label`, `conflicts`, proposed `bindings` and either `device: 'keyboard'` with a physical `code` such as `KeyF`, or `device: 'gamepad'` with `gamepad` such as `{ button: 'south' }`.
+- `onRebindChange` and `view.getRebinding()` expose `{ id, label, conflicts }` while waiting and `null` when idle. Each conflict has an ID and label. The bubbling events `controls-rebind` and `controls-rebind-change` carry the same payloads in `detail`.
+- Set `hint: false` to supply your own waiting message. For custom menus, call `view.beginRebind(id)` and `view.cancelRebind()`. With `input: 'manual'`, forward the new input with `press` or `move`. Standalone SVG exports stay passive.
 
 ## React
 

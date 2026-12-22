@@ -2,7 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { navigate as openPage } from 'astro:transitions/client'
 import { Questionnaire as Q } from '@shadcn/react/questionnaire'
-import { choose as selectAnswer, guideSteps, type GuideAnswers, type Question } from 'keyline-ui/integrate'
+import {
+  choose as selectAnswer,
+  guideSteps,
+  type GuideAnswers,
+  type Question,
+} from 'keyline-ui/integrate'
 import { derive, fromLink, type Config } from '../playground'
 import project from '../project.ts'
 import { ThemeButton } from '../ThemeButton'
@@ -132,6 +137,11 @@ export default function Wizard() {
     const root = document.documentElement
     root.dataset.quiz = next < index ? 'back' : 'next'
     const transition = document.startViewTransition(() => flushSync(update))
+    // A resize or a second navigation can skip the animation after the DOM update.
+    // The new step is already usable. Keep real update failures visible via finished.
+    void transition.ready.catch((error) => {
+      if (error.name !== 'AbortError' && error.name !== 'InvalidStateError') throw error
+    })
     animation.current = transition
     transition.finished.finally(() => {
       if (animation.current !== transition) return

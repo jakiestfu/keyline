@@ -39,7 +39,8 @@ for (const [label, run, limit] of [
 const { exports: entry } = JSON.parse(readFileSync('package.json'))
 for (const [name, limit] of Object.entries({
   // Include the shared socket fitting and face profiles in both renderers.
-  '.': 47000,
+  // The mounted viewer includes keyboard and gamepad rebinding with conflict resolution.
+  '.': 49500,
   './svg': 38000,
   './accessibility': 7600,
   './bindings': 6100,

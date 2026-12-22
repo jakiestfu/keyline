@@ -20,6 +20,10 @@ function save(blob: Blob, filename: string) {
 export function downloadSvg(frame: SVGSVGElement, device: string, options: Options) {
   const svg = frame.cloneNode(true) as SVGSVGElement
   svg.removeAttribute('aria-hidden')
+  if (options.rebind) {
+    svg.setAttribute('role', 'img')
+    svg.querySelectorAll('[data-rebind]').forEach((label) => label.replaceWith(...label.childNodes))
+  }
   const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect')
   const box = svg.viewBox.baseVal
   for (const field of ['x', 'y', 'width', 'height'] as const)

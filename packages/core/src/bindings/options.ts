@@ -1,9 +1,28 @@
+import type { GamepadInput, Binding } from './controls.js'
 import type { Board, Legends, languages } from '../devices/keyboards/keys.js'
 import type { Pad } from '../devices/catalog.js'
 import type { AccessibilityOptions } from '../accessibility.js'
 import type { TriggerOptions } from './triggers.js'
 export type Rotation = { yaw: number; pitch: number }
+export type RebindTarget = Readonly<{ id: string; label: string }>
+export type RebindOptions = {
+  /** Set false when the host supplies its own waiting message. */
+  hint?: boolean
+  /** Allow shared inputs by default, wait for a free input, or propose removing the conflict. */
+  conflict?: 'allow' | 'block' | 'replace'
+}
+export type RebindState = RebindTarget & { readonly conflicts: readonly RebindTarget[] }
+export type RebindRequest = RebindState & { readonly bindings: readonly Binding[] } & RebindInput
+export type RebindInput =
+  | { device: 'keyboard'; code: string }
+  | { device: 'gamepad'; gamepad: GamepadInput }
 export type Options = {
+  /** Let the player select an action label and propose a new input. */
+  rebind?: boolean | RebindOptions
+  /** The host decides whether to supply an updated keymap. */
+  onRebind?: (request: RebindRequest) => void
+  /** Active action, or null when capture ends. */
+  onRebindChange?: (target: RebindState | null) => void
   /** Drag the whole device in 3D. Double-click for the full front view. Isolated keys stay isolated. */
   rotatable?: boolean
   /** Camera offsets in degrees. Also works for static SVGs rendered in Node. */

@@ -2,6 +2,7 @@ import { isTrigger } from './bindings/triggers.js'
 import {
   actionName,
   messages,
+  rebindMessages,
   type ControlsDescription,
   type InputDescription,
 } from './accessibility.js'
@@ -88,9 +89,11 @@ export function companionMarkup(description: ControlsDescription, options: Optio
                 .join(' ')
             : ''
         return (
-          '<li><b>' +
-          label +
-          '</b> — ' +
+          '<li>' +
+          (options.rebind
+            ? `<button ${buttonStyle} data-rebind="${esc(action.id)}" aria-pressed="false" aria-label="${esc(rebindMessages(options).rebind)} ${label}, ${esc(action.instruction)}">${label}</button>`
+            : '<b>' + label + '</b>') +
+          ' — ' +
           esc(action.instruction) +
           (choices ? ' ' + choices : '') +
           '</li>'
@@ -179,7 +182,7 @@ export function companion(
       status?.remove()
       status = undefined
     }
-    const stamp = JSON.stringify([next, a, enabled])
+    const stamp = JSON.stringify([next, a, enabled, config.rebind])
     if (stamp === key) return
     key = stamp
     win.clearTimeout(speech)

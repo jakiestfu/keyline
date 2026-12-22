@@ -138,16 +138,29 @@ export function webExample(
   const props = Object.entries(options).filter(([, value]) => value !== undefined)
   if (react) {
     const attributes = props.map(([key, value]) => jsxProp(key, value))
+    const state = options.rebind
+      ? `  const [controls, setControls] = useState(() => new Controls([
+    ${rows.join(',\n    ')}
+  ]))\n`
+      : ''
+    const controls = options.rebind
+      ? 'controls'
+      : `[
+        ${rows.join(',\n        ')}
+      ]`
+    if (options.rebind)
+      attributes.push('onRebind={request => setControls(new Controls(request.bindings))}')
     const inline = attributes.join(' ')
     const layout = inline.length <= 40 ? inline : attributes.join('\n      ')
-    const code = `${model}import { Viewer } from '${local ? './react.js' : project.package + '/react'}'
+    const hook = options.rebind
+      ? `import { useState } from 'react'\nimport { Controls } from '${local ? './core.js' : project.package}'\n`
+      : ''
+    const code = `${model}${hook}import { Viewer } from '${local ? './react.js' : project.package + '/react'}'
 
 export default function GameControls() {
-  return (
+${state}  return (
     <Viewer${layout ? '\n      ' + layout : ''}
-      controls={[
-        ${rows.join(',\n        ')}
-      ]}
+      controls={${controls}}
     />
   )
 }`
@@ -155,10 +168,14 @@ export default function GameControls() {
   }
 
   const settings = compact(options, true)
-  const config = settings.length <= 60 ? settings : codeData(options)
+  const config = options.rebind
+    ? codeData(options).slice(0, -2) + ',\n  onRebind: request => view.update(request.bindings)\n}'
+    : settings.length <= 60
+      ? settings
+      : codeData(options)
   const code = `${model}import { mount } from '${local ? './core.js' : project.package}'
 
-mount(document.getElementById('controls'), [
+${options.rebind ? 'const view = ' : ''}mount(document.getElementById('controls'), [
   ${rows.join(',\n  ')}
 ]${props.length ? ', ' + config : ''})`
   return { install, code }

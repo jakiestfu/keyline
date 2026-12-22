@@ -40,36 +40,37 @@ export function bounds(keys: KeyShape[]) {
     bottom: Math.max(...keys.map((k) => k.y + k.h)),
   }
 }
-export type Callout = {
+export type Caption = { label: string; action?: string }
+export type Callout = Caption & {
   x: number
   y: number
   lane: number
   end: number
   top: boolean
-  label: string
   width: number
-  rows?: string[]
+  rows?: Caption[]
 }
 
 // Group only the visible inputs. Each binding keeps its own ID and gesture.
 function captions(groups: Group[]) {
-  type Caption = { label: string; keys: KeyShape[]; rows?: string[] }
-  const result: Caption[] = []
+  const result: (Caption & { keys: KeyShape[]; rows?: Caption[] })[] = []
   const legend = (g: Group) => g.keys.map((k) => k.legend || k.id.toUpperCase()).join(g.join)
   for (const { name, actions } of groupActions(groups.filter((g) => g.keys.length))) {
     if (name) {
-      const rows = actions.map(
-        (g) => legend(g) + ' · ' + g.label + (g.sublabel ? ' (' + g.sublabel + ')' : ''),
-      )
+      const rows = actions.map((g) => ({
+        action: g.id,
+        label: legend(g) + ' · ' + g.label + (g.sublabel ? ' (' + g.sublabel + ')' : ''),
+      }))
       result.push({ label: name, keys: actions.flatMap((g) => g.keys), rows })
       continue
     }
     for (const g of actions) {
       const { label, keys, sublabel, join } = g
-      const rows = join.trim() && keys.length > 1 ? [legend(g)] : []
-      if (sublabel) rows.push(sublabel)
+      const rows = join.trim() && keys.length > 1 ? [{ label: legend(g) }] : []
+      if (sublabel) rows.push({ label: sublabel })
       const shoulder = keys[0].kind && /^[lr][bt]$/.test(keys[0].id)
       result.push({
+        action: g.id,
         label: shoulder ? legend(g) + ' · ' + label : label,
         keys,
         rows: rows.length ? rows : undefined,
@@ -78,7 +79,13 @@ function captions(groups: Group[]) {
   }
   return result
 }
-export function leaders(groups: Group[], middle: number, size: number, keys: KeyShape[]) {
+export function leaders(
+  groups: Group[],
+  middle: number,
+  size: number,
+  keys: KeyShape[],
+  separate = false,
+) {
   const lines: Callout[] = []
   const visible = captions(groups)
   const centers = visible.map((c) => {
@@ -133,14 +140,15 @@ export function leaders(groups: Group[], middle: number, size: number, keys: Key
     }
     const duplicate = lines.find((l) => l.x === x && l.y === lineY)
     if (duplicate) {
-      if (duplicate.rows || group.rows || target.kind)
-        (duplicate.rows ??= []).push(group.label, ...(group.rows ?? []))
+      if (separate || duplicate.rows || group.rows || target.kind)
+        (duplicate.rows ??= []).push({ label: group.label, action: group.action }, ...(group.rows ?? []))
       else duplicate.label += ' / ' + group.label
       duplicate.width = extent(duplicate.label, size)
     } else
       lines.push({
         top: up,
         label: group.label,
+        action: group.action,
         rows: group.rows,
         x,
         y: lineY,
@@ -150,7 +158,7 @@ export function leaders(groups: Group[], middle: number, size: number, keys: Key
       })
   }
   for (const line of lines)
-    for (const row of line.rows ?? []) line.width = Math.max(line.width, extent(row, size * 0.87))
+    for (const row of line.rows ?? []) line.width = Math.max(line.width, extent(row.label, size * 0.87))
   // Preserve the physical order and push adjacent labels apart on each rail.
   for (const top of [true, false]) {
     const row = lines.filter((l) => l.top === top).sort((a, b) => a.lane - b.lane)

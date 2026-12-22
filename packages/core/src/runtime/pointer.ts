@@ -1,7 +1,7 @@
 import type { Options, Rotation } from '../bindings/options.js'
 import type { InputState } from './input.js'
 
-const controls = '[data-camera],[data-instructions]'
+const controls = '[data-camera],[data-instructions],[data-rebind]'
 const origin = { yaw: 0, pitch: 0 }
 const degrees = (v: number) => (Math.round(v * 100) / 100) % 360
 const decay = 155 // Exponential decay time in milliseconds.

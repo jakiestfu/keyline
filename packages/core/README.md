@@ -179,6 +179,8 @@ description.actions[2].instruction // Squeeze right trigger (R2)
 
 `describeControls` runs in Node and browsers without a DOM. Give an external HTML image the returned `alt` via its `alt` property. Use `summary` for a short heading and `actions` for a list or a game engine’s native accessibility layer. Each record keeps its ID, label, kind, availability and instruction. Inputs include the resolved physical ID, visual legend, gesture and availability. If a referenced key is missing, the instruction says so. An alternative can remain usable with one available key. A chord requires all its keys.
 
+Enable [rebinding](../../docs.md#rebinding) with `rebind: true` or `rebind: { conflict: 'block' }`. Select a label to start capture. `onRebindChange` reports the waiting action or `null`. Accept a request with `view.update(request.bindings)` inside `onRebind`, or keep your existing controls.
+
 Pass explicit device and profile options for reproducible exports. Browser auto-detection is available after mounting. Read `view.getDescription()` for the current profile, and listen for `controls-description` on the container after changing devices or bindings. Live pressure and motion are separate from the stable instructions.
 
 ### Interactive reference

@@ -24,6 +24,9 @@ export function Viewer({
   const options = { ...parent?.options, ...props }
   const el = useRef<HTMLDivElement>(null)
   const api = useRef<ReturnType<typeof mount> | null>(null)
+  // Function props can change without a serialized option change or remount.
+  const callbacks = useRef(options)
+  callbacks.current = options
   const config = JSON.stringify(options)
   // Mount owns subsequent updates. Replacing innerHTML during reconciliation
   // would discard focus on the camera buttons and interrupt live feedback.
@@ -37,8 +40,13 @@ export function Viewer({
     return () => root.removeEventListener('controls-description', notify)
   }, [])
   useEffect(() => {
-    if (api.current) api.current.update(controls, options)
-    else api.current = mount(el.current!, controls, options)
+    const live: Options = {
+      ...options,
+      onRebind: (request) => callbacks.current.onRebind?.(request),
+      onRebindChange: (target) => callbacks.current.onRebindChange?.(target),
+    }
+    if (api.current) api.current.update(controls, live)
+    else api.current = mount(el.current!, controls, live)
   }, [controls, config])
   useEffect(() => {
     if (!viewerRef) return

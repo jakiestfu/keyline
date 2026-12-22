@@ -68,7 +68,12 @@ export function closeupSvg(
     `<g stroke-width="${fmt(stroke)}"${masked}>${art}</g>` +
     (viewport ? '</svg>' : '') +
     caption
-      .map((row, i) => text(x + w / 2, y + h + captionSize * (0.65 + 1.24 * i), row, captionSize, 540))
+      .map((row, i) =>
+        paint.label(
+          text(x + w / 2, y + h + captionSize * (0.65 + 1.24 * i), row.label, captionSize, 540),
+          row.action,
+        ),
+      )
       .join('') +
     '</g>'
   )

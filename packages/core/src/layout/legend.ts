@@ -10,6 +10,7 @@ type Token = { key?: KeyShape; input?: InputDescription; value: string; width: n
 export type LegendLayer =
   | {
       type: 'caption'
+      action?: string
       x: number
       y: number
       value: string
@@ -80,6 +81,7 @@ function row(action: ActionDescription, size: number, or: string, keys: KeyShape
         y: y - (action.sublabel ? size * 0.56 : 0),
         end,
         value: action.label,
+        action: action.id,
         size,
         rtl,
       })

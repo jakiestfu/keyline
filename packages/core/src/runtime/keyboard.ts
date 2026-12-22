@@ -14,7 +14,7 @@ export function reserved(e: KeyboardEvent) {
   )
     return true
   return (
-    target?.closest?.('[data-instructions]') &&
+    target?.closest?.('[data-instructions],[data-rebind]') &&
     /^(Tab|Enter| |ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Home|End|PageUp|PageDown|Escape)$/.test(e.key)
   )
 }

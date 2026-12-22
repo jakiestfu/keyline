@@ -1,6 +1,6 @@
 import type { resolveView } from '../model.js'
 import { shoulder, type TriggerId } from '../shoulders.js'
-import { extent, type Bounds } from './callouts.js'
+import { extent, type Bounds, type Caption } from './callouts.js'
 
 export type Closeup = {
   type: 'closeup'
@@ -9,7 +9,7 @@ export type Closeup = {
   x: number
   y: number
   zoom: number
-  caption: string[]
+  caption: Caption[]
   captionSize: number
 }
 
@@ -30,13 +30,13 @@ export function closeups(
   const { left, right, top, bottom } = box
   const captions = shoulders.map((id) => {
     if (!labels) return []
-    const rows: string[] = []
+    const rows: Caption[] = []
     for (const g of groups) {
       const key = g.keys.find((k) => k.id === id || k.id === id[0] + 'b')
       if (!key) continue
-      if (g.group && !rows.includes(g.group)) rows.push(g.group)
-      rows.push(key.legend + ' · ' + g.label)
-      if (g.sublabel) rows.push(g.sublabel)
+      if (g.group && !rows.some((r) => r.label === g.group)) rows.push({ label: g.group })
+      rows.push({ action: g.id, label: key.legend + ' · ' + g.label })
+      if (g.sublabel) rows.push({ label: g.sublabel })
     }
     return rows
   })
@@ -50,7 +50,7 @@ export function closeups(
       )
   const captionSize =
     scale * (isolated ? Math.max(15, w / 24) : Math.max(15, Math.min(23, (right - left) / 36)) / zoom)
-  const cell = Math.max(w, ...captions.flat().map((c) => extent(c, captionSize) + 22)) * zoom
+  const cell = Math.max(w, ...captions.flat().map((c) => extent(c.label, captionSize) + 22)) * zoom
   const center = (left + right) / 2
   const gap = shoulders.length === 2 ? Math.max(cell, (right - left) * 0.51) : 0
   const lines = Math.max(...captions.map((rows) => rows.length))

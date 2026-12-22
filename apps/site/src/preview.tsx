@@ -69,6 +69,39 @@ function AccessibilitySettings({
           value={config.text || config.tester}
           change={(text) => change({ text })}
         />
+        <Switch
+          label="Rebind controls"
+          value={!!config.rebind}
+          change={(rebind) => change({ rebind, ...(rebind && { labels: true }) })}
+        />
+        {config.rebind && (
+          <>
+            <div className="flex items-center justify-between text-sm">
+              Input conflicts
+              <Select
+                label="Input conflicts"
+                value={typeof config.rebind === 'object' ? (config.rebind.conflict ?? 'allow') : 'allow'}
+                items={{
+                  'Input conflicts': {
+                    allow: 'Allow sharing',
+                    block: 'Block duplicates',
+                    replace: 'Replace existing',
+                  },
+                }}
+                change={(value) =>
+                  change({ rebind: { conflict: value as 'allow' | 'block' | 'replace' } })
+                }
+              />
+            </div>
+            <p className="text-sm text-muted-foreground">
+              Select a label, then press a key or gamepad button. Use Undo to restore the previous
+              mapping.
+              {typeof config.rebind === 'object' &&
+                config.rebind.conflict === 'replace' &&
+                ' Actions that lose their last input are removed.'}
+            </p>
+          </>
+        )}
         <Switch label="Input tester" value={config.tester} change={(tester) => change({ tester })} />
         <Switch
           label="Announce input changes"
@@ -209,7 +242,14 @@ export function Preview({ playground }: { playground: Playground }) {
         }}
       >
         <FocusPicker config={config} change={change} view={view} />
-        <Viewer className="drawing" onDescriptionChange={describe} controls={bindings} {...options} />
+        <Viewer
+          className="drawing"
+          onDescriptionChange={describe}
+          controls={bindings}
+          {...options}
+          rebind={error ? false : options.rebind}
+          onRebind={playground.rebind}
+        />
       </div>
       <div className="foot">
         <div className="switches">

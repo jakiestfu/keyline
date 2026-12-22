@@ -40,7 +40,10 @@ export type Paint = ReturnType<typeof createPaint>
 
 // Construct the input's appearance once, when emitting its opening tag.
 // Projected controls retain the published data attribute order.
-export function createPaint(options: Options) {
+export function createPaint(
+  options: Options,
+  label: (svg: string, id?: string) => string = (svg) => svg,
+) {
   const ink = paint(options.ink ?? '#17181a')
   const paper = paint(options.paper ?? '#ffffff')
   const weight =
@@ -82,5 +85,5 @@ export function createPaint(options: Options) {
   function projected(id: string, bound: boolean, kind: string, stroke: number, art: string) {
     return group(id, bound, kind, stroke, art, '', 1, true)
   }
-  return { ink, paper, travel, key, group, projected }
+  return { ink, paper, travel, key, group, projected, label }
 }
