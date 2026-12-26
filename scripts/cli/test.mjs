@@ -43,6 +43,11 @@ try {
   assert.match(invoke(['--licenses']), /Larf/)
   const bindings = [{ key: 'e', label: 'Équip 🎮 <test> & "jump"' }]
   assert.equal(invoke([], JSON.stringify(bindings)), renderSvg(bindings))
+  const styled = { keycaps: { KeyE: { caption: 'Use', fill: 'navy' } } }
+  assert.equal(
+    invoke([], JSON.stringify({ controls: bindings, options: styled })),
+    renderSvg(bindings, styled),
+  )
   writeFileSync(inputPath, '\uFEFF' + example)
   assert.equal(invoke([inputPath, '-o', outputPath]), '')
   const expected = renderSvg(controls, options)

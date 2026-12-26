@@ -16,6 +16,18 @@ export type RebindRequest = RebindState & { readonly bindings: readonly Binding[
 export type RebindInput =
   | { device: 'keyboard'; code: string }
   | { device: 'gamepad'; gamepad: GamepadInput }
+export type KeycapStyle = {
+  fill?: string
+  stroke?: string
+  legendColor?: string
+  captionColor?: string
+}
+export type Keycap = KeycapStyle & {
+  /** Name in keycapStyles. Inline colors take precedence. */
+  style?: string
+  /** Short text beneath the legend, independent of action callouts. */
+  caption?: string
+}
 export type Options = {
   /** Let the player select an action label and propose a new input. */
   rebind?: boolean | RebindOptions
@@ -40,6 +52,10 @@ export type Options = {
   joyCon?: 'left' | 'right'
   language?: keyof typeof languages | 'auto'
   legends?: Legends
+  /** Shared colors for keyboard diagrams. */
+  keycapStyles?: Readonly<Record<string, KeycapStyle>>
+  /** Key faces by physical code in full and fitted keyboard diagrams. */
+  keycaps?: Readonly<Record<string, Keycap>>
   labels?: boolean
   /** Placement of action labels in full and fitted front views. */
   labelLayout?: 'auto' | 'spatial' | 'columns'

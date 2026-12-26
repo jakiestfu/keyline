@@ -106,7 +106,7 @@ test('React custom menus, inline prompts and inherited viewers work with no DOM'
 test('all catalog bindings appear in menus, columns and spatial diagrams', () => {
   for (const example of examples)
     for (const device of Object.keys(example.devices)) {
-      const config = { ...exampleConfig(example, device), mode: 'full' }
+      const config = { ...exampleConfig(example, device), mode: 'full', labels: true }
       const { bindings } = config
       const { options } = derive(config)
       const { columns, description } = controlMenu(bindings, options)

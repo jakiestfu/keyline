@@ -8,7 +8,7 @@ import { SourceLink } from './SourceLink'
 import project from './project.ts'
 import { shareLink, type Config, type View } from './playground'
 
-function save(blob: Blob, filename: string) {
+export function save(blob: Blob, filename: string) {
   const link = document.createElement('a')
   link.href = URL.createObjectURL(blob)
   link.download = filename
@@ -24,13 +24,15 @@ export function downloadSvg(frame: SVGSVGElement, device: string, options: Optio
     svg.setAttribute('role', 'img')
     svg.querySelectorAll('[data-rebind]').forEach((label) => label.replaceWith(...label.childNodes))
   }
-  const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect')
-  const box = svg.viewBox.baseVal
-  for (const field of ['x', 'y', 'width', 'height'] as const)
-    rect.setAttribute(field, String(box[field]))
-  rect.setAttribute('fill', options.paper!)
-  rect.setAttribute('stroke', 'none')
-  svg.prepend(rect)
+  if (!options.opaque) {
+    const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect')
+    const box = svg.viewBox.baseVal
+    for (const field of ['x', 'y', 'width', 'height'] as const)
+      rect.setAttribute(field, String(box[field]))
+    rect.setAttribute('fill', options.paper!)
+    rect.setAttribute('stroke', 'none')
+    svg.prepend(rect)
+  }
   save(
     new Blob([new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml' }),
     project.command + '-' + device + '-' + options.mode + '.svg',
@@ -125,7 +127,7 @@ export function Share({
       files['controls.alt.txt'] = strToU8(description.alt + '\n')
       files['controls.accessibility.json'] = strToU8(JSON.stringify(description, null, 2) + '\n')
       files['bindings.json'] = strToU8(json)
-      files['controls.json'] = strToU8(JSON.stringify({ controls: bindings, options }, null, 2) + '\n')
+      files['controls.json'] = strToU8(view.document + '\n')
       files[js ? 'game-controls.js' : 'GameControls.jsx'] = strToU8(
         webExample(lang, { bindings, options }, project, true).code,
       )
@@ -219,7 +221,8 @@ export function Guide() {
         </a>
         <h3>Bind actions</h3>
         <p>
-          Edit the JSON array. Use <code>key</code> for a character, <code>code</code> for a physical
+          Paste or import a bindings array or a JSON file with <code>controls</code> and{' '}
+          <code>options</code>. Use <code>key</code> for a character, <code>code</code> for a physical
           position and <code>keys</code> or <code>codes</code> for a shared label. A chord means
           simultaneous presses.
         </p>

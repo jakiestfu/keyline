@@ -176,9 +176,11 @@ export default function Examples() {
                 location.hash = id
               }}
             />
-            <a href={example.reference} target="_blank" rel="noopener noreferrer">
-              Control reference
-            </a>
+            {example.reference && (
+              <a href={example.reference} target="_blank" rel="noopener noreferrer">
+                Control reference
+              </a>
+            )}
           </div>
           <div className="example-art">
             <Viewer
@@ -214,7 +216,9 @@ export default function Examples() {
                   </button>
                 ))}
               </div>
-              {(view === 'full' || view === 'fitted') && <LabelLayout config={config} change={change} />}
+              {config.labels && (view === 'full' || view === 'fitted') && (
+                <LabelLayout config={config} change={change} />
+              )}
               {config.mode === 'list' && (
                 <button
                   className="direction"

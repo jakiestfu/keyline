@@ -41,7 +41,8 @@ for (const [name, limit] of Object.entries({
   // Include the shared socket fitting and face profiles in both renderers.
   // The mounted viewer includes keyboard and gamepad rebinding with conflict resolution.
   '.': 49500,
-  './svg': 38000,
+  // Per-key colors and fitted two-line captions are also in the standalone renderer.
+  './svg': 38500,
   './accessibility': 7600,
   './bindings': 6100,
   './input': 1200,

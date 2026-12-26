@@ -2,6 +2,7 @@ import { webExample } from 'keyline-ui/integrate'
 import project from './project.ts'
 import {
   boards,
+  languages,
   pads,
   Controls,
   triggerPresets,
@@ -14,6 +15,9 @@ import {
 // JSON drafts and live hardware readings are local to the editor.
 export type Config = {
   bindings: readonly Binding[]
+  /** JSON options without a dedicated playground control. Presence selects document editing. */
+  extra?: Options
+  darkKeycapStyles?: Options['keycapStyles']
   device: string
   mode: NonNullable<Options['mode']>
   action: string
@@ -71,12 +75,16 @@ export type Change = (patch: Partial<Config>) => void
 
 // Apply dependent changes together so a single undo restores the previous view.
 export function changeConfig(previous: Config, patch: Partial<Config>): Config {
+  // A document supplies its own consistent device, mode and camera in one history entry.
+  if (Object.hasOwn(patch, 'extra'))
+    return { ...initial, ...patch, lang: previous.lang, dark: previous.dark }
   const next = { ...previous, ...patch }
   if (patch.device && patch.device !== previous.device) {
     next.joyCon = undefined
     next.rotation = undefined
   }
   if (patch.mode) {
+    if (next.extra && patch.mode !== 'single') next.action = ''
     next.rotation = undefined
     next.rotatable = false
     if (!patch.triggers && next.triggers.display === 'only')
@@ -126,12 +134,11 @@ export function format(list: readonly Binding[]) {
 }
 
 export function cliExample(controls: readonly Binding[], options: Options) {
-  return (
-    project.command +
-    " -o controls.svg <<'KEYLINE'\n" +
-    JSON.stringify({ controls, options }, null, 2) +
-    '\nKEYLINE'
-  )
+  return project.command + " -o controls.svg <<'KEYLINE'\n" + keymapJson(controls, options) + '\nKEYLINE'
+}
+
+export function keymapJson(controls: readonly Binding[], options: Options) {
+  return JSON.stringify({ controls, options }, null, 2)
 }
 
 export function derive(config: Config) {
@@ -165,17 +172,23 @@ export function derive(config: Config) {
     interactive: config.interactive,
     ink: dark ? '#faf9f5' : '#121212',
     paper: dark ? '#121212' : '#faf9f5',
+    ...config.extra,
   }
+  if (dark && config.darkKeycapStyles) options.keycapStyles = config.darkKeycapStyles
   if (config.rebind) options.rebind = config.rebind
-  if (!single && mode !== 'list' && !rotatable && config.labelLayout && config.labelLayout !== 'auto')
+  if (
+    config.labelLayout &&
+    config.labelLayout !== 'auto' &&
+    (config.extra || (!single && mode !== 'list' && !rotatable))
+  )
     options.labelLayout = config.labelLayout
-  if (mode === 'list' && config.direction) options.direction = config.direction
-  if (single) options.action = active
+  if ((mode === 'list' || config.extra) && config.direction) options.direction = config.direction
+  if (single || (config.extra && action && Object.hasOwn(ids, action))) options.action = active
   if (device === 'auto') {
     options.device = 'auto'
     options.layout = 'auto'
     options.controller = 'auto'
-    options.language = 'auto'
+    options.language ??= 'auto'
   } else if (pad) {
     options.device = 'gamepad'
     options.controller = device as keyof typeof pads
@@ -183,24 +196,39 @@ export function derive(config: Config) {
     options.device = 'keyboard'
     options.layout = device as keyof typeof boards
   }
-  if ((pad || device === 'auto') && Object.values(triggers).some((value) => value !== undefined))
+  if (
+    (pad || device === 'auto' || config.extra) &&
+    Object.values(triggers).some((value) => value !== undefined)
+  )
     options.triggers = triggers
-  if (rotatable) {
-    options.rotatable = true
-    options.rotation = config.rotation
-    if (detachable) options.joyCon = config.joyCon
-  }
+  if (rotatable) options.rotatable = true
+  if (config.rotation) options.rotation = config.rotation
+  if ((detachable || config.extra) && config.joyCon) options.joyCon = config.joyCon
   if (config.contrast !== undefined) options.highContrast = config.contrast
   if (config.bigger) options.labelScale = 1.5
   if (text || tester || speak) {
-    options.accessibility = {}
+    options.accessibility = { ...options.accessibility }
     if (text) options.accessibility.text = true
     if (tester) options.accessibility.tester = true
     if (speak) options.accessibility.announcements = 'actions'
   }
   const json = format(bindings)
+  const document = keymapJson(bindings, options)
   const { code, install } = webExample(config.lang, { bindings, options }, project)
-  return { options, json, code, install, pad, detachable, single, shoulders, side, ids, active }
+  return {
+    options,
+    json,
+    document,
+    code,
+    install,
+    pad,
+    detachable,
+    single,
+    shoulders,
+    side,
+    ids,
+    active,
+  }
 }
 
 export type View = ReturnType<typeof derive>
@@ -210,6 +238,150 @@ export function shareLink(config: Config, href: string) {
   url.search = ''
   url.hash = 'play=' + encodeURIComponent(JSON.stringify(config))
   return url.href
+}
+
+function record(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === 'object' && !Array.isArray(value)
+}
+function strings(value: unknown) {
+  return record(value) && Object.values(value).every((v) => typeof v === 'string')
+}
+function color(value: unknown) {
+  return (
+    typeof value === 'string' && /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$|^[a-z]+$/i.test(value)
+  )
+}
+
+// Validate every entry, including keys that will become visible after a device change.
+function validateExtra(options: Options) {
+  if (!record(options)) throw Error('Expected an options object.')
+  for (const [name, value] of Object.entries(options)) {
+    switch (name) {
+      case 'keycaps':
+      case 'keycapStyles':
+        if (!record(value)) throw Error('Expected a map for ' + name)
+        for (const [id, entry] of Object.entries(value)) {
+          if (!record(entry)) throw Error('Expected an object for ' + id)
+          for (const [field, v] of Object.entries(entry)) {
+            if (name === 'keycaps' && field === 'caption' && typeof v === 'string') continue
+            if (name === 'keycaps' && field === 'style' && typeof v === 'string') {
+              if (!options.keycapStyles || !Object.hasOwn(options.keycapStyles, v))
+                throw Error('Unknown keycap style ' + v + ' for ' + id)
+              continue
+            }
+            if (!['fill', 'stroke', 'legendColor', 'captionColor'].includes(field) || !color(v))
+              throw Error('Invalid ' + name + '.' + id + '.' + field)
+          }
+        }
+        continue
+      case 'ink':
+      case 'paper':
+        if (color(value)) continue
+        break
+      case 'language':
+        if (value === 'auto' || (typeof value === 'string' && Object.hasOwn(languages, value))) continue
+        break
+      case 'legends':
+        if (strings(value)) continue
+        break
+      case 'pressed':
+        if (Array.isArray(value) && value.every((id) => typeof id === 'string')) continue
+        break
+      case 'input':
+        if (value === 'automatic' || value === 'manual') continue
+        break
+      case 'opaque':
+      case 'fade':
+        if (typeof value === 'boolean') continue
+        break
+      case 'strokeWidth':
+      case 'labelScale':
+        if (Number.isFinite(value)) continue
+        break
+      case 'accessibility':
+        if (
+          record(value) &&
+          Object.entries(value).every(([k, v]) => {
+            if (['names', 'messages'].includes(k)) return strings(v)
+            if (['label', 'deviceName'].includes(k)) return typeof v === 'string'
+            return ['decorative', 'rotationControls'].includes(k) && typeof v === 'boolean'
+          })
+        )
+          continue
+    }
+    throw Error('Invalid or unsupported option ' + name)
+  }
+}
+
+/** Accept both CLI documents and the original editable binding array. */
+export function readKeymap(source: string): Partial<Config> {
+  const data = JSON.parse(source.replace(/^\uFEFF/, ''))
+  if (Array.isArray(data)) return { bindings: new Controls(data).bindings }
+  if (!record(data) || !Array.isArray(data.controls))
+    throw Error('Expected a bindings array or a document with controls and options.')
+  if (Object.keys(data).some((k) => !['$schema', 'controls', 'options'].includes(k)))
+    throw Error('Only controls, options and $schema belong at the top level.')
+  if (data.options !== undefined && !record(data.options)) throw Error('Expected an options object.')
+  const {
+    device,
+    layout,
+    controller,
+    mode,
+    action,
+    triggers,
+    rebind,
+    labels,
+    interactive,
+    highContrast,
+    labelLayout,
+    direction,
+    rotatable,
+    rotation,
+    joyCon,
+    accessibility,
+    ...extra
+  }: Options = data.options ?? {}
+  if (device !== undefined && !['keyboard', 'gamepad', 'auto'].includes(device))
+    throw Error('Unknown device ' + device)
+  const profile =
+    device === 'auto' ? 'auto' : device === 'gamepad' ? (controller ?? 'standard') : (layout ?? 'ansi')
+  if (profile !== 'auto' && !Object.hasOwn(device === 'gamepad' ? pads : boards, profile))
+    throw Error('Unknown device profile ' + profile)
+  if (accessibility !== undefined && !record(accessibility))
+    throw Error('Invalid accessibility options.')
+  const { text, tester, announcements, ...other } = accessibility ?? {}
+  if (announcements !== undefined && !['off', 'actions'].includes(announcements))
+    throw Error('Invalid announcements setting.')
+  const bindings = new Controls(data.controls).bindings
+  const extraOptions: Options = Object.keys(other).length ? { ...extra, accessibility: other } : extra
+  const bigger = extraOptions.labelScale === 1.5
+  if (bigger) delete extraOptions.labelScale
+  const config: Config = {
+    ...initial,
+    bindings,
+    extra: extraOptions,
+    bigger,
+    device: profile,
+    mode: mode ?? initial.mode,
+    action: action ?? '',
+    triggers: triggers ?? {},
+    labels: labels ?? true,
+    interactive: interactive ?? initial.interactive,
+    contrast: highContrast,
+    rotatable: rotatable ?? false,
+    rotation,
+    joyCon,
+    labelLayout,
+    direction,
+    rebind,
+    text: text ?? false,
+    tester: tester ?? false,
+    speak: announcements === 'actions',
+  }
+  if (!checked(config)) throw Error('Invalid keymap options.')
+  if (action !== undefined && !bindings.some((b, i) => (b.id ?? String(i)) === action))
+    throw Error('Unknown action ' + action)
+  return config
 }
 
 function validTriggers(t: TriggerOptions) {
@@ -229,53 +401,59 @@ export function fromLink(hash: string): Config | undefined {
   if (!hash.startsWith('#play=')) return
   try {
     const config: Config = JSON.parse(decodeURIComponent(hash.slice(6)))
-    if (
-      !config ||
-      typeof config.device !== 'string' ||
-      !(
-        config.device === 'auto' ||
-        Object.hasOwn(boards, config.device) ||
-        Object.hasOwn(pads, config.device)
-      )
-    )
-      return
-    if (
-      !['full', 'single', 'fitted', 'list'].includes(config.mode) ||
-      (config.labelLayout !== undefined &&
-        !['auto', 'spatial', 'columns'].includes(config.labelLayout)) ||
-      (config.direction !== undefined && !['ltr', 'rtl'].includes(config.direction)) ||
-      !['js', 'react'].includes(config.lang) ||
-      typeof config.action !== 'string'
-    )
-      return
-    for (const key of Object.keys(initial) as (keyof Config)[]) {
-      if (typeof initial[key] === 'boolean' && typeof config[key] !== 'boolean') return
-    }
-    const { rebind } = config
-    if (
-      rebind !== undefined &&
-      typeof rebind !== 'boolean' &&
-      (!rebind ||
-        typeof rebind !== 'object' ||
-        Array.isArray(rebind) ||
-        Object.keys(rebind).some((k) => k !== 'conflict' && k !== 'hint') ||
-        (rebind.hint !== undefined && typeof rebind.hint !== 'boolean') ||
-        (rebind.conflict !== undefined && !['allow', 'block', 'replace'].includes(rebind.conflict)))
-    )
-      return
-    if (config.contrast !== undefined && typeof config.contrast !== 'boolean') return
-    if (config.joyCon !== undefined && !['left', 'right'].includes(config.joyCon)) return
-    if (
-      config.rotation !== undefined &&
-      (!Number.isFinite(config.rotation?.yaw) || !Number.isFinite(config.rotation?.pitch))
-    )
-      return
-    if (!validTriggers(config.triggers)) return
-    new Controls(config.bindings)
-    return config
+    return checked(config)
   } catch {
     return
   }
+}
+
+function checked(config: Config) {
+  if (
+    !config ||
+    typeof config.device !== 'string' ||
+    !(
+      config.device === 'auto' ||
+      Object.hasOwn(boards, config.device) ||
+      Object.hasOwn(pads, config.device)
+    )
+  )
+    return
+  if (
+    !['full', 'single', 'fitted', 'list'].includes(config.mode) ||
+    (config.labelLayout !== undefined && !['auto', 'spatial', 'columns'].includes(config.labelLayout)) ||
+    (config.direction !== undefined && !['ltr', 'rtl'].includes(config.direction)) ||
+    !['js', 'react'].includes(config.lang) ||
+    typeof config.action !== 'string'
+  )
+    return
+  for (const key of Object.keys(initial) as (keyof Config)[]) {
+    if (typeof initial[key] === 'boolean' && typeof config[key] !== 'boolean') return
+  }
+  const { rebind } = config
+  if (
+    rebind !== undefined &&
+    typeof rebind !== 'boolean' &&
+    (!rebind ||
+      typeof rebind !== 'object' ||
+      Array.isArray(rebind) ||
+      Object.keys(rebind).some((k) => k !== 'conflict' && k !== 'hint') ||
+      (rebind.hint !== undefined && typeof rebind.hint !== 'boolean') ||
+      (rebind.conflict !== undefined && !['allow', 'block', 'replace'].includes(rebind.conflict)))
+  )
+    return
+  if (config.contrast !== undefined && typeof config.contrast !== 'boolean') return
+  if (config.joyCon !== undefined && !['left', 'right'].includes(config.joyCon)) return
+  if (
+    config.rotation !== undefined &&
+    (!Number.isFinite(config.rotation?.yaw) || !Number.isFinite(config.rotation?.pitch))
+  )
+    return
+  if (!validTriggers(config.triggers)) return
+  if (config.extra !== undefined) validateExtra(config.extra)
+  if (config.darkKeycapStyles !== undefined)
+    validateExtra({ ...config.extra, keycapStyles: config.darkKeycapStyles })
+  new Controls(config.bindings)
+  return config
 }
 
 export function history(current = initial) {

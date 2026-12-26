@@ -7,7 +7,10 @@ type Example = {
   id: string
   title: string
   topic: string
-  reference: string
+  reference?: string
+  labels?: boolean
+  extra?: Config['extra']
+  darkKeycapStyles?: Config['darkKeycapStyles']
   devices: Partial<Record<Device, string>>
   bindings: readonly Binding[] | ((device: Device) => readonly Binding[])
   mode?: Config['mode']
@@ -184,6 +187,74 @@ export const examples: Example[] = [
     ],
   },
   {
+    id: 'flight',
+    title: 'Flight controls',
+    topic: 'Movement, throttle and targeting',
+    devices: { '75': '75%', tkl: 'TKL' },
+    mode: 'full',
+    labels: false,
+    bindings: [
+      { code: 'KeyQ', label: 'Roll left' },
+      { code: 'KeyW', label: 'Move forward' },
+      { code: 'KeyE', label: 'Roll right' },
+      { code: 'KeyR', label: 'Move up' },
+      { code: 'KeyA', label: 'Move left' },
+      { code: 'KeyS', label: 'Move backward' },
+      { code: 'KeyD', label: 'Move right' },
+      { code: 'KeyF', label: 'Move down' },
+      { code: 'KeyY', label: 'Target' },
+      { code: 'ShiftLeft', label: 'Raise' },
+      { code: 'ControlLeft', label: 'Lower' },
+      { code: 'KeyZ', label: 'Full' },
+      { code: 'KeyX', label: 'Cut' },
+      { code: 'Space', label: 'Fire' },
+    ],
+    extra: {
+      legends: { ShiftLeft: 'Shift', ControlLeft: 'Ctrl', Space: 'Space' },
+      keycapStyles: {
+        movement: {
+          fill: '#d8f3f5',
+          stroke: '#087e8d',
+          legendColor: '#006573',
+          captionColor: '#10383d',
+        },
+        throttle: {
+          fill: '#ffebce',
+          stroke: '#ac6109',
+          legendColor: '#884500',
+          captionColor: '#482907',
+        },
+        targeting: {
+          fill: '#ffe1db',
+          stroke: '#be4939',
+          legendColor: '#a02e20',
+          captionColor: '#50201a',
+        },
+      },
+      keycaps: {
+        KeyQ: { style: 'movement', caption: 'Roll L' },
+        KeyW: { style: 'movement', caption: 'Fwd' },
+        KeyE: { style: 'movement', caption: 'Roll R' },
+        KeyR: { style: 'movement', caption: 'Up' },
+        KeyA: { style: 'movement', caption: 'Left' },
+        KeyS: { style: 'movement', caption: 'Back' },
+        KeyD: { style: 'movement', caption: 'Right' },
+        KeyF: { style: 'movement', caption: 'Down' },
+        KeyY: { style: 'targeting', caption: 'Target' },
+        ShiftLeft: { style: 'throttle', caption: 'Raise' },
+        ControlLeft: { style: 'throttle', caption: 'Lower' },
+        KeyZ: { style: 'throttle', caption: 'Full' },
+        KeyX: { style: 'throttle', caption: 'Cut' },
+        Space: { style: 'targeting', caption: 'Fire' },
+      },
+    },
+    darkKeycapStyles: {
+      movement: { fill: '#102c37', stroke: '#55e5f5', legendColor: '#55e5f5', captionColor: '#ffffff' },
+      throttle: { fill: '#29231f', stroke: '#ffbd70', legendColor: '#ffbd70', captionColor: '#ffffff' },
+      targeting: { fill: '#2a1e23', stroke: '#ff8878', legendColor: '#ff8878', captionColor: '#ffffff' },
+    },
+  },
+  {
     category: 'Applications',
     id: 'photoshop',
     title: 'Photoshop',
@@ -271,6 +342,9 @@ export function exampleConfig(example: Example, device = Object.keys(example.dev
     typeof example.bindings === 'function' ? example.bindings(device as Device) : example.bindings
   return {
     ...initial,
+    labels: example.labels ?? initial.labels,
+    ...(example.extra && { extra: example.extra }),
+    ...(example.darkKeycapStyles && { darkKeycapStyles: example.darkKeycapStyles }),
     bindings,
     device,
     mode: example.mode ?? 'fitted',

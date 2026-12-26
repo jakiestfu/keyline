@@ -6,7 +6,7 @@ import { traceModel } from './hidden.js'
 import type { Options, resolve } from './model.js'
 import type { KeyShape } from './boards.js'
 import { camera, fmt, smooth, type Point, type Project } from './projection.js'
-import { keyFace, type Paint } from './renderers/input.js'
+import { keyFace, keycap, type Paint } from './renderers/input.js'
 import { frame } from './shoulders.js'
 
 type Device = ReturnType<typeof resolve>
@@ -160,24 +160,30 @@ export function orbit(
         k.y + k.h / 2 > crop.bottom - 7 ||
         k.y + k.h / 2 < crop.top + 7)
     const cap = inset ? { ...k, w: k.w - 2 * inset, h: k.h - 2 * inset } : k
-    const detail = keyFace(edge ? { ...cap, legend: '' } : cap, bound.has(k))
+    const style = selection ? undefined : keycap(options, k.id)
+    const active = bound.has(k)
+    const detail = edge
+      ? keyFace({ ...cap, legend: '' }, active)
+      : keyFace(cap, active, false, style, options.pressed?.includes(k.id))
     const transform = front ? `translate(${fmt(origin[0])} ${fmt(origin[1])})` : plane(direction, origin)
     const surface = facing > 0.005 ? `<g transform="${transform}">${detail}</g>` : ''
-    if (front) {
-      visible.set(k.id, k)
-      const active = bound.has(k)
-      const content = paint.group(
-        k.id,
-        active,
-        'cap',
-        active ? 1.65 : 1.05,
-        surface,
-        '',
-        active || options.highContrast ? 1 : 0.38,
-      )
-      if (active) foreground += content
-      else layer(depth, content)
-    } else layer(depth, group(k, art + surface, 'cap', box))
+    if (front) visible.set(k.id, k)
+    let content = front
+      ? paint.group(
+          k.id,
+          active,
+          'cap',
+          active ? 1.65 : 1.05,
+          surface,
+          '',
+          active || style || options.highContrast ? 1 : 0.38,
+        )
+      : group(k, art + surface, 'cap', box)
+    // The input inherits idle colors so release restores the face and walls together.
+    if (style)
+      content = `<g fill="${style.fill ?? paint.paper}" stroke="${style.stroke ?? paint.ink}" color="${style.legendColor ?? paint.ink}">${content}</g>`
+    if (front && active) foreground += content
+    else layer(depth, content)
   }
   let shell = ''
   if (device.kind === 'keyboard') {

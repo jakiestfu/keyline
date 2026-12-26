@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import keymap from './keymap.json' with { type: 'json' }
 import {
   changeConfig,
   closeup,
@@ -7,10 +8,53 @@ import {
   fromLink,
   history,
   initial,
+  readKeymap,
   shareLink,
   step,
 } from '../apps/site/src/playground.ts'
 import { describeControls, renderSvg } from '../packages/core/dist/index.js'
+
+test('imported keymaps survive editor changes, history, code generation and shared links', () => {
+  const loaded = step(history(), readKeymap(JSON.stringify(keymap)))
+  const view = derive(loaded.current)
+  assert.equal(
+    renderSvg(keymap.controls, keymap.options),
+    renderSvg(loaded.current.bindings, view.options),
+  )
+  assert.deepEqual(JSON.parse(view.json), keymap.controls)
+  assert.deepEqual(JSON.parse(view.document).options.keycaps, keymap.options.keycaps)
+  assert.deepEqual(step(loaded, 'undo').current, initial)
+  const edited = step(loaded, { labels: true })
+  const url = shareLink(edited.current, 'https://example.org/editor/')
+  const restored = fromLink(new URL(url).hash)
+  assert(restored)
+  const updated = derive(restored)
+  assert.equal(JSON.parse(updated.document).options.labels, true)
+  assert.deepEqual(updated.options.keycapStyles, keymap.options.keycapStyles)
+  assert.deepEqual(derive(step(edited, 'undo').current).options, view.options)
+  for (const lang of ['js', 'react']) assert(derive({ ...restored, lang }).code.includes('Hop'))
+  assert.deepEqual(
+    derive(step(history(), readKeymap(updated.document)).current).options,
+    updated.options,
+  )
+})
+
+test('invalid styles, colors and viewer props are rejected in pasted documents and links', () => {
+  for (const extra of [
+    { keycaps: { KeyW: { style: 'missing' } } },
+    { keycaps: { Numpad1: { fill: 'url(#unsafe)' } } },
+    { keycapStyles: { move: { caption: 'Fwd' } } },
+    { legends: { KeyE: [] } },
+    { paper: 'red;}' },
+    { dangerouslySetInnerHTML: { __html: 'invalid' } },
+  ]) {
+    assert.throws(() => readKeymap(JSON.stringify({ controls: initial.bindings, options: extra })))
+    const url = shareLink({ ...initial, extra }, 'https://example.org/editor/')
+    assert.equal(fromLink(new URL(url).hash), undefined)
+  }
+  assert.throws(() => readKeymap('{"controls":[],"options":null}'))
+  assert.deepEqual(readKeymap(JSON.stringify(keymap.controls)), { bindings: keymap.controls })
+})
 
 test('Each example link restores the same settings, image and text alternative', () => {
   const base = 'https://example.org/keyline/editor/?controller=xbox#old'

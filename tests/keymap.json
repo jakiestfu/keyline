@@ -1,0 +1,35 @@
+{
+  "controls": [
+    {
+      "code": "KeyW",
+      "label": "Move forward"
+    },
+    {
+      "code": "Space",
+      "label": "Jump"
+    }
+  ],
+  "options": {
+    "mode": "full",
+    "labels": false,
+    "ink": "#8cabc3",
+    "paper": "#0b1119",
+    "keycapStyles": {
+      "movement": {
+        "fill": "#102c37",
+        "stroke": "#55e5f5",
+        "legendColor": "#55e5f5",
+        "captionColor": "#ffffff"
+      }
+    },
+    "keycaps": {
+      "KeyW": {
+        "style": "movement",
+        "caption": "Fwd"
+      },
+      "Space": {
+        "caption": "Hop"
+      }
+    }
+  }
+}
