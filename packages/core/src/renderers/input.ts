@@ -1,6 +1,7 @@
 import { isTrigger, pressure } from '../bindings/triggers.js'
 import type { KeyShape } from '../boards.js'
 import type { Options } from '../model.js'
+import type { Keycap } from '../bindings/options.js'
 import { fmt } from '../projection.js'
 import { extent } from '../layout/callouts.js'
 import { esc } from './xml.js'
@@ -8,7 +9,7 @@ import { esc } from './xml.js'
 export const text = (x: number, y: number, s: string, size: number, bold = 500) =>
   `<text x="${fmt(x)}" y="${fmt(y)}" dy=".34em" font-size="${fmt(size)}" font-weight="${bold}" fill="currentColor" stroke="none">${esc(s)}</text>`
 
-export function keyFace(k: KeyShape, bound: boolean, compact = false) {
+export function keyFace(k: KeyShape, bound: boolean, compact = false, cap?: Keycap, pressed = false) {
   if (k.art != null) return k.art
   const legend = compact ? (k.promptLegend ?? k.legend) : k.legend
   const { w, h, kind } = k,
@@ -27,13 +28,55 @@ export function keyFace(k: KeyShape, bound: boolean, compact = false) {
     compact ? h * 0.55 : Math.min(h * 0.5, pad ? 17 : 19),
     (w - 2 * gap - 7) / extent(legend, 1),
   )
-  return shape + text(x, y, legend, font, bound ? 580 : 450)
+  const weight = bound ? 580 : 450
+  let caption = cap?.caption?.trim()
+  if (!caption) return shape + text(x, y, legend, font, weight)
+
+  // The usable rectangle of ISO Enter starts to the right of its notch.
+  const left = k.shape === 'iso' ? 16 : gap
+  const center = (left + w - gap) / 2
+  const width = w - left - gap - 6
+  const height = Math.min(46, h - 2 * gap)
+  const title = Math.min(18, height * 0.4, width / extent(legend, 1))
+  const size = Math.max(9, Math.min(11, height * 0.3, width / extent(caption, 1)))
+  if (extent(caption, size) > width) {
+    let short = ''
+    for (const ch of caption) {
+      if (extent(short + ch + '…', size) > width) break
+      short += ch
+    }
+    caption = short.trimEnd() + '…'
+  }
+  let line = text(center, y + height / 4, caption, size)
+  if (cap?.captionColor) {
+    const color = pressed ? '' : ` color="${cap.captionColor}"`
+    line = `<g data-caption-color="${cap.captionColor}"${color}>${line}</g>`
+  }
+  return shape + text(center, y - height / 5, legend, title, weight) + line
 }
 
 function paint(s: string) {
-  if (!/^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$|^[a-z]+$/i.test(s))
+  if (typeof s !== 'string' || !/^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$|^[a-z]+$/i.test(s))
     throw Error('Use a hex or named color.')
   return s
+}
+
+/** Resolve only keys present on this board, without writing to cached shapes. */
+export function keycap(options: Options, id: string) {
+  const { keycaps, keycapStyles } = options
+  if (!keycaps || !Object.hasOwn(keycaps, id)) return
+  const entry = keycaps[id]
+  const { style, caption } = entry
+  let cap = entry
+  if (style !== undefined) {
+    if (!keycapStyles || !Object.hasOwn(keycapStyles, style))
+      throw Error('Unknown keycap style ' + style + ' for ' + id)
+    cap = { ...keycapStyles[style], ...entry, caption }
+  }
+  if (caption !== undefined && typeof caption !== 'string') throw Error('Invalid caption for ' + id)
+  for (const color of [cap.fill, cap.stroke, cap.legendColor, cap.captionColor])
+    if (color !== undefined) paint(color)
+  return cap
 }
 
 export type Paint = ReturnType<typeof createPaint>
