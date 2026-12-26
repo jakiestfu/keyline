@@ -34,7 +34,7 @@ function draw() {
     mode: rotating ? (single ? 'single' : 'full') : mode.value,
     rotatable: rotating || undefined,
     rotation: rotating ? { yaw: -24, pitch: -28 } : undefined,
-    labels: rotating ? false : undefined,
+    labels: rotating ? false : current.options.labels,
     action: single ? action.value : undefined,
   }
   $('help').textContent = rotating

@@ -1,6 +1,7 @@
 import { cliExample } from './playground'
-import { useState } from 'react'
-import { AlertCircle, RotateCcw, Undo2, Redo2 } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { AlertCircle, Download, FileUp, RotateCcw, Undo2, Redo2 } from 'lucide-react'
+import { save } from './share'
 import project from './project.ts'
 import { Button } from './components/ui'
 import { Editor, CopyButton } from './editor'
@@ -12,6 +13,7 @@ const tabs = { json: 'Bindings', js: 'JS', react: 'React', cli: 'CLI' } as const
 
 export default function App() {
   const playground = usePlayground()
+  const file = useRef<HTMLInputElement>(null)
   const { large, raw, code, error, parse, reset, language, config, canUndo, canRedo, restore } =
     playground
   const [panel, show] = useState<'json' | 'source' | 'cli'>('json')
@@ -57,13 +59,51 @@ export default function App() {
           <div className="foot">
             {editing ? (
               <>
+                <input
+                  hidden
+                  type="file"
+                  ref={file}
+                  accept=".json,application/json"
+                  onChange={(event) => {
+                    const input = event.currentTarget
+                    const selected = input.files?.[0]
+                    input.value = ''
+                    if (selected) void playground.openFile(selected)
+                  }}
+                />
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  title="Import JSON"
+                  aria-label="Import JSON"
+                  onClick={() => file.current?.click()}
+                >
+                  <FileUp />
+                  <span className="hidden sm:inline">Import</span>
+                </Button>
                 {error ? (
                   <span id="bindings-error" role="alert" className="invalid">
                     <AlertCircle size={14} />
                     {error}
                   </span>
                 ) : (
-                  <span />
+                  <div className="mr-auto">
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      title="Download JSON"
+                      aria-label="Download JSON"
+                      onClick={() =>
+                        save(
+                          new Blob([playground.view.document + '\n'], { type: 'application/json' }),
+                          'controls.json',
+                        )
+                      }
+                    >
+                      <Download />
+                      JSON
+                    </Button>
+                  </div>
                 )}
                 <div className="flex items-center">
                   <Button size="sm" variant="ghost" onClick={reset}>

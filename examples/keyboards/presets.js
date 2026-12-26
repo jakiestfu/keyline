@@ -8,6 +8,7 @@ const group = [
   ['blender', 'tkl', 'fitted', 'Blender'],
   ['vscode', 'macbook', 'list', 'VS Code'],
   ['silksong', 'tkl', 'full', 'Silksong'],
+  ['flight', '75', 'full', 'Flight controls'],
   ['minecraft', '60', 'fitted', 'Minecraft'],
   ['apex-legends', 'tkl', 'fitted', 'Apex Legends'],
   ['portal-2', 'split', 'full', 'Portal 2'],
@@ -30,6 +31,8 @@ export const cases = group.map(([id, layout, mode, title]) => {
     ink: '#121212',
     paper: '#faf9f5',
     interactive: true,
+    labels: example?.labels,
+    ...example?.extra,
   }
   if (options.mode === 'single') options.action = String(id === 'equip' ? 1 : id === 'command' ? 2 : 0)
   if (mode === 'rotate')

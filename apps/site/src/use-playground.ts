@@ -1,38 +1,60 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useDark } from './appearance'
-import { Controls, pads, platformLayout, type Rotation, type RebindRequest } from 'keyline-ui'
-import { initial, closeup, derive, history, step, fromLink, type Change } from './playground'
+import { pads, platformLayout, type Rotation, type RebindRequest } from 'keyline-ui'
+import { initial, closeup, derive, history, step, fromLink, readKeymap, type Change } from './playground'
 
 export function usePlayground() {
   const [state, setState] = useState(() => history())
   const [draft, edit] = useState<string>()
+  const pending = useRef<File | null>(null)
   const [error, fail] = useState('')
   const [large, expand] = useState(false)
   // The site palette follows the visitor across links and undo/redo.
   const dark = useDark()
   const config = useMemo(() => ({ ...state.current, dark }), [state.current, dark])
-  const change: Change = useCallback((patch) => setState((prev) => step(prev, patch)), [])
+  const change: Change = useCallback(
+    (patch) => {
+      pending.current = null
+      if (config.extra && !error) edit(undefined)
+      setState((prev) => step(prev, patch))
+    },
+    [config.extra, error],
+  )
   const view = useMemo(() => derive(config), [config])
   function parse(value: string) {
+    pending.current = null
     edit(value)
     try {
-      const controls = new Controls(JSON.parse(value))
-      change({ bindings: controls.bindings })
+      const patch = readKeymap(value)
+      if (patch.device === 'auto' || (patch.device && Object.hasOwn(pads, patch.device)))
+        void import('keyline-ui/meshes')
+      setState((prev) => step(prev, patch))
       fail('')
     } catch (e) {
       fail((e as Error).message)
     }
   }
+  async function openFile(file: File) {
+    pending.current = file
+    try {
+      const source = await file.text()
+      if (pending.current === file) parse(source)
+    } catch {
+      if (pending.current === file) fail('Could not read ' + file.name)
+    }
+  }
   function reset() {
+    pending.current = null
     edit(undefined)
     fail('')
-    change({ bindings: initial.bindings, action: '0' })
+    change(config.extra ? { ...initial, extra: undefined } : { bindings: initial.bindings, action: '0' })
   }
   const restore = useCallback(
     (direction: 'undo' | 'redo') => {
       if (error) return
       const next = step(state, direction)
-      if (next.current.bindings !== config.bindings) edit(undefined)
+      pending.current = null
+      if (state.current.extra || next.current.bindings !== state.current.bindings) edit(undefined)
       setState(next)
     },
     [state, error],
@@ -40,6 +62,7 @@ export function usePlayground() {
   useEffect(() => {
     let version = 0
     async function load() {
+      pending.current = null
       const request = ++version
       const shared = fromLink(location.hash)
       const link = new URLSearchParams(location.search)
@@ -91,6 +114,7 @@ export function usePlayground() {
     large,
     expand,
     parse,
+    openFile,
     rebind(request: RebindRequest) {
       if (error) return
       edit(undefined)
@@ -99,7 +123,7 @@ export function usePlayground() {
     error,
     reset,
     restore,
-    raw: draft ?? view.json,
+    raw: draft ?? (config.extra ? view.document : view.json),
     canUndo: !!state.past.length,
     canRedo: !!state.future.length,
     language: (lang: string) =>

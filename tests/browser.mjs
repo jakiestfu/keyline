@@ -3,6 +3,7 @@ import { strFromU8, unzipSync } from 'fflate'
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import manifest from '../package.json' with { type: 'json' }
+import keymap from './keymap.json' with { type: 'json' }
 const browser = await chromium.launch()
 try {
   const page = await browser.newPage({
@@ -891,6 +892,42 @@ async function testSharedPlayground(page, home, button) {
   await button('Rotate right').waitFor()
   await button('JS').click()
   assert.equal(await copy('Copy code'), code)
+
+  await button('Bindings').click()
+  const field = page.getByLabel('Bindings JSON')
+  const chooser = page.waitForEvent('filechooser')
+  await button('Import JSON').click()
+  await (await chooser).setFiles('tests/keymap.json')
+  const captions = page.locator('.drawing [data-input] text').filter({ hasText: /^(Fwd|Hop|Ahead)$/ })
+  await captions.first().waitFor()
+  assert.equal(await captions.count(), 2)
+  assert.deepEqual(JSON.parse(await field.inputValue()), keymap)
+  await field.fill((await field.inputValue()).replace('"movement"', '"missing"'))
+  await page.getByRole('alert').waitFor()
+  assert.equal(await captions.count(), 2)
+  const edited = structuredClone(keymap)
+  edited.options.keycaps.KeyW.caption = 'Ahead'
+  await field.fill(JSON.stringify(edited))
+  await captions.filter({ hasText: 'Ahead' }).waitFor()
+  await page.getByRole('switch', { name: 'Labels', exact: true }).click()
+  assert.equal(JSON.parse(await field.inputValue()).options.labels, true)
+  const exported = page.waitForEvent('download')
+  await button('Download JSON').click()
+  const file = JSON.parse(readFileSync(await (await exported).path(), 'utf8'))
+  assert.deepEqual(file.options.keycaps, edited.options.keycaps)
+  assert.equal(file.options.labels, true)
+  await button('Add to game').click()
+  const keymapLink = await copy('Copy playground link')
+  await page.goto('about:blank')
+  await page.goto(keymapLink)
+  await captions.first().waitFor()
+  assert.deepEqual(JSON.parse(await field.inputValue()), file)
+  const svgDownload = page.waitForEvent('download')
+  await button('Download SVG').click()
+  const svg = readFileSync(await (await svgDownload).path(), 'utf8')
+  assert(svg.includes('Ahead</text>'))
+  assert(svg.includes('Hop</text>'))
+  assert(svg.includes(keymap.options.keycapStyles.movement.fill))
 }
 
 async function testFeatureViews(page) {

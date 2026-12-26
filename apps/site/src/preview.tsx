@@ -234,6 +234,7 @@ export function Preview({ playground }: { playground: Playground }) {
       </div>
       <div
         ref={canvas}
+        style={{ backgroundColor: config.extra?.paper }}
         className={
           'canvas ' + (rotatable ? (single ? 'orbit single' : 'orbit') : shoulders ? 'closeup' : mode)
         }

@@ -36,6 +36,7 @@ const svg = renderSvg(controls, { layout: 'macbook' })
 | Artwork | SVG | SVG | SVG | SVG | PNG atlas | PNG atlas |
 | Action prompts | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | Full and fitted diagrams | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| [Keycap colors and captions](#keycap-colors-and-captions) | ☑ | ☑ | ☑ | ☑ | PNG atlas | PNG atlas |
 | Lists and label layouts | ☑ | ☑ | ☑ | ☑ | PNG atlas | PNG atlas |
 | Trigger close-ups | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | Accessible text | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
@@ -68,9 +69,9 @@ Each action has a label and a keyboard binding, a gamepad binding or both. Use s
 | `group` | `'D-pad'` | Stack related actions under one heading with individual input legends. |
 | `gamepad` | `{ button: 'south' }` | Use a button position or a stick. |
 
-[Ocarina of Time](https://jakiestfu.github.io/keyline/examples/#ocarina-of-time) groups directions and shows secondary actions. [Silksong](https://jakiestfu.github.io/keyline/examples/#silksong) uses button positions across consoles. Labels describe the controls. Your game handles the timing of taps and holds.
+[Ocarina of Time](https://jakiestfu.github.io/keyline/examples/#ocarina-of-time) groups directions and shows secondary actions. [Silksong](https://jakiestfu.github.io/keyline/examples/#silksong) uses button positions across consoles. [Flight controls](https://jakiestfu.github.io/keyline/examples/#flight) uses [keycap colors and captions](#keycap-colors-and-captions) to distinguish movement, throttle and targeting. Labels describe the controls. Your game handles the timing of taps and holds.
 
-For desktop shortcuts, see how [Ableton Live](https://jakiestfu.github.io/keyline/examples/#ableton-live) maps piano notes to letter keys and [VS Code](https://jakiestfu.github.io/keyline/examples/#vscode) groups shortcuts by task on macOS and Windows. [Download 16 keyboard examples](https://jakiestfu.github.io/keyline/downloads/keyboard-examples.zip) with SVGs, JSON and an offline gallery.
+For desktop shortcuts, see how [Ableton Live](https://jakiestfu.github.io/keyline/examples/#ableton-live) maps piano notes to letter keys and [VS Code](https://jakiestfu.github.io/keyline/examples/#vscode) groups shortcuts by task on macOS and Windows. [Download the keyboard examples](https://jakiestfu.github.io/keyline/downloads/keyboard-examples.zip) with SVGs, JSON and an offline gallery.
 
 Use `satisfies readonly Binding[]` in TypeScript. The same group name joins callouts in a diagram. Single prompts keep their individual action labels and sublabels.
 
@@ -95,6 +96,8 @@ The [JSON Schema](https://jakiestfu.github.io/keyline/bindings.schema.json) acce
   "options": { "mode": "single" }
 }
 ```
+
+In the [editor](https://jakiestfu.github.io/keyline/editor/), choose **Import JSON** or paste either format into **Bindings**. **Download JSON** saves the bindings and display options together as `controls.json`.
 
 For a raw array, associate the file with the schema in your editor. An offline copy ships at `keyline-ui/bindings.schema.json`. The schema checks the binding fields and common display options. `new Controls(bindings)` also checks for duplicate action IDs. Use `resolveBindings` to check for missing keys on a particular device.
 
@@ -232,9 +235,37 @@ Device IDs match their import paths. For example, use `controller: 'switch-2'` a
 | `device` | `keyboard` by default, `gamepad` or `auto`. |
 | `layout`, `controller` | Choose a profile from the exported `boards` and `pads` objects. Auto starts with ANSI or standard during server rendering. |
 | `language`, `legends` | Choose `us`, `fr`, `de` or `auto`. Override legends by physical code. |
+| `keycaps`, `keycapStyles` | [Color individual keys and add captions](#keycap-colors-and-captions) in full and fitted keyboard diagrams. |
 | `ink`, `paper` | Set line and surface colors. Use `opaque: true` to fill the background. |
 | `labels`, `fade` | Set either to `false` to hide callouts or disable the fitted fade. |
 | `pressed` | Pass physical IDs such as `['KeyE']` to show a static press. |
+
+## Keycap colors and captions
+
+Use physical codes such as `KeyW`, `ShiftLeft` and `Space` in `options.keycaps`. In this example the player sees **W** above **Fwd**. Screen readers get the full action name, **Move forward**. The Escape key has a colored outline even though it has no binding.
+
+```js
+const svg = renderSvg([{ code: 'KeyW', label: 'Move forward' }], {
+  mode: 'full',
+  labels: false,
+  keycapStyles: {
+    movement: { fill: '#102c37', stroke: '#55e5f5', legendColor: '#55e5f5', captionColor: 'white' },
+  },
+  keycaps: {
+    KeyW: { style: 'movement', caption: 'Fwd' },
+    KeyS: { style: 'movement', caption: 'Back', fill: '#163945' },
+    Escape: { stroke: '#ff8878' },
+  },
+})
+```
+
+Each `Keycap` accepts an optional `style` name, `caption`, and any of the four `KeycapStyle` colors. Inline colors override the named style. Fill defaults to `paper`, outline and legend to `ink`, and caption to the legend color. Use hex or named colors. An unknown style name raises an error.
+
+Use `legends` to customize the first line. Only an explicit `caption` adds a second line. Long captions shrink to 9 SVG units and then end in an ellipsis. The `labels` switch controls external action callouts independently.
+
+Keycap colors and captions apply to full and fitted keyboard diagrams, including rotated views. Single action prompts and lists use their standard styling. Styles and captions stay with the physical key when bindings change. The fitted crop follows the bound keys. Codes absent from the keyboard are ignored.
+
+In Godot and Unity, the PNG atlas stores the keycap colors and captions. [Rebuild the artwork](#rebuild-artwork) after changing either.
 
 ## Gamepads
 
